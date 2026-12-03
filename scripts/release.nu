@@ -74,11 +74,17 @@ def "main publish" []: nothing -> string {
     let notes = $env.RUNNER_TEMP | path join notes.md
     $manifest.announcement_changelog | save --force $notes
 
+    let packages = glob --no-dir 'target/packages/*.vsix'
+
+    if ($packages | is-empty) {
+        error make {msg: "No VS Code release packages found."}
+    }
+
     let arguments = if $manifest.announcement_is_prerelease {
         [--prerelease]
     } else {
         []
     }
 
-    gh release create $env.GITHUB_REF_NAME --verify-tag --title $env.GITHUB_REF_NAME --notes-file $notes ...$arguments ...$manifest.upload_files
+    gh release create $env.GITHUB_REF_NAME --verify-tag --title $env.GITHUB_REF_NAME --notes-file $notes ...$arguments ...$manifest.upload_files ...$packages
 }

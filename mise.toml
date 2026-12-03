@@ -1,3 +1,6 @@
 [tools]
 "aqua:axodotdev/cargo-dist" = "0.34.0"
 "aqua:release-plz/release-plz" = "latest"
+"npm:typescript" = "latest"
+bun = "latest"
+node = "latest"

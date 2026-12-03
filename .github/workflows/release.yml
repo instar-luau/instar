@@ -64,10 +64,10 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: set up dist
+      - name: set up release tools
         uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
         with:
-          install_args: aqua:axodotdev/cargo-dist
+          install_args: aqua:axodotdev/cargo-dist bun node npm:typescript
           cache: false
 
       - name: set up nushell
@@ -84,6 +84,21 @@ jobs:
         with:
           name: archive-${{ matrix.target }}
           path: ${{ steps.artifacts.outputs.paths }}
+          if-no-files-found: error
+
+      - name: install VS Code dependencies
+        working-directory: editors/vscode
+        run: bun install --frozen-lockfile
+
+      - name: package VS Code extension
+        working-directory: editors/vscode
+        run: bun run package --release
+
+      - name: upload VS Code extension
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-${{ matrix.target }}
+          path: editors/vscode/dist/*.vsix
           if-no-files-found: error
 
   publish:
@@ -120,7 +135,14 @@ jobs:
           path: target/distrib
           merge-multiple: true
 
-      - name: build checksums
+      - name: download VS Code extensions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vscode-*
+          path: target/packages
+          merge-multiple: true
+
+      - name: prepare release archives
         run: nu scripts/release.nu package
 
       - name: publish release
@@ -132,6 +154,6 @@ jobs:
       contents: read
       pages: write # Publish generated assets to Pages.
       id-token: write # Authenticate the Pages deployment.
-    uses: ./.github/workflows/assets.yml
+    uses: $/.github/workflows/assets.yml
     with:
       tag: ${{ github.ref_name }}
