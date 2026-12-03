@@ -46,7 +46,11 @@ pub(super) fn code_action(
     };
 
     let findings = if is_requested("quickfix") || is_requested("source.fixAll.instar") {
-        project.findings(&module, &document)?
+        match project.findings(&module, &document)? {
+            Ok(findings) => findings,
+            Err(lint::Failure::Syntax(_)) => Arc::from([]),
+            Err(error) => return Err(failure(error)),
+        }
     } else {
         Arc::from([])
     };
@@ -142,7 +146,7 @@ pub(super) fn action(project: &mut Project, module: &str, kind: &str) -> Result<
     match kind {
         "source.fixAll" | "source.fixAll.instar" => {
             let document = project.snapshot(module)?;
-            let findings = project.findings(module, &document)?;
+            let findings = project.findings(module, &document)?.map_err(failure)?;
 
             fix(project, module, &document, &findings)
         }

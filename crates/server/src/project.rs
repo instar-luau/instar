@@ -196,7 +196,7 @@ impl Project {
         &self,
         module: &str,
         document: &Document,
-    ) -> Result<Arc<[lint::Finding]>> {
+    ) -> Result<std::result::Result<Arc<[lint::Finding]>, lint::Failure>> {
         let settings = self.workspace.linting(module).map_err(failure)?;
         let symbols = self.workspace.symbols(module).map_err(failure)?;
 
@@ -205,7 +205,7 @@ impl Project {
             SymbolOutcome::Invalid(invalid) => return Err(failure(invalid.error)),
         };
 
-        document.findings(settings, symbols).map_err(failure)
+        Ok(document.findings(settings, symbols))
     }
 
     pub(super) fn has_capability(&self, pointer: &str) -> bool {
