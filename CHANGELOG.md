@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.7](https://github.com/instar-luau/instar/compare/v0.2.6...v0.2.7) - 2026-12-03
+
+### Added
+
+- **import:** filter auto-import candidates by module, name, and kind
+
+### Fixed
+
+- **lsp:** resolve explicit method type arguments
+- **format:** keep chained call parentheses attached
+- **lsp:** use standard result import for lint findings
+- **lsp:** skip lint code actions on syntax errors
+
+### Other
+
+- format resolution fixtures and changelog
+
 ## [0.2.6](https://github.com/instar-luau/instar/compare/v0.2.5...v0.2.6) - 2026-11-23
 
 ### Fixed
