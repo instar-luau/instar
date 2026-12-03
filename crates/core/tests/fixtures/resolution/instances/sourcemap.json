@@ -9,48 +9,36 @@
         {
           "name": "Entry",
           "className": "ModuleScript",
-          "filePaths": [
-            "input.luau"
-          ],
+          "filePaths": ["input.luau"],
           "children": [
             {
               "name": "child",
               "className": "ModuleScript",
-              "filePaths": [
-                "child.luau"
-              ]
+              "filePaths": ["child.luau"]
             }
           ]
         },
         {
           "name": "neighbor",
           "className": "ModuleScript",
-          "filePaths": [
-            "target.luau"
-          ]
+          "filePaths": ["target.luau"]
         },
         {
           "name": "duplicate",
           "className": "ModuleScript",
-          "filePaths": [
-            "first.luau"
-          ]
+          "filePaths": ["first.luau"]
         },
         {
           "name": "duplicate",
           "className": "ModuleScript",
-          "filePaths": [
-            "second.luau"
-          ]
+          "filePaths": ["second.luau"]
         }
       ]
     },
     {
       "name": "shared",
       "className": "ModuleScript",
-      "filePaths": [
-        "shared.luau"
-      ]
+      "filePaths": ["shared.luau"]
     }
   ]
 }

@@ -9,23 +9,17 @@
         {
           "name": "Entry",
           "className": "ModuleScript",
-          "filePaths": [
-            "input.luau"
-          ]
+          "filePaths": ["input.luau"]
         },
         {
           "name": "Server",
           "className": "Script",
-          "filePaths": [
-            "input.luau"
-          ]
+          "filePaths": ["input.luau"]
         },
         {
           "name": "neighbor",
           "className": "ModuleScript",
-          "filePaths": [
-            "first.luau"
-          ]
+          "filePaths": ["first.luau"]
         }
       ]
     },
@@ -36,23 +30,17 @@
         {
           "name": "Entry",
           "className": "ModuleScript",
-          "filePaths": [
-            "input.luau"
-          ]
+          "filePaths": ["input.luau"]
         },
         {
           "name": "Client",
           "className": "LocalScript",
-          "filePaths": [
-            "input.luau"
-          ]
+          "filePaths": ["input.luau"]
         },
         {
           "name": "neighbor",
           "className": "ModuleScript",
-          "filePaths": [
-            "second.luau"
-          ]
+          "filePaths": ["second.luau"]
         }
       ]
     }

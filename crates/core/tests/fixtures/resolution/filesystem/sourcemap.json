@@ -9,9 +9,7 @@
         {
           "name": "neighbor",
           "className": "ModuleScript",
-          "filePaths": [
-            "target.luau"
-          ]
+          "filePaths": ["target.luau"]
         }
       ]
     }

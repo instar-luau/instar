@@ -1,4 +1,5 @@
 # Changelog
+
 ## [0.2.6](https://github.com/instar-luau/instar/compare/v0.2.5...v0.2.6) - 2026-11-23
 
 ### Fixed

@@ -1,15 +1,9 @@
 {
   "is_roblox": false,
   "imports": {
-    "1": [
-      "neighbor.luau"
-    ],
-    "2": [
-      "neighbor.luau"
-    ],
-    "6": [
-      "target.luau"
-    ]
+    "1": ["neighbor.luau"],
+    "2": ["neighbor.luau"],
+    "6": ["target.luau"]
   },
   "suggestions": {
     "neighbor.luau": "\"./neighbor\"",
