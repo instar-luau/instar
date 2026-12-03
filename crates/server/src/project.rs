@@ -3,6 +3,7 @@ use std::{
     fs, mem,
     path::{Path, PathBuf},
     rc::Rc,
+    result,
     sync::{
         Arc,
         atomic::{AtomicU64, Ordering},
@@ -196,7 +197,7 @@ impl Project {
         &self,
         module: &str,
         document: &Document,
-    ) -> Result<std::result::Result<Arc<[lint::Finding]>, lint::Failure>> {
+    ) -> Result<result::Result<Arc<[lint::Finding]>, lint::Failure>> {
         let settings = self.workspace.linting(module).map_err(failure)?;
         let symbols = self.workspace.symbols(module).map_err(failure)?;
 
