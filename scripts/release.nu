@@ -66,6 +66,26 @@ def "main archive" []: nothing -> nothing {
 def "main package" []: nothing -> nothing {
     dist build --artifacts global --tag $env.GITHUB_REF_NAME
     let manifest = dist manifest --artifacts all --tag $env.GITHUB_REF_NAME --output-format json | from json
+
+    let archives = glob --no-dir 'target/distrib/instar-cli-*.tar.xz'
+
+    if ($archives | is-empty) {
+        error make {msg: "No Unix Instar release archives found."}
+    }
+
+    mut compatible = []
+
+    for archive in $archives {
+        let destination = $archive | str replace --regex \.xz$ .gz
+        let checksum = $"($destination).sha256"
+        xz --decompress --stdout -- $archive | gzip --no-name | save --raw --force $destination
+        let digest = open --raw $destination | hash sha256
+        let filename = $destination | path basename
+        $"($digest)  ($filename)\n" | save --force $checksum
+        $compatible ++= [$destination $checksum]
+    }
+
+    let manifest = $manifest | update upload_files ($manifest.upload_files | append $compatible)
     $manifest | save --force dist-manifest.json
 }
 

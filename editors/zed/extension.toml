@@ -1,0 +1,16 @@
+id = "instar"
+name = "Instar"
+description = "Luau language support powered by Instar."
+version = "0.1.0"
+schema_version = 1
+authors = ["ohirume"]
+repository = "https://github.com/instar-luau/instar"
+
+[grammars.luau]
+repository = "https://github.com/0hirume/tree-sitter-luau"
+rev = "1257a24d4431fad08f363132f750ca0904e67d05"
+
+[language_servers.instar]
+name = "Instar"
+languages = ["Luau"]
+language_ids = { Luau = "luau" }
