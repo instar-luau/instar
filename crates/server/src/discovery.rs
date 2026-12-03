@@ -113,7 +113,7 @@ fn eligible(project: &Project, module: &str, is_imported: bool) -> Result<bool> 
             .workspace
             .imports(module)
             .map_err(failure)?
-            .can_import(Path::new(module))
+            .can_discover_exports(Path::new(module))
         && !project
             .workspace
             .is_excluded(module, Purpose::Index)

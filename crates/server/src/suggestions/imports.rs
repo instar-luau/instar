@@ -4,6 +4,7 @@ use instar_core::{
     analysis::{self, is_identifier},
     format::Insertion,
     lint::Symbols,
+    settings::imports::Kind,
     workspace::{ImportStyle, Purpose},
 };
 
@@ -109,80 +110,80 @@ pub(super) fn imported(
         Import::Module(_) | Import::Service(_) => None,
     };
 
-    let expression = match target {
-        Import::Module(target)
-        | Import::Member { module: target, .. }
-        | Import::Type { module: target, .. } => {
-            if target == module
-                || !project
-                    .workspace
-                    .imports(target)
-                    .map_err(failure)?
-                    .can_import(Path::new(target))
-                || project
-                    .workspace
-                    .is_excluded(target, Purpose::Index)
-                    .map_err(failure)?
-                || binding.is_none() && insertion.is_bound("require")
-            {
-                return Ok(None);
-            }
+    let destination = match target {
+        Import::Module(module) => Some((module, Kind::Module)),
+        Import::Member { module, .. } => Some((module, Kind::Member)),
+        Import::Type { module, .. } => Some((module, Kind::Type)),
+        Import::Service(_) => None,
+    };
 
-            if let Some(binding) = binding {
-                binding.to_owned()
+    let expression = if let Some((target, kind)) = destination {
+        if target == module
+            || !project
+                .workspace
+                .imports(target)
+                .map_err(failure)?
+                .can_import(Path::new(target), kind, name)
+            || project
+                .workspace
+                .is_excluded(target, Purpose::Index)
+                .map_err(failure)?
+            || binding.is_none() && insertion.is_bound("require")
+        {
+            return Ok(None);
+        }
+
+        if let Some(binding) = binding {
+            binding.to_owned()
+        } else {
+            let is_instance = project.configuration.imports.require == Require::Instance;
+
+            let style = if is_instance {
+                ImportStyle::Instance
             } else {
-                let is_instance = project.configuration.imports.require == Require::Instance;
+                ImportStyle::String
+            };
 
-                let style = if is_instance {
-                    ImportStyle::Instance
-                } else {
-                    ImportStyle::String
-                };
+            let key = (module.to_owned(), target.clone(), is_instance);
 
-                let key = (module.to_owned(), target.clone(), is_instance);
-
-                let expression = if should_defer && let Some(expression) = project.imports.get(&key)
+            let expression = if should_defer && let Some(expression) = project.imports.get(&key) {
+                expression.clone()
+            } else {
+                let expression = if project
+                    .workspace
+                    .can_import(module, target)
+                    .map_err(failure)?
                 {
-                    expression.clone()
-                } else {
-                    let expression = if project
+                    project
                         .workspace
-                        .can_import(module, target)
+                        .import(module, target, style)
                         .map_err(failure)?
-                    {
-                        project
-                            .workspace
-                            .import(module, target, style)
-                            .map_err(failure)?
-                    } else {
-                        None
-                    };
-
-                    if should_defer
-                        && project
-                            .has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
-                    {
-                        project.imports.insert(key, expression.clone());
-                    }
-
-                    expression
+                } else {
+                    None
                 };
 
-                let Some(expression) = expression else {
-                    return Ok(None);
-                };
+                if should_defer
+                    && project
+                        .has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
+                {
+                    project.imports.insert(key, expression.clone());
+                }
 
                 expression
-            }
-        }
+            };
 
-        Import::Service(_) => {
-            if !symbols.globals.contains("game") {
+            let Some(expression) = expression else {
                 return Ok(None);
-            }
+            };
 
-            format!("game:GetService(\"{name}\")")
+            expression
         }
+    } else {
+        if !symbols.globals.contains("game") {
+            return Ok(None);
+        }
+
+        format!("game:GetService(\"{name}\")")
     };
 
     let root = expression.split(['.', ':', '[']).next().unwrap_or_default();
