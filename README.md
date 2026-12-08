@@ -1,6 +1,20 @@
-# Instar
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
+    <img src="media/logo-light.svg" alt="Instar" width="128">
+  </picture>
+</p>
 
-Type checking, formatting, linting, and a language server for [Luau](https://luau.org/), with Roblox support.
+<h1 align="center">Instar</h1>
+
+<p align="center">
+  Type checking, formatting, linting, and a language server for <a href="https://luau.org/">Luau</a>, with Roblox support.
+</p>
+
+<p align="center">
+  <a href="https://github.com/instar-luau/instar/releases"><img src="https://img.shields.io/github/v/release/instar-luau/instar" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/instar-luau/instar" alt="MIT license"></a>
+</p>
 
 ## Why Instar?
 
