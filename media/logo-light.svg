@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="left">
+      <path d="M25 11 C19 11 14 13 12 18 L14 20 9 22 C8 30 11 38 18 43 L19 41
+        C21 49 26 55 31 59 Q31 35 25 11Z"/>
+    </clipPath>
+    <clipPath id="right">
+      <path d="M25 11 C31 8 36 10 39 14 L37.5 16.5 43 17
+        C46 25 45 33 39 40 L37.5 38 C37 46 34 54 31 59 Q31 35 25 11Z"/>
+    </clipPath>
+    <g id="carapace">
+      <rect width="64" height="64" fill="#17665A"/>
+      <path fill="#142A26" d="M18 43 C20 37 25 32 30 31.5 C34 31.5 37.5 35 39 40
+        C35.5 37 32.5 36 30 36 C25.5 36.5 22 40 18 43Z"/>
+    </g>
+  </defs>
+  <use href="#carapace" clip-path="url(#left)"/>
+  <g transform="translate(3 -4) rotate(13 31 59)" clip-path="url(#right)">
+    <use href="#carapace"/>
+    <path fill="#142A26" d="M25 11 C27 16 34 18 39 14 L37.5 16.5
+      C35 20 31 20 29.5 20.5 Q29 23 31 23.5 Q29 25 28 28 L24 28Z"/>
+  </g>
+</svg>
