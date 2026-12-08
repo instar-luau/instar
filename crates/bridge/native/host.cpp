@@ -14,8 +14,9 @@ namespace instar::luau {
         class Navigation final : public Luau::Require::NavigationContext, public Luau::RequireNode {
         public:
             Navigation(const Context &context, Frontend &frontend, const Host &host, const Luau::ModuleInfo &requirer)
-                : current(host.getHumanReadableModuleName(requirer.name)), context(context), source(current),
-                  instance(host.instance(requirer.name)), hierarchy(frontend.hierarchy(requirer.name)) {
+                : current(host.getHumanReadableModuleName(requirer.name)), context(context), host(host),
+                  source(current), instance(host.instance(requirer.name)),
+                  hierarchy(frontend.hierarchy(requirer.name)) {
                 if (instance) {
                     current = *instance;
                 }
@@ -117,6 +118,27 @@ namespace instar::luau {
 
                 if (hierarchy) {
                     aliases.emplace_back("game");
+                    Navigation ancestor(*this);
+                    Luau::Config configuration;
+
+                    if (ancestor.resetToRequirer() == NavigateResult::Success) {
+                        while (ancestor.toParent() == NavigateResult::Success) {
+                            if (const auto text = ancestor.configuration()) {
+                                Luau::extractLuauConfig(
+                                    *text,
+                                    configuration,
+                                    Luau::ConfigOptions::AliasOptions{std::nullopt, false},
+                                    {}
+                                );
+                            }
+                        }
+                    }
+
+                    for (const auto &[name, alias] : configuration.aliases) {
+                        if (name != "game") {
+                            aliases.emplace_back(alias.originalCase);
+                        }
+                    }
                 } else {
                     for (const auto &name : context.aliases(source)) {
                         aliases.emplace_back(std::string(name));
@@ -126,9 +148,38 @@ namespace instar::luau {
                 return aliases;
             }
 
+            ConfigStatus getConfigStatus() const override {
+                if (!hierarchy) {
+                    return ConfigStatus::Absent;
+                }
+
+                const auto names = hierarchy->children(current);
+
+                if (std::count(names.begin(), names.end(), ".config") > 1) {
+                    return ConfigStatus::Ambiguous;
+                }
+
+                return configuration() ? ConfigStatus::PresentLuau : ConfigStatus::Absent;
+            }
+
+            ConfigBehavior getConfigBehavior() const override {
+                return ConfigBehavior::GetConfig;
+            }
+
+            std::optional<std::string> getConfig() const override {
+                return configuration();
+            }
+
             std::string current;
 
         private:
+            std::optional<std::string> configuration() const {
+                const auto child = hierarchy->resolve(current, InstanceQuery::Child, ".config");
+                const auto code = child ? host.source(*child) : std::nullopt;
+
+                return code ? std::optional<std::string>{code->source} : std::nullopt;
+            }
+
             NavigateResult move(Status status, const rust::String &destination) {
                 switch (status) {
                 case Status::Found:
@@ -157,6 +208,7 @@ namespace instar::luau {
             }
 
             const Context &context;
+            const Host &host;
             const std::string source;
             const std::optional<std::string> instance;
             const Instances *hierarchy = nullptr;
@@ -191,6 +243,10 @@ namespace instar::luau {
 
         hierarchy = nullptr;
 
+        return source(name);
+    }
+
+    std::optional<Luau::SourceCode> Host::source(const Luau::ModuleName &name) const {
         auto type = Luau::SourceCode::Module;
         std::string source_name = name;
 

@@ -29,6 +29,7 @@ namespace instar::luau {
         Host(const Context &context, const Flags &flags, Frontend &frontend);
 
         std::optional<Luau::SourceCode> readSource(const Luau::ModuleName &name) override;
+        std::optional<Luau::SourceCode> source(const Luau::ModuleName &name) const;
         std::string getHumanReadableModuleName(const Luau::ModuleName &name) const override;
 
         std::optional<Luau::ModuleInfo> resolveModule(

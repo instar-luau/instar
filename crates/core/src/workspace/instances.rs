@@ -73,6 +73,14 @@ impl Registry {
         );
 
         dependencies.extend(
+            self.maps
+                .iter()
+                .flat_map(|map| &map.instances)
+                .filter(|instance| instance.name == ".config" && instance.class == "ModuleScript")
+                .filter_map(|instance| instance.module.as_ref().map(PathBuf::from)),
+        );
+
+        dependencies.extend(
             self.generators
                 .iter()
                 .filter(|(_, index)| index.is_none())
