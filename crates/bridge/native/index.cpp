@@ -219,18 +219,19 @@ namespace instar::luau {
                         return true;
                     }
 
-                    const bool is_owned =
+                    const bool is_declared =
+                        binding->first->location.begin != binding->first->location.end &&
                         std::any_of(module.scopes.begin(), module.scopes.end(), [&](const auto &entry) {
                             return entry.second.get() == binding->second;
                         });
 
-                    if (!is_owned) {
+                    if (!is_declared) {
                         result.builtins.push_back(node->location);
                     }
 
                     auto target = definition(binding->first->typeId);
 
-                    if (is_owned && binding->first->location.begin != binding->first->location.end) {
+                    if (is_declared) {
                         target = Declaration{module.name, binding->first->location};
                     } else if (target && !binding->first->location.encloses(target->location)) {
                         target.reset();
