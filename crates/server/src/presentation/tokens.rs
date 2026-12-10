@@ -27,12 +27,6 @@ const TOKEN_TYPES: &[&str] = &[
     "property",
     "function",
     "method",
-    "keyword",
-    "comment",
-    "string",
-    "number",
-    "operator",
-    "decorator",
 ];
 
 const TOKEN_MODIFIERS: &[&str] = &["declaration", "readonly", "modification", "defaultLibrary"];
@@ -247,7 +241,9 @@ fn classify(
             is_modification |= *is_written && !is_declaration;
         }
 
-        let name = token_name(kind);
+        let Some(name) = token_name(kind) else {
+            continue;
+        };
 
         let fallback = match kind {
             TokenKind::TypeParameter => "type",
@@ -339,22 +335,23 @@ fn classify(
     Ok(data)
 }
 
-fn token_name(kind: TokenKind) -> &'static str {
+fn token_name(kind: TokenKind) -> Option<&'static str> {
     match kind {
-        TokenKind::Namespace => "namespace",
-        TokenKind::Type => "type",
-        TokenKind::TypeParameter => "typeParameter",
-        TokenKind::Parameter => "parameter",
-        TokenKind::Variable => "variable",
-        TokenKind::Property => "property",
-        TokenKind::Function => "function",
-        TokenKind::Method => "method",
-        TokenKind::Keyword => "keyword",
-        TokenKind::Comment => "comment",
-        TokenKind::String => "string",
-        TokenKind::Number => "number",
-        TokenKind::Operator => "operator",
-        TokenKind::Decorator => "decorator",
+        TokenKind::Namespace => Some("namespace"),
+        TokenKind::Type => Some("type"),
+        TokenKind::TypeParameter => Some("typeParameter"),
+        TokenKind::Parameter => Some("parameter"),
+        TokenKind::Variable => Some("variable"),
+        TokenKind::Property => Some("property"),
+        TokenKind::Function => Some("function"),
+        TokenKind::Method => Some("method"),
+
+        TokenKind::Keyword
+        | TokenKind::Comment
+        | TokenKind::String
+        | TokenKind::Number
+        | TokenKind::Operator
+        | TokenKind::Decorator => None,
     }
 }
 
