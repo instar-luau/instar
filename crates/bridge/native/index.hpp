@@ -42,6 +42,7 @@ namespace instar::luau {
         std::vector<Entry> entries;
         std::unordered_set<std::string> names;
         std::unordered_set<std::string> properties;
+        std::vector<Luau::Location> builtins;
     };
 
     Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);

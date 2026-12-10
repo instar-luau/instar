@@ -1,4 +1,7 @@
-use std::{collections::BTreeMap, ops::Range};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+};
 
 use instar_bridge::{Frontend, OccurrenceRole};
 use instar_core::analysis::TokenKind;
@@ -32,7 +35,7 @@ const TOKEN_TYPES: &[&str] = &[
     "decorator",
 ];
 
-const TOKEN_MODIFIERS: &[&str] = &["declaration", "readonly", "modification"];
+const TOKEN_MODIFIERS: &[&str] = &["declaration", "readonly", "modification", "defaultLibrary"];
 
 pub(crate) fn legend(capabilities: &Value) -> SemanticTokensLegend {
     let supported = |pointer: &str, values: &[&str]| {
@@ -216,6 +219,15 @@ fn classify(
         );
     }
 
+    let mut builtins = BTreeSet::new();
+
+    for location in frontend.builtins(module).map_err(failure)? {
+        if location.module == module {
+            let bytes = document.native_bytes(location.range)?;
+            builtins.insert((bytes.start, bytes.end));
+        }
+    }
+
     let mut data = Vec::new();
     let mut previous = (0, 0);
 
@@ -264,6 +276,10 @@ fn classify(
             ("declaration", is_declaration),
             ("readonly", token.is_read_only),
             ("modification", is_modification),
+            (
+                "defaultLibrary",
+                builtins.contains(&(token.range.start, token.range.end)),
+            ),
         ] {
             if is_present
                 && let Some(index) = legend

@@ -354,36 +354,20 @@ namespace instar::luau {
                 throw std::runtime_error("Analysis interrupted.");
             }
 
-            auto found = indexes.find(name);
-
-            if (found == indexes.end()) {
-                prepare(name);
-                const auto [checked, source] = checked_module(*frontend, name);
-                Occurrences occurrences{index(*frontend, *checked, source).entries, {}};
-
-                for (std::size_t position = 0; position < occurrences.entries.size(); ++position) {
-                    const auto &entry = occurrences.entries[position];
-                    const auto location = query::locate(host, entry.declaration.identity, entry.declaration.location);
-                    occurrences.declarations[declaration(location, entry.is_type_namespace)].push_back(position);
-                }
-
-                found = indexes.try_emplace(name).first;
-                found->second.entries.swap(occurrences.entries);
-                found->second.declarations.swap(occurrences.declarations);
-            }
+            const auto &found = indexed(name);
 
             if (declarations.empty()) {
-                for (const auto &entry : found->second.entries) {
+                for (const auto &entry : found.entries) {
                     result.push_back(query::occurrence(host, name, entry));
                 }
             } else {
                 for (const auto &target : declarations) {
                     const auto selected =
-                        found->second.declarations.find(declaration(target.declaration, target.is_type_namespace));
+                        found.declarations.find(declaration(target.declaration, target.is_type_namespace));
 
-                    if (selected != found->second.declarations.end()) {
+                    if (selected != found.declarations.end()) {
                         for (const auto position : selected->second) {
-                            result.push_back(query::occurrence(host, name, found->second.entries[position]));
+                            result.push_back(query::occurrence(host, name, found.entries[position]));
                         }
                     }
                 }
@@ -391,6 +375,43 @@ namespace instar::luau {
         }
 
         return result;
+    }
+
+    rust::Vec<SourceLocation> Frontend::builtins(rust::Str module) {
+        rust::Vec<SourceLocation> result;
+
+        for (const auto &name : host.contexts(std::string(module))) {
+            if (options.cancellationToken->requested()) {
+                throw std::runtime_error("Analysis interrupted.");
+            }
+
+            for (const auto &location : indexed(name).builtins) {
+                result.push_back(query::locate(host, name, location));
+            }
+        }
+
+        return result;
+    }
+
+    const Frontend::Occurrences &Frontend::indexed(const std::string &name) {
+        auto found = indexes.find(name);
+
+        if (found == indexes.end()) {
+            prepare(name);
+            const auto [checked, source] = checked_module(*frontend, name);
+            auto built = index(*frontend, *checked, source);
+            Occurrences occurrences{std::move(built.entries), {}, std::move(built.builtins)};
+
+            for (std::size_t position = 0; position < occurrences.entries.size(); ++position) {
+                const auto &entry = occurrences.entries[position];
+                const auto location = query::locate(host, entry.declaration.identity, entry.declaration.location);
+                occurrences.declarations[declaration(location, entry.is_type_namespace)].push_back(position);
+            }
+
+            found = indexes.try_emplace(name, std::move(occurrences)).first;
+        }
+
+        return found->second;
     }
 
     rust::Vec<Occurrence> Frontend::rename(

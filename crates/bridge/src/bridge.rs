@@ -569,6 +569,8 @@ pub(crate) mod bindings {
             declarations: &[Occurrence],
         ) -> Result<Vec<Occurrence>>;
 
+        fn builtins(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<SourceLocation>>;
+
         fn rename(
             self: Pin<&mut Frontend<'_>>,
             module: &str,

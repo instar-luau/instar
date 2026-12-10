@@ -55,6 +55,7 @@ namespace instar::luau {
         definitions(rust::Str module, std::uint32_t line, std::uint32_t column, bool should_resolve_types);
 
         rust::Vec<Occurrence> occurrences(rust::Str module, rust::Slice<const Occurrence> declarations);
+        rust::Vec<SourceLocation> builtins(rust::Str module);
 
         rust::Vec<Occurrence> rename(
             rust::Str module, std::uint32_t line, std::uint32_t column, rust::Str name,
@@ -73,11 +74,14 @@ namespace instar::luau {
 
             std::map<std::tuple<std::string, Luau::Position, Luau::Position, bool>, std::vector<std::size_t>>
                 declarations;
+
+            std::vector<Luau::Location> builtins;
         };
 
         void initialize();
         void dirty(const std::string &name);
         std::vector<std::string> prepare(rust::Str module);
+        const Occurrences &indexed(const std::string &name);
 
         rust::Vec<NativeCompletion>
         complete(rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected);

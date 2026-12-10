@@ -224,6 +224,10 @@ namespace instar::luau {
                             return entry.second.get() == binding->second;
                         });
 
+                    if (!is_owned) {
+                        result.builtins.push_back(node->location);
+                    }
+
                     auto target = definition(binding->first->typeId);
 
                     if (is_owned && binding->first->location.begin != binding->first->location.end) {
@@ -405,6 +409,9 @@ namespace instar::luau {
                                 BindingKind::Type,
                                 node->name.value}
                         );
+                    } else if (const auto scope = Luau::findScopeAtPosition(module, node->location.begin);
+                        scope && scope->lookupType(node->name.value)) {
+                        result.builtins.push_back(node->nameLocation);
                     }
                 }
 

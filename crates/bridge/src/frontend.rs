@@ -209,6 +209,16 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
+    /// Return references resolved from builtin or environment declarations.
+    ///
+    /// # Errors
+    /// Returns host, checking, or unavailable type-graph errors.
+    pub fn builtins(&mut self, module: &str) -> Result<Vec<SourceLocation>, Error> {
+        let result = self.native.pin_mut().builtins(module);
+
+        self.context.complete(result)
+    }
+
     /// Validate a rename and return affected occurrences across candidate sources.
     ///
     /// # Errors
