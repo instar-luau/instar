@@ -259,29 +259,23 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
 
         NodeKind::Number { .. } if context.is_active(&["IntegerParsing"]) => {
             let literal = text(tree, node).replace('_', "").to_ascii_lowercase();
-            let integer = literal.strip_suffix('i');
-            let digits = integer.unwrap_or(&literal);
 
-            let (digits, radix) = if let Some(digits) = digits.strip_prefix("0x") {
+            let (digits, radix) = if let Some(digits) = literal.strip_prefix("0x") {
                 (digits, 16)
-            } else if let Some(digits) = digits.strip_prefix("0b") {
+            } else if let Some(digits) = literal.strip_prefix("0b") {
                 (digits, 2)
             } else {
-                (digits, 10)
+                (literal.as_str(), 10)
             };
 
             if !digits.is_empty() && digits.chars().all(|digit| digit.is_digit(radix)) {
                 let parsed = u128::from_str_radix(digits, radix).ok();
 
-                let is_imprecise = if integer.is_some() {
-                    parsed.is_none_or(|value| value > (1_u128 << 63))
-                } else {
-                    parsed.is_none_or(|value| {
-                        value > u128::from(u64::MAX)
-                            || (value > (1_u128 << 53)
-                                && value.trailing_zeros() < 128 - value.leading_zeros() - 53)
-                    })
-                };
+                let is_imprecise = parsed.is_none_or(|value| {
+                    value > u128::from(u64::MAX)
+                        || (value > (1_u128 << 53)
+                            && value.trailing_zeros() < 128 - value.leading_zeros() - 53)
+                });
 
                 if is_imprecise {
                     context.emit(
