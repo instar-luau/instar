@@ -94,4 +94,4 @@
 
 ((type_reference name: (identifier) @type.builtin)
   (#any-of? @type.builtin
-    "any" "boolean" "buffer" "never" "nil" "number" "string" "thread" "unknown" "userdata" "vector"))
+    "any" "boolean" "buffer" "never" "nil" "number" "string" "thread" "unknown" "vector"))
