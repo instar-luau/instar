@@ -3,7 +3,7 @@
         rule: "MultiLineStatement",
         severity: Warning,
         range: 23..29,
-        message: "Statement continuation is not indented beyond the statement's starting indentation.",
+        message: "Statement continuation is not indented beyond the statement's starting column.",
         edits: [],
     },
 ]

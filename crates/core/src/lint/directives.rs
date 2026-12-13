@@ -5,11 +5,27 @@ use vermis::{
     tree::{NodeKind, Tree},
 };
 
-use crate::lint::{Error, Finding, catalog::RULES};
+use crate::{
+    lint::{Error, Finding, catalog::RULES},
+    settings::check::Mode,
+};
 
 struct Directive<'source> {
     range: Range<usize>,
     rules: Vec<&'source str>,
+}
+
+pub(super) fn mode(tree: &Tree<'_>) -> Option<Mode> {
+    tree.tokens
+        .iter()
+        .filter(|token| token.kind != TokenKind::Whitespace)
+        .take_while(|token| matches!(token.kind, TokenKind::Comment | TokenKind::BlockComment))
+        .find_map(|token| match token.bytes(tree.source) {
+            b"--!strict" => Some(Mode::Strict),
+            b"--!nonstrict" => Some(Mode::NonStrict),
+            b"--!nocheck" => Some(Mode::NoCheck),
+            _ => None,
+        })
 }
 
 pub(super) fn suppress(
@@ -74,6 +90,8 @@ pub(super) fn suppress(
                 .ok_or_else(|| invalid("This lint directive must be followed by a statement."))
         };
 
+        let mut is_luau = false;
+
         let (range, names, is_opening) = if let Some(command) = body.strip_prefix("instar-lint") {
             let words: Vec<_> = command.split_whitespace().collect();
 
@@ -102,7 +120,12 @@ pub(super) fn suppress(
             }
         } else if let Some(names) = body.strip_prefix("instar-ignore") {
             (following()?, names.to_owned(), false)
-        } else if let Some(names) = body.strip_prefix("!nolint").filter(|_| is_leading) {
+        } else if let Some(names) = body
+            .strip_prefix("!nolint")
+            .filter(|names| is_leading && names.chars().next().is_none_or(char::is_whitespace))
+        {
+            is_luau = true;
+
             (0..source.len(), names.to_owned(), false)
         } else {
             continue;
@@ -110,16 +133,16 @@ pub(super) fn suppress(
 
         let mut rules = Vec::new();
 
-        for name in names
-            .split(|character: char| character.is_whitespace() || character == ',')
-            .filter(|name| !name.is_empty())
-        {
-            let (name, _) = RULES
-                .iter()
-                .find(|(rule, _)| *rule == name)
-                .ok_or_else(|| invalid(&format!("Lint rule `{name}` is not recognized.")))?;
+        for name in rule_names(&names) {
+            match RULES.iter().find(|(rule, _)| *rule == name) {
+                Some((name, _)) => rules.push(*name),
+                None if is_luau => {}
+                None => return Err(invalid(&format!("Lint rule `{name}` is not recognized."))),
+            }
+        }
 
-            rules.push(*name);
+        if rules.is_empty() && rule_names(&names).next().is_some() {
+            continue;
         }
 
         let directive = Directive { range, rules };
@@ -147,4 +170,10 @@ pub(super) fn suppress(
     });
 
     Ok(())
+}
+
+pub(super) fn rule_names(names: &str) -> impl Iterator<Item = &str> {
+    names
+        .split(|character: char| character.is_whitespace() || character == ',')
+        .filter(|name| !name.is_empty())
 }

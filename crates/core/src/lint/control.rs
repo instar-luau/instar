@@ -10,7 +10,7 @@ use crate::{
         Edit,
         calls::arguments_list,
         context::Context,
-        expression::{self, assignment},
+        expression::assignment,
         layout,
         syntax::{body, is_same, is_truthy, single},
     },
@@ -164,22 +164,18 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             if context.is_active(&[
                 "DuplicateFunction",
                 "MultiLineStatement",
-                "SameLineStatement",
                 "almost_swapped",
                 "UnreachableCode",
             ]) =>
         {
             let statements = tree.list(statements);
             let mut functions = BTreeSet::new();
-            let mut last_line = None;
             let mut is_terminated = false;
 
             for (index, statement) in statements.iter().enumerate() {
                 if context.is_active(&["DuplicateFunction"])
-                    && let NodeKind::Function {
-                        name: Some(name), ..
-                    } = tree.node(statement.node).kind
-                    && !functions.insert(text(tree, name).replace(':', "."))
+                    && let Some((name, path)) = function_path(tree, statement.node)
+                    && !functions.insert(path)
                 {
                     context.emit(
                         name,
@@ -214,28 +210,6 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     );
                 }
 
-                let line = context
-                    .is_active(&["SameLineStatement"])
-                    .then(|| layout::line(context, tree.node(statement.node).span.start));
-
-                if let Some(line) = line
-                    && line == layout::line(context, tree.node(previous.node).span.end)
-                    && last_line != Some(line)
-                    && previous.separator.is_none()
-                    && !(matches!(
-                        tree.node(previous.node).kind,
-                        NodeKind::Local { .. } | NodeKind::Constant { .. }
-                    ) && matches!(tree.node(statement.node).kind, NodeKind::Do { .. }))
-                {
-                    context.emit(
-                        statement.node,
-                        "SameLineStatement",
-                        "A new statement starts on the same line; add a semicolon to separate the statements.",
-                    );
-
-                    last_line = Some(line);
-                }
-
                 let exit = if context.is_active(&["UnreachableCode"]) && !is_terminated {
                     exit(context, previous.node)
                 } else {
@@ -244,6 +218,10 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
 
                 if !is_terminated && exit != Exit::Unknown {
                     if !(exit == Exit::Error
+                        && matches!(
+                            tree.node(previous.node).kind,
+                            NodeKind::CallStatement { .. }
+                        )
                         && matches!(tree.node(statement.node).kind, NodeKind::Return { .. })
                         && index + 1 == statements.len())
                     {
@@ -263,23 +241,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             branches,
             otherwise,
             ..
-        } if context.is_active(&["DuplicateCondition", "if_expression_assignment"]) => {
-            if context.is_active(&["DuplicateCondition"]) {
-                let conditions: Vec<_> = tree
-                    .list(branches)
-                    .iter()
-                    .filter_map(|entry| {
-                        if let NodeKind::Branch { condition, .. } = tree.node(entry.node).kind {
-                            Some(condition)
-                        } else {
-                            None
-                        }
-                    })
-                    .collect();
-
-                expression::duplicates(context, &conditions);
-            }
-
+        } if context.is_active(&["if_expression_assignment"]) => {
             if context.is_active(&["if_expression_assignment"])
                 && let ([branch], Some(otherwise)) = (tree.list(branches), otherwise)
                 && let NodeKind::Branch { body, .. } = tree.node(branch.node).kind
@@ -297,36 +259,20 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             }
         }
 
-        NodeKind::Conditional { .. } if context.is_active(&["DuplicateCondition"]) => {
-            if !context.bindings().parents[node.get()].is_some_and(|parent| {
-                matches!(
-                    tree.node(parent).kind,
-                    NodeKind::Conditional { falsy, .. } if falsy == node
-                )
-            }) {
-                let mut conditions = Vec::new();
-                let mut branch = node;
-
-                while let NodeKind::Conditional {
-                    condition, falsy, ..
-                } = tree.node(branch).kind
-                {
-                    conditions.push(condition);
-                    branch = falsy;
-                }
-
-                expression::duplicates(context, &conditions);
-            }
-        }
-
         NodeKind::NumericFor {
             start,
             end,
             step: None,
             ..
         } if context.is_active(&["ForRange"]) => {
-            let start_number = number(tree, *start);
-            let end_number = number(tree, *end);
+            let literal = |node| {
+                matches!(tree.node(node).kind, NodeKind::Number { .. })
+                    .then(|| number(tree, node))
+                    .flatten()
+            };
+
+            let start_number = literal(*start);
+            let end_number = literal(*end);
 
             let is_length = |node| {
                 matches!(
@@ -366,16 +312,32 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
 
         NodeKind::Function {
             body: Some(body), ..
-        } if context.is_active(&["ImplicitReturn"])
-            && exit(context, *body) == Exit::Unknown
-            && has_value_return(context, *body)
-            && can_fall_through(context, *body) =>
-        {
-            context.emit(
-                node,
-                "ImplicitReturn",
-                "Function can implicitly return no values despite an explicit value return.",
-            );
+        } if context.is_active(&["ImplicitReturn"]) && has_value_return(context, *body) => {
+            if let Some(statement) = fallthrough(context, *body) {
+                let span = tree.node(statement).span;
+                let start = layout::line(context, span.start);
+                let end = layout::line(context, span.end.saturating_sub(1).max(span.start));
+
+                let range = if start == end
+                    || matches!(
+                        tree.node(statement).kind,
+                        NodeKind::CallStatement { .. }
+                            | NodeKind::Assignment { .. }
+                            | NodeKind::Local { .. }
+                            | NodeKind::Constant { .. }
+                    ) {
+                    span.start..span.end
+                } else {
+                    span.end - 1..span.end
+                };
+
+                context.emit_range(
+                    range,
+                    "ImplicitReturn",
+                    "Function can implicitly return no values despite an explicit value return.",
+                    Vec::new(),
+                );
+            }
         }
 
         NodeKind::GenericFor {
@@ -508,22 +470,145 @@ fn exit(context: &Context<'_, '_>, node: NodeIndex) -> Exit {
         NodeKind::Break { .. } => Exit::Break,
         NodeKind::Continue { .. } => Exit::Continue,
 
-        NodeKind::CallStatement { call } => {
-            if let NodeKind::Call { callee, arguments } = tree.node(*call).kind
-                && (context.bindings().is_global(tree, callee, "error")
-                    || (context.bindings().is_global(tree, callee, "assert")
-                        && arguments_list(tree, arguments)
-                            .first()
-                            .is_some_and(|argument| is_truthy(tree, *argument) == Some(false))))
-            {
-                return Exit::Error;
-            }
-
-            Exit::Unknown
-        }
-
+        NodeKind::CallStatement { call } if does_call_error(context, *call) => Exit::Error,
         _ => Exit::Unknown,
     }
+}
+
+fn does_call_error(context: &Context<'_, '_>, call: NodeIndex) -> bool {
+    let tree = context.tree;
+
+    let NodeKind::Call {
+        mut callee,
+        arguments,
+    } = tree.node(call).kind
+    else {
+        return false;
+    };
+
+    while let NodeKind::Group { expression, .. } = tree.node(callee).kind {
+        callee = expression;
+    }
+
+    if !matches!(tree.node(callee).kind, NodeKind::Name { .. })
+        || context.bindings().references[callee.get()].is_some()
+    {
+        return false;
+    }
+
+    match tree.text(callee) {
+        b"error" => true,
+
+        b"assert" => arguments_list(tree, arguments)
+            .first()
+            .is_none_or(|argument| is_boolean(tree, *argument, false)),
+
+        _ => false,
+    }
+}
+
+fn fallthrough(context: &Context<'_, '_>, node: NodeIndex) -> Option<NodeIndex> {
+    let tree = context.tree;
+
+    match &tree.node(node).kind {
+        NodeKind::Block { statements } => {
+            let statements = tree.list(statements);
+
+            let Some((last, rest)) = statements.split_last() else {
+                return Some(node);
+            };
+
+            for statement in rest {
+                fallthrough(context, statement.node)?;
+            }
+
+            fallthrough(context, last.node)
+        }
+
+        NodeKind::Do { body, .. } => fallthrough(context, *body),
+
+        NodeKind::If {
+            branches,
+            otherwise,
+            ..
+        } => {
+            for branch in tree.list(branches) {
+                if let NodeKind::Branch { body, .. } = tree.node(branch.node).kind
+                    && let Some(statement) = fallthrough(context, body)
+                {
+                    return Some(statement);
+                }
+            }
+
+            match otherwise {
+                Some(otherwise) => fallthrough(context, body(tree, *otherwise)),
+                None => Some(node),
+            }
+        }
+
+        NodeKind::Return { .. } => None,
+        NodeKind::CallStatement { call } if does_call_error(context, *call) => None,
+
+        NodeKind::While {
+            condition, body, ..
+        } if is_boolean(tree, *condition, true) && !has_break(tree, *body) => None,
+
+        NodeKind::Repeat {
+            condition, body, ..
+        } => {
+            if (is_boolean(tree, *condition, false) && !has_break(tree, *body))
+                || fallthrough(context, *body).is_none()
+            {
+                None
+            } else {
+                Some(node)
+            }
+        }
+
+        _ => Some(node),
+    }
+}
+
+fn is_boolean(tree: &Tree<'_>, node: NodeIndex, value: bool) -> bool {
+    matches!(tree.node(node).kind, NodeKind::Boolean { token }
+        if tree.token(token).kind == TokenKind::Keyword(if value { Keyword::True } else { Keyword::False }))
+}
+
+fn function_path(tree: &Tree<'_>, statement: NodeIndex) -> Option<(NodeIndex, String)> {
+    let function = match tree.node(statement).kind {
+        NodeKind::Export { declaration, .. } => declaration,
+        _ => statement,
+    };
+
+    let NodeKind::Function {
+        prefix,
+        name: Some(name),
+        ..
+    } = tree.node(function).kind
+    else {
+        return None;
+    };
+
+    if prefix
+        .is_some_and(|prefix| matches!(tree.token(prefix).bytes(tree.source), b"type" | b"declare"))
+    {
+        return None;
+    }
+
+    let path = match &tree.node(name).kind {
+        NodeKind::FunctionName { path, method, .. } => tree
+            .list(path)
+            .iter()
+            .map(|entry| entry.node)
+            .chain(*method)
+            .map(|part| text(tree, part))
+            .collect::<Vec<_>>()
+            .join("."),
+
+        _ => text(tree, name),
+    };
+
+    Some((name, path))
 }
 
 fn has_value_return(context: &Context<'_, '_>, node: NodeIndex) -> bool {
@@ -539,53 +624,31 @@ fn has_value_return(context: &Context<'_, '_>, node: NodeIndex) -> bool {
     }
 }
 
-fn can_fall_through(context: &Context<'_, '_>, node: NodeIndex) -> bool {
-    match &context.tree.node(node).kind {
-        NodeKind::Block { statements } => context
-            .tree
+fn has_break(tree: &Tree<'_>, node: NodeIndex) -> bool {
+    match &tree.node(node).kind {
+        NodeKind::Break { .. } => true,
+
+        NodeKind::Block { statements } => tree
             .list(statements)
             .iter()
-            .all(|entry| can_fall_through(context, entry.node)),
+            .any(|statement| has_break(tree, statement.node)),
 
-        NodeKind::While {
-            condition, body, ..
-        } if is_truthy(context.tree, *condition) == Some(true) => has_break(context.tree, *body),
+        NodeKind::Do { body, .. } | NodeKind::Branch { body, .. } | NodeKind::Else { body, .. } => {
+            has_break(tree, *body)
+        }
 
         NodeKind::If {
             branches,
-            otherwise: Some(otherwise),
+            otherwise,
             ..
-        } => {
-            context
-                .tree
-                .list(branches)
-                .iter()
-                .any(|entry| can_fall_through(context, entry.node))
-                || can_fall_through(context, *otherwise)
-        }
-
-        NodeKind::Do { body, .. } | NodeKind::Else { body, .. } | NodeKind::Branch { body, .. } => {
-            can_fall_through(context, *body)
-        }
-
-        _ => exit(context, node) == Exit::Unknown,
-    }
-}
-
-fn has_break(tree: &Tree<'_>, node: NodeIndex) -> bool {
-    match tree.node(node).kind {
-        NodeKind::Break { .. } => true,
-
-        NodeKind::Function { .. }
-        | NodeKind::While { .. }
-        | NodeKind::Repeat { .. }
-        | NodeKind::NumericFor { .. }
-        | NodeKind::GenericFor { .. } => false,
-
-        _ => tree
-            .children(node)
+        } => tree
+            .list(branches)
             .iter()
-            .any(|child| has_break(tree, *child)),
+            .map(|branch| branch.node)
+            .chain(*otherwise)
+            .any(|branch| has_break(tree, branch)),
+
+        _ => false,
     }
 }
 

@@ -3,14 +3,11 @@ use vermis::{
     tree::{NodeIndex, NodeKind},
 };
 
-use crate::{
-    lint::{Finding, context::Context},
-    syntax::indentation as width,
-};
+use crate::lint::{catalog::RULES, context::Context, directives};
 
-enum Layout {
-    Node(NodeIndex),
-    End(NodeIndex),
+struct Statement {
+    column: usize,
+    line: usize,
 }
 
 pub(super) fn line(context: &Context<'_, '_>, offset: usize) -> usize {
@@ -20,179 +17,254 @@ pub(super) fn line(context: &Context<'_, '_>, offset: usize) -> usize {
         .saturating_sub(1)
 }
 
-pub(super) fn check(context: &mut Context<'_, '_>, statement: NodeIndex) {
+fn start(context: &Context<'_, '_>, statement: NodeIndex) -> usize {
     let tree = context.tree;
 
-    match &tree.node(statement).kind {
-        NodeKind::Repeat { .. } => return,
-
-        NodeKind::If { branches, .. } => {
-            for branch in tree.list(branches) {
-                check(context, branch.node);
-            }
-
-            return;
-        }
-
-        NodeKind::Export { declaration, .. } | NodeKind::Declaration { declaration, .. } => {
-            check(context, *declaration);
-
-            return;
-        }
-
-        NodeKind::Class {
-            extends, members, ..
-        } => {
-            for header in extends
-                .iter()
-                .copied()
-                .chain(tree.list(members).iter().map(|entry| entry.node))
-            {
-                check(context, header);
-            }
-
-            return;
-        }
-
-        _ => {}
-    }
-
-    let start = match tree.node(statement).kind {
+    match tree.node(statement).kind {
         NodeKind::Function {
-            keyword: Some(keyword),
+            attributes: Some(_),
+            prefix,
+            keyword,
             ..
-        } => tree.token(keyword).span.start,
+        } => prefix
+            .or(keyword)
+            .map_or(tree.node(statement).span.start, |token| {
+                tree.token(token).span.start
+            }),
+
+        NodeKind::Export {
+            attributes: Some(_),
+            keyword,
+            ..
+        }
+        | NodeKind::Declaration { keyword, .. } => tree.token(keyword).span.start,
 
         _ => tree.node(statement).span.start,
-    };
+    }
+}
 
-    let mut line = self::line(context, start);
-    let column = indentation(context, line);
-    let mut pending = vec![Layout::Node(statement)];
+pub(super) fn same_line(context: &mut Context<'_, '_>) {
+    let tree = context.tree;
+    let mut reported = None;
+    let mut pending = vec![tree.root];
 
-    while let Some(step) = pending.pop() {
-        let node = match step {
-            Layout::Node(node) => node,
+    while let Some(node) = pending.pop() {
+        if let NodeKind::Block { statements } = &tree.node(node).kind {
+            for pair in tree.list(statements).windows(2) {
+                let [previous, current] = pair else {
+                    continue;
+                };
 
-            Layout::End(node) => {
-                line = line.max(self::line(
-                    context,
-                    tree.node(node).span.end.saturating_sub(1),
-                ));
+                let current_line = line(context, start(context, current.node));
 
-                continue;
-            }
-        };
+                let declaration = |node| match tree.node(node).kind {
+                    NodeKind::Export { declaration, .. } => declaration,
+                    _ => node,
+                };
 
-        let kind = &tree.node(node).kind;
-        pending.push(Layout::End(node));
-
-        match kind {
-            NodeKind::Block { .. }
-            | NodeKind::Table { .. }
-            | NodeKind::TypeTable { .. }
-            | NodeKind::Attributes { .. }
-            | NodeKind::FunctionName { .. } => continue,
-
-            NodeKind::Binding { annotation, .. }
-            | NodeKind::Generic {
-                default: annotation,
-                ..
-            } => {
-                pending.extend(annotation.map(Layout::Node));
-
-                continue;
-            }
-
-            NodeKind::Parameters { parameters, .. } | NodeKind::Generics { parameters, .. } => {
-                line = line.max(self::line(context, tree.node(node).span.start));
-
-                pending.extend(tree.list(parameters).iter().rev().filter_map(|entry| {
-                    match tree.node(entry.node).kind {
-                        NodeKind::Binding { annotation, .. }
-                        | NodeKind::Variadic { annotation, .. }
-                        | NodeKind::Generic {
-                            default: annotation,
-                            ..
-                        } => annotation.map(Layout::Node),
-
-                        _ => None,
-                    }
-                }));
-
-                continue;
-            }
-
-            NodeKind::TypeParameter { annotation, .. } => {
-                pending.push(Layout::Node(*annotation));
-
-                continue;
-            }
-
-            _ => {}
-        }
-
-        if matches!(
-            kind,
-            NodeKind::Name { .. }
-                | NodeKind::Number { .. }
-                | NodeKind::String { .. }
-                | NodeKind::Boolean { .. }
-                | NodeKind::Nil { .. }
-                | NodeKind::Variadic { .. }
-                | NodeKind::Unary { .. }
-                | NodeKind::Binary { .. }
-                | NodeKind::Call { .. }
-                | NodeKind::MethodCall { .. }
-                | NodeKind::Field { .. }
-                | NodeKind::Index { .. }
-                | NodeKind::Instantiate { .. }
-                | NodeKind::Group { .. }
-                | NodeKind::Assertion { .. }
-                | NodeKind::Conditional { .. }
-                | NodeKind::Interpolation { .. }
-                | NodeKind::Function { .. }
-                | NodeKind::TypeName { .. }
-                | NodeKind::TypeGroup { .. }
-                | NodeKind::TypePack { .. }
-                | NodeKind::GenericPack { .. }
-                | NodeKind::VariadicType { .. }
-                | NodeKind::TypeUnion { .. }
-                | NodeKind::TypeIntersection { .. }
-                | NodeKind::TypeOptional { .. }
-                | NodeKind::TypeOf { .. }
-                | NodeKind::TypeFunction { .. }
-        ) {
-            let current = self::line(context, tree.node(node).span.start);
-
-            if current > line {
-                line = current;
-
-                if indentation(context, current) <= column {
+                if current_line == line(context, tree.node(previous.node).span.end)
+                    && reported != Some(current_line)
+                    && previous.separator.is_none()
+                    && !(matches!(
+                        tree.node(declaration(previous.node)).kind,
+                        NodeKind::Local { .. } | NodeKind::Constant { .. }
+                    ) && matches!(tree.node(current.node).kind, NodeKind::Do { .. }))
+                {
                     context.emit(
-                        node,
-                        "MultiLineStatement",
-                        "Statement continuation is not indented beyond the statement's starting indentation.",
+                        current.node,
+                        "SameLineStatement",
+                        "A new statement starts on the same line; add a semicolon to separate the statements.",
                     );
 
-                    break;
+                    reported = Some(current_line);
                 }
             }
         }
 
-        pending.extend(tree.children(node).into_iter().rev().map(Layout::Node));
+        pending.extend(tree.children(node).into_iter().rev());
     }
 }
 
-fn indentation(context: &Context<'_, '_>, line: usize) -> usize {
-    let source = &context.source.as_bytes()[context.lines()[line]..];
+pub(super) fn check(context: &mut Context<'_, '_>, statement: NodeIndex) {
+    let tree = context.tree;
+    let offset = start(context, statement);
+    let line = line(context, offset);
 
-    let length = source
-        .iter()
-        .take_while(|byte| matches!(byte, b' ' | b'\t'))
-        .count();
+    let mut layout = Statement {
+        column: offset - context.lines()[line],
+        line,
+    };
 
-    width(&source[..length], context.settings.indent_width.get())
+    if let NodeKind::Function {
+        prefix: None,
+        name: Some(name),
+        ..
+    } = tree.node(statement).kind
+        && expression(
+            context,
+            &mut layout,
+            tree.node(name).span.start,
+            tree.node(name).span.end,
+        )
+    {
+        return;
+    }
+
+    visit(context, &mut layout, statement);
+}
+
+fn visit(context: &mut Context<'_, '_>, layout: &mut Statement, node: NodeIndex) -> bool {
+    let tree = context.tree;
+    let span = tree.node(node).span;
+    let kind = &tree.node(node).kind;
+
+    if matches!(
+        kind,
+        NodeKind::Unary { .. }
+            | NodeKind::Binary { .. }
+            | NodeKind::Group { .. }
+            | NodeKind::Call { .. }
+            | NodeKind::MethodCall { .. }
+            | NodeKind::Field { .. }
+            | NodeKind::Index { .. }
+            | NodeKind::Instantiate { .. }
+            | NodeKind::Assertion { .. }
+            | NodeKind::Conditional { .. }
+            | NodeKind::Interpolation { .. }
+    ) && expression(context, layout, span.start, span.end)
+    {
+        return true;
+    }
+
+    let children = match kind {
+        NodeKind::Name { .. }
+        | NodeKind::Number { .. }
+        | NodeKind::String { .. }
+        | NodeKind::Boolean { .. }
+        | NodeKind::Nil { .. }
+        | NodeKind::Variadic { .. } => {
+            return expression(context, layout, span.start, span.end);
+        }
+
+        NodeKind::Function {
+            attributes,
+            keyword,
+            ..
+        } => {
+            let start = match (attributes, keyword) {
+                (Some(attributes), _) => tree.node(*attributes).span.start,
+                (None, Some(keyword)) => tree.token(*keyword).span.start,
+                (None, None) => span.start,
+            };
+
+            return expression(context, layout, start, span.end);
+        }
+
+        NodeKind::Field { receiver, .. } => vec![*receiver],
+
+        NodeKind::MethodCall {
+            receiver,
+            arguments,
+            ..
+        } => vec![*receiver, *arguments],
+
+        NodeKind::Interpolation { segments } => tree
+            .list(segments)
+            .iter()
+            .map(|segment| segment.node)
+            .filter(|segment| !matches!(tree.node(*segment).kind, NodeKind::String { .. }))
+            .collect(),
+
+        NodeKind::Class {
+            prefix,
+            name,
+            extends,
+            members,
+            ..
+        } => {
+            let is_exported = context.bindings().parents[node.get()]
+                .is_some_and(|parent| matches!(tree.node(parent).kind, NodeKind::Export { .. }));
+
+            prefix
+                .is_none()
+                .then_some(*name)
+                .filter(|_| !is_exported)
+                .into_iter()
+                .chain(*extends)
+                .chain(
+                    tree.list(members)
+                        .iter()
+                        .map(|member| member.node)
+                        .filter(|member| {
+                            matches!(tree.node(*member).kind, NodeKind::Function { .. })
+                        }),
+                )
+                .collect()
+        }
+
+        NodeKind::Block { .. }
+        | NodeKind::Table { .. }
+        | NodeKind::Repeat { .. }
+        | NodeKind::TypeAlias { .. }
+        | NodeKind::Declaration { .. }
+        | NodeKind::Attributes { .. }
+        | NodeKind::Generics { .. }
+        | NodeKind::Generic { .. }
+        | NodeKind::Parameters { .. }
+        | NodeKind::Returns { .. }
+        | NodeKind::Binding { .. }
+        | NodeKind::Property { .. }
+        | NodeKind::InstantiationArguments { .. }
+        | NodeKind::TypeName { .. }
+        | NodeKind::TypeTable { .. }
+        | NodeKind::TypeField { .. }
+        | NodeKind::TypeIndexer { .. }
+        | NodeKind::TypeFunction { .. }
+        | NodeKind::TypeGroup { .. }
+        | NodeKind::TypePack { .. }
+        | NodeKind::GenericPack { .. }
+        | NodeKind::VariadicType { .. }
+        | NodeKind::TypeParameter { .. }
+        | NodeKind::TypeArguments { .. }
+        | NodeKind::TypeUnion { .. }
+        | NodeKind::TypeIntersection { .. }
+        | NodeKind::TypeOptional { .. }
+        | NodeKind::TypeOf { .. } => return false,
+
+        _ => tree.children(node),
+    };
+
+    children
+        .into_iter()
+        .any(|child| visit(context, layout, child))
+}
+
+fn expression(
+    context: &mut Context<'_, '_>,
+    layout: &mut Statement,
+    start: usize,
+    end: usize,
+) -> bool {
+    let line = line(context, start);
+
+    if line <= layout.line {
+        return false;
+    }
+
+    layout.line = line;
+
+    if start - context.lines()[line] > layout.column {
+        return false;
+    }
+
+    context.emit_range(
+        start..end,
+        "MultiLineStatement",
+        "Statement continuation is not indented beyond the statement's starting column.",
+        Vec::new(),
+    );
+
+    true
 }
 
 pub(super) fn comments(context: &mut Context<'_, '_>) {
@@ -223,6 +295,15 @@ pub(super) fn comments(context: &mut Context<'_, '_>) {
 
         let message = if is_leading {
             match words.as_slice() {
+                ["nolint", ..]
+                    if directives::rule_names(
+                        directive.strip_prefix("nolint").unwrap_or_default(),
+                    )
+                    .any(|name| !RULES.iter().any(|(rule, _)| *rule == name)) =>
+                {
+                    Some("The `nolint` directive names an unrecognized lint rule.")
+                }
+
                 ["nolint", ..] | ["optimize", "0" | "1" | "2"] => None,
 
                 ["strict" | "nonstrict" | "nocheck"] => {
@@ -256,16 +337,13 @@ pub(super) fn comments(context: &mut Context<'_, '_>) {
             Some("Comment directive appears after the first non-comment token.")
         };
 
-        if let Some(message) = message
-            && let Some(severity) = context.settings.enabled("CommentDirective")
-        {
-            context.findings.push(Finding {
-                rule: "CommentDirective".to_owned(),
-                severity,
-                range: token.span.start..token.span.end,
-                message: message.to_owned(),
-                edits: Vec::new(),
-            });
+        if let Some(message) = message {
+            context.emit_range(
+                token.span.start..token.span.end,
+                "CommentDirective",
+                message,
+                Vec::new(),
+            );
         }
     }
 

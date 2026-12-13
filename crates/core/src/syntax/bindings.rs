@@ -21,6 +21,9 @@ pub(crate) struct Local {
     pub(crate) shadow: Option<usize>,
     pub(crate) reads: Vec<NodeIndex>,
     pub(crate) type_reads: Vec<NodeIndex>,
+    pub(crate) namespace_reads: Vec<NodeIndex>,
+    pub(crate) updates: Vec<NodeIndex>,
+    pub(crate) definitions: Vec<NodeIndex>,
     pub(crate) is_assigned: bool,
     pub(crate) is_initialized: bool,
     pub(crate) is_mutated: bool,
@@ -37,7 +40,9 @@ pub(crate) enum Category {
 pub(crate) struct Global {
     pub(crate) references: Vec<NodeIndex>,
     pub(crate) writes: Vec<NodeIndex>,
+    pub(crate) updates: Vec<NodeIndex>,
     pub(crate) functions: Vec<NodeIndex>,
+    pub(crate) type_reads: Vec<NodeIndex>,
     pub(crate) is_read: bool,
     pub(crate) is_read_before_write: bool,
     pub(crate) has_module_assignment: bool,
@@ -95,6 +100,7 @@ impl Bindings {
             next_scope: 1,
             functions: Vec::new(),
             dominated: BTreeSet::new(),
+            is_conditional: false,
             loop_body: None,
             is_annotation: false,
             is_runtime: true,
@@ -187,7 +193,7 @@ impl Bindings {
 
             let binding = &self.locals[index];
 
-            if binding.is_assigned || !visited.insert(index) {
+            if binding.is_assigned || !binding.updates.is_empty() || !visited.insert(index) {
                 break;
             }
 
@@ -214,6 +220,7 @@ struct Collector<'tree, 'source> {
     next_scope: usize,
     functions: Vec<NodeIndex>,
     dominated: BTreeSet<String>,
+    is_conditional: bool,
     loop_body: Option<NodeIndex>,
     is_annotation: bool,
     is_runtime: bool,
@@ -309,43 +316,59 @@ impl Collector<'_, '_> {
         value: Option<NodeIndex>,
         category: Category,
     ) {
-        let name_node = if let NodeKind::Binding {
-            name, annotation, ..
+        if let NodeKind::Binding {
+            annotation: Some(annotation),
+            ..
         } = self.tree.node(node).kind
         {
-            if let Some(annotation) = annotation {
-                self.annotation(annotation);
-            }
+            self.annotation(annotation);
+        }
 
-            name
-        } else {
-            node
+        self.bind(node, statement, value, category, 1);
+    }
+
+    fn bind(
+        &mut self,
+        node: NodeIndex,
+        statement: NodeIndex,
+        value: Option<NodeIndex>,
+        category: Category,
+        depth: usize,
+    ) {
+        let name_node = match self.tree.node(node).kind {
+            NodeKind::Binding { name, .. } => name,
+            _ => node,
         };
 
         let name = text(self.tree, name_node);
-        let shadow = self.lookup(&name);
+        let visible = self.scopes.len() + 1 - depth;
+
+        let shadow = self.scopes[..visible]
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(&name).copied());
+
         let index = self.bindings.locals.len();
         self.bindings.references[name_node.get()] = Some(index);
         self.bindings.references[node.get()] = Some(index);
         self.bindings.accesses[name_node.get()] |= 2;
-
-        self.scopes
-            .last_mut()
-            .expect("Internal error: lexical scope is missing.")
-            .insert(name.clone(), index);
+        self.scopes[visible - 1].insert(name.clone(), index);
 
         self.bindings.locals.push(Local {
             name,
             declaration: name_node,
             statement,
-            scope: self.scope(),
+            scope: self.scope_identifiers[visible - 1],
             value,
             category,
             function: self.functions.last().copied().unwrap_or(self.tree.root),
             shadow,
             reads: Vec::new(),
             type_reads: Vec::new(),
+            namespace_reads: Vec::new(),
             is_assigned: false,
+            updates: Vec::new(),
+            definitions: Vec::new(),
             is_initialized: value.is_some(),
             is_mutated: false,
         });
@@ -380,7 +403,14 @@ impl Collector<'_, '_> {
         {
             self.reference_type(node);
         } else if self.is_annotation {
-            self.bindings.globals.entry(name).or_default().is_read |= is_read;
+            if is_read {
+                self.bindings
+                    .globals
+                    .entry(name)
+                    .or_default()
+                    .type_reads
+                    .push(node);
+            }
         } else {
             let global = self.bindings.globals.entry(name.clone()).or_default();
 
@@ -406,11 +436,38 @@ impl Collector<'_, '_> {
             if is_write {
                 global.writes.push(node);
                 global.has_module_assignment |= self.functions.is_empty();
-                self.dominated.insert(name);
+
+                if !self.functions.is_empty() && !self.is_conditional {
+                    self.dominated.insert(name);
+                }
             }
         }
 
         self.bindings.is_read[node.get()] |= is_read && !self.is_annotation;
+    }
+
+    fn define(&mut self, node: NodeIndex) {
+        self.write(node);
+        self.bindings.accesses[node.get()] |= 3;
+        self.bindings.is_read[node.get()] = true;
+        let name = text(self.tree, node);
+
+        if let Some(index) = self.lookup(&name) {
+            self.bindings.references[node.get()] = Some(index);
+            let binding = &mut self.bindings.locals[index];
+            binding.is_assigned = true;
+            binding.definitions.push(node);
+
+            return;
+        }
+
+        let is_read_before_write = !self.functions.is_empty() && !self.dominated.contains(&name);
+        self.reference(node, false, false);
+        let global = self.bindings.globals.entry(name).or_default();
+        global.writes.push(node);
+        global.has_module_assignment = self.functions.is_empty();
+        global.is_read_before_write |= is_read_before_write;
+        global.definition = Some(node);
     }
 
     fn mutate(&mut self, mut node: NodeIndex) {
@@ -465,11 +522,42 @@ impl Collector<'_, '_> {
         }
     }
 
-    fn target(&mut self, node: NodeIndex, is_read: bool) {
+    fn update(&mut self, node: NodeIndex) {
+        self.bindings.accesses[node.get()] |= 2;
+
+        if let Some(index) = self.bindings.references[node.get()] {
+            self.bindings.locals[index].updates.push(node);
+        } else if self.is_runtime && !self.is_annotation {
+            let name = text(self.tree, node);
+
+            self.bindings
+                .globals
+                .entry(name)
+                .or_default()
+                .updates
+                .push(node);
+        }
+    }
+
+    fn namespace(&mut self, node: NodeIndex) {
+        let name = text(self.tree, node);
+
+        if let Some(index) = self.lookup(&name) {
+            self.bindings.references[node.get()] = Some(index);
+            self.bindings.locals[index].namespace_reads.push(node);
+        }
+    }
+
+    fn target(&mut self, node: NodeIndex, is_compound: bool) {
         self.write(node);
 
         match self.tree.node(node).kind {
-            NodeKind::Name { .. } => self.reference(node, true, is_read),
+            NodeKind::Name { .. } if is_compound => {
+                self.reference(node, false, true);
+                self.update(node);
+            }
+
+            NodeKind::Name { .. } => self.reference(node, true, false),
 
             NodeKind::Field { receiver, .. } | NodeKind::Index { receiver, .. } => {
                 self.visit(node);
@@ -568,13 +656,23 @@ impl Collector<'_, '_> {
             NodeKind::Assignment {
                 targets, values, ..
             } => {
-                for value in tree.list(values) {
-                    self.visit(value.node);
-                }
-
                 for target in tree.list(targets) {
                     self.target(target.node, false);
                 }
+
+                for value in tree.list(values) {
+                    self.visit(value.node);
+                }
+            }
+
+            NodeKind::If { .. } => {
+                let was_conditional = mem::replace(&mut self.is_conditional, true);
+
+                for child in tree.children(node) {
+                    self.visit(child);
+                }
+
+                self.is_conditional = was_conditional;
             }
 
             NodeKind::CompoundAssignment { target, value, .. } => {
@@ -603,6 +701,7 @@ impl Collector<'_, '_> {
                     });
 
                 let mut method = None;
+                let mut local_name = None;
 
                 if let Some(name) = name
                     && !prefix
@@ -628,17 +727,9 @@ impl Collector<'_, '_> {
 
                     if let Some((first, is_simple)) = first {
                         if is_local {
-                            self.declare(first, node, Some(node), Category::Local);
+                            local_name = Some(first);
                         } else if is_simple {
-                            self.target(first, false);
-
-                            if self.bindings.references[first.get()].is_none() {
-                                self.bindings
-                                    .globals
-                                    .entry(text(tree, first))
-                                    .or_default()
-                                    .definition = Some(first);
-                            }
+                            self.define(first);
                         } else {
                             self.visit(first);
                             self.mutate(first);
@@ -649,14 +740,44 @@ impl Collector<'_, '_> {
 
                 self.enter();
                 self.generics(*generics);
+
+                let parameters = match &tree.node(*parameters).kind {
+                    NodeKind::Parameters { parameters, .. } => tree.list(parameters),
+                    _ => &[],
+                };
+
+                for parameter in parameters {
+                    match tree.node(parameter.node).kind {
+                        NodeKind::Binding {
+                            annotation: Some(annotation),
+                            ..
+                        }
+                        | NodeKind::Variadic {
+                            annotation: Some(annotation),
+                            ..
+                        } => self.annotation(annotation),
+
+                        _ => {}
+                    }
+                }
+
+                if let Some(returns) = returns {
+                    self.annotation(*returns);
+                }
+
+                if let Some(name) = local_name {
+                    self.bind(name, node, Some(node), Category::Local, 2);
+                }
+
                 self.functions.push(node);
                 let previous_loop = self.loop_body.take();
                 let previous_dominated = mem::take(&mut self.dominated);
+                let was_conditional = mem::replace(&mut self.is_conditional, false);
 
                 if let Some(method) = method {
                     let index = self.bindings.locals.len();
                     let shadow = self.lookup("self");
-                    self.declare(method, node, None, Category::Parameter);
+                    self.bind(method, node, None, Category::Parameter, 1);
 
                     let scope = self
                         .scopes
@@ -669,24 +790,17 @@ impl Collector<'_, '_> {
                     self.bindings.locals[index].shadow = shadow;
                 }
 
-                if let NodeKind::Parameters { parameters, .. } = &tree.node(*parameters).kind {
-                    for parameter in tree.list(parameters) {
-                        if matches!(
-                            tree.node(parameter.node).kind,
-                            NodeKind::Binding { .. } | NodeKind::Name { .. }
-                        ) {
-                            self.declare(parameter.node, node, None, Category::Parameter);
-                        } else {
-                            self.annotation(parameter.node);
-                        }
+                for parameter in parameters {
+                    if matches!(
+                        tree.node(parameter.node).kind,
+                        NodeKind::Binding { .. } | NodeKind::Name { .. }
+                    ) {
+                        self.bind(parameter.node, node, None, Category::Parameter, 1);
                     }
                 }
 
-                if let Some(returns) = returns {
-                    self.annotation(*returns);
-                }
-
                 self.block(*body);
+                self.is_conditional = was_conditional;
                 self.dominated = previous_dominated;
                 self.loop_body = previous_loop;
                 self.functions.pop();
@@ -702,6 +816,7 @@ impl Collector<'_, '_> {
                 body,
                 ..
             } => {
+                let was_conditional = mem::replace(&mut self.is_conditional, true);
                 self.visit(*start);
                 self.visit(*end);
 
@@ -713,6 +828,7 @@ impl Collector<'_, '_> {
                 self.declare(*binding, node, None, Category::Loop);
                 self.loop_block(*body);
                 self.leave();
+                self.is_conditional = was_conditional;
             }
 
             NodeKind::GenericFor {
@@ -721,6 +837,8 @@ impl Collector<'_, '_> {
                 body,
                 ..
             } => {
+                let was_conditional = mem::replace(&mut self.is_conditional, true);
+
                 for value in tree.list(values) {
                     self.visit(value.node);
                 }
@@ -733,41 +851,53 @@ impl Collector<'_, '_> {
 
                 self.loop_block(*body);
                 self.leave();
+                self.is_conditional = was_conditional;
             }
 
             NodeKind::While {
                 condition, body, ..
             } => {
+                let was_conditional = mem::replace(&mut self.is_conditional, true);
                 self.enter();
                 self.visit(*condition);
                 self.loop_block(*body);
                 self.leave();
+                self.is_conditional = was_conditional;
             }
 
             NodeKind::Repeat {
                 body, condition, ..
             } => {
+                let was_conditional = mem::replace(&mut self.is_conditional, true);
                 self.enter();
                 self.loop_block(*body);
                 self.visit(*condition);
                 self.leave();
+                self.is_conditional = was_conditional;
             }
 
             NodeKind::Branch {
                 condition, body, ..
             } => {
-                let dominated = self.dominated.clone();
                 self.enter();
                 self.visit(*condition);
                 self.block(*body);
                 self.leave();
-                self.dominated = dominated;
             }
 
-            NodeKind::Else { body, .. } => {
-                let dominated = self.dominated.clone();
-                self.visit(*body);
-                self.dominated = dominated;
+            NodeKind::Else { body, .. } => self.visit(*body),
+
+            NodeKind::Conditional {
+                condition,
+                truthy,
+                falsy,
+                ..
+            } => {
+                self.enter();
+                self.visit(*condition);
+                self.visit(*truthy);
+                self.leave();
+                self.visit(*falsy);
             }
 
             NodeKind::Field { receiver, .. } => self.visit(*receiver),
@@ -817,7 +947,7 @@ impl Collector<'_, '_> {
                 ..
             } => {
                 if let Some(namespace) = namespace {
-                    self.annotation(*namespace);
+                    self.namespace(*namespace);
                 } else {
                     self.reference_type(*name);
                 }
@@ -900,6 +1030,16 @@ impl Collector<'_, '_> {
                         matches!(tree.node(parent).kind, NodeKind::Declaration { .. })
                     });
 
+                if let Some(extends) = extends {
+                    if is_external {
+                        if let NodeKind::Extends { superclass, .. } = tree.node(*extends).kind {
+                            self.reference_type(superclass);
+                        }
+                    } else {
+                        self.visit(*extends);
+                    }
+                }
+
                 if is_external {
                     self.bindings.declared.insert(text(tree, *name));
                 } else {
@@ -913,16 +1053,6 @@ impl Collector<'_, '_> {
                 }
 
                 self.enter();
-
-                if let Some(extends) = extends {
-                    if is_external {
-                        if let NodeKind::Extends { superclass, .. } = tree.node(*extends).kind {
-                            self.reference_type(superclass);
-                        }
-                    } else {
-                        self.visit(*extends);
-                    }
-                }
 
                 for member in tree.list(members) {
                     if is_external {
@@ -972,9 +1102,7 @@ impl Collector<'_, '_> {
 
     fn loop_block(&mut self, body: NodeIndex) {
         let previous = self.loop_body.replace(body);
-        let dominated = self.dominated.clone();
         self.block(body);
-        self.dominated = dominated;
         self.loop_body = previous;
     }
 }

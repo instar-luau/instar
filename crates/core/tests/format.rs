@@ -36,8 +36,7 @@ fn fixtures(input: &Path) -> Result<()> {
     let path = directory.join("expected.txt");
 
     if path.try_exists()? {
-        let configuration =
-            lint::Prepared::new(&configuration.lint, configuration.format.indent_width)?;
+        let configuration = lint::Prepared::new(&configuration.lint, configuration.check.mode)?;
 
         let expected = fs::read_to_string(path)?;
 

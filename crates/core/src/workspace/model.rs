@@ -274,12 +274,13 @@ impl Scope {
             Error::Configuration(error)
         })?;
 
-        let lint = lint::Prepared::new(&configuration.lint, configuration.format.indent_width)
-            .map_err(|mut error| {
+        let lint = lint::Prepared::new(&configuration.lint, configuration.check.mode).map_err(
+            |mut error| {
                 error.path.insert(0, "lint".to_owned());
 
                 Error::Configuration(error)
-            })?;
+            },
+        )?;
 
         Ok(Self {
             layers,

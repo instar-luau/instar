@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, num::NonZeroUsize};
+use std::collections::BTreeMap;
 
 use figment::{Figment, providers::Serialized};
 use regex::Regex;
@@ -6,30 +6,31 @@ use serde::{Deserialize, de::DeserializeOwned};
 
 use crate::{
     lint::catalog::RULES,
-    settings::lint::{Configuration, Preset, Severity},
+    settings::{
+        check::Mode,
+        lint::{Configuration, Preset, Severity},
+    },
 };
 
 /// Validated rule policies for one configuration scope.
 #[derive(Clone, Debug)]
 pub struct Prepared {
     pub(crate) rules: BTreeMap<String, Severity>,
-    pub(crate) indent_width: NonZeroUsize,
     pub(crate) unused: Unused,
     pub(crate) ignored: Regex,
     pub(crate) immutable: Immutable,
     pub(crate) globals: BTreeMap<String, String>,
     pub(crate) imports: BTreeMap<String, String>,
+    pub(crate) mode: Mode,
 }
 
 impl Prepared {
-    /// Validate and resolve the complete rule catalog for a configuration scope.
+    /// Validate and resolve the complete rule catalog for a configuration scope whose sources
+    /// type-check in `mode` unless a directive overrides it.
     ///
     /// # Errors
     /// Rejects unknown rules, mismatched settings, invalid parameters, and invalid patterns.
-    pub fn new(
-        configuration: &Configuration,
-        indent_width: NonZeroUsize,
-    ) -> Result<Self, Box<figment::Error>> {
+    pub fn new(configuration: &Configuration, mode: Mode) -> Result<Self, Box<figment::Error>> {
         let mut rules: BTreeMap<_, _> = RULES
             .iter()
             .map(|(name, preset)| {
@@ -136,12 +137,12 @@ impl Prepared {
 
         Ok(Self {
             rules,
-            indent_width,
             unused,
             ignored,
             immutable,
             globals: globals.names,
             imports: imports.paths,
+            mode,
         })
     }
 

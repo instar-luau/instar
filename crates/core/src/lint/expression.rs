@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, collections::BTreeMap, mem};
+use std::{cmp::Ordering, collections::BTreeMap};
 
 use vermis::{
     token::{Keyword, Symbol, TokenKind},
@@ -6,11 +6,7 @@ use vermis::{
 };
 
 use crate::{
-    lint::{
-        Edit,
-        context::Context,
-        syntax::{is_same, is_truthy},
-    },
+    lint::{Edit, context::Context, syntax::is_truthy},
     syntax::{
         bindings::{can_expand, text},
         expression::{number, unwrap},
@@ -241,13 +237,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             left,
             operator,
             right,
-        } if context.is_active(&[
-            "ComparisonPrecedence",
-            "UnknownType",
-            "MisleadingAndOr",
-            "DuplicateCondition",
-        ]) =>
-        {
+        } if context.is_active(&["ComparisonPrecedence", "UnknownType", "MisleadingAndOr"]) => {
             binary(context, node, *left, tree.token(*operator).kind, *right);
         }
 
@@ -359,26 +349,117 @@ fn binary(
             "This `and`/`or` expression always evaluates its second alternative.",
         );
     }
+}
 
-    if context.is_active(&["DuplicateCondition"])
-        && matches!(operator, TokenKind::Keyword(Keyword::And | Keyword::Or))
-    {
-        let parent = context.bindings().parents[node.get()];
-        let is_in_chain = parent.is_some_and(|parent| matches!(tree.node(parent).kind, NodeKind::Binary { operator: parent_operator, .. } if tree.token(parent_operator).kind == operator));
+pub(super) fn conditions(context: &mut Context<'_, '_>, node: NodeIndex) {
+    let tree = context.tree;
 
-        let is_ternary = parent.is_some_and(|parent| matches!(tree.node(parent).kind, NodeKind::Binary { operator: parent_operator, left: parent_left, .. } if parent_left == node && tree.token(parent_operator).kind == TokenKind::Keyword(Keyword::Or)))
-            && operator == TokenKind::Keyword(Keyword::And)
-            && ![left, right].iter().any(|child| matches!(tree.node(*child).kind, NodeKind::Binary { operator: child_operator, .. } if tree.token(child_operator).kind == operator));
+    match &tree.node(node).kind {
+        NodeKind::If {
+            branches,
+            otherwise,
+            ..
+        } if tree.list(branches).len() > 1 => {
+            let mut chain = Vec::new();
 
-        if !is_in_chain && !is_ternary {
-            let mut conditions = Vec::new();
-            chain(tree, node, operator, &mut conditions);
-            duplicates(context, &conditions);
+            for branch in tree.list(branches) {
+                if let NodeKind::Branch {
+                    condition, body, ..
+                } = tree.node(branch.node).kind
+                {
+                    conditions(context, condition);
+                    conditions(context, body);
+
+                    if !is_binding(tree, condition) {
+                        chain.push(condition);
+                    }
+                }
+            }
+
+            if let Some(otherwise) = otherwise {
+                conditions(context, *otherwise);
+            }
+
+            duplicates(context, &chain);
+        }
+
+        NodeKind::Conditional { falsy, .. }
+            if matches!(tree.node(*falsy).kind, NodeKind::Conditional { .. }) =>
+        {
+            let mut chain = Vec::new();
+            let mut head = node;
+
+            while let NodeKind::Conditional {
+                condition,
+                truthy,
+                falsy,
+                ..
+            } = tree.node(head).kind
+            {
+                conditions(context, condition);
+                conditions(context, truthy);
+
+                if !is_binding(tree, condition) {
+                    chain.push(condition);
+                }
+
+                head = falsy;
+            }
+
+            conditions(context, head);
+            duplicates(context, &chain);
+        }
+
+        NodeKind::Binary {
+            left,
+            operator,
+            right,
+        } if matches!(
+            tree.token(*operator).kind,
+            TokenKind::Keyword(Keyword::And | Keyword::Or)
+        ) =>
+        {
+            let operator = tree.token(*operator).kind;
+            let is_and = |node| matches!(tree.node(node).kind, NodeKind::Binary { operator, .. } if tree.token(operator).kind == TokenKind::Keyword(Keyword::And));
+
+            if operator == TokenKind::Keyword(Keyword::Or)
+                && let NodeKind::Binary {
+                    left: inner_left,
+                    right: inner_right,
+                    ..
+                } = tree.node(*left).kind
+                && is_and(*left)
+                && !is_and(inner_left)
+                && !is_and(inner_right)
+            {
+                conditions(context, inner_left);
+                conditions(context, inner_right);
+                conditions(context, *right);
+
+                return;
+            }
+
+            let mut chain = Vec::new();
+            self::chain(tree, node, operator, &mut chain);
+            duplicates(context, &chain);
+        }
+
+        _ => {
+            for child in tree.children(node) {
+                conditions(context, child);
+            }
         }
     }
 }
 
-pub(super) fn duplicates(context: &mut Context<'_, '_>, conditions: &[NodeIndex]) {
+fn is_binding(tree: &Tree<'_>, node: NodeIndex) -> bool {
+    matches!(
+        tree.node(node).kind,
+        NodeKind::Local { .. } | NodeKind::Constant { .. }
+    )
+}
+
+fn duplicates(context: &mut Context<'_, '_>, conditions: &[NodeIndex]) {
     for (index, condition) in conditions.iter().enumerate() {
         if conditions[index.saturating_sub(5)..index]
             .iter()
@@ -395,50 +476,235 @@ pub(super) fn duplicates(context: &mut Context<'_, '_>, conditions: &[NodeIndex]
 
 fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: NodeIndex) -> bool {
     let tree = context.tree;
-    let left_kind = &tree.node(left).kind;
-    let right_kind = &tree.node(right).kind;
+    let similar = |left, right| is_similar(context, left, right);
 
-    if mem::discriminant(left_kind) != mem::discriminant(right_kind) {
-        return false;
-    }
+    match (&tree.node(left).kind, &tree.node(right).kind) {
+        (
+            NodeKind::Group {
+                expression: left, ..
+            },
+            NodeKind::Group {
+                expression: right, ..
+            },
+        )
+        | (
+            NodeKind::Instantiate {
+                expression: left, ..
+            },
+            NodeKind::Instantiate {
+                expression: right, ..
+            },
+        ) => similar(*left, *right),
 
-    match (left_kind, right_kind) {
-        (NodeKind::Name { .. }, _) => context.bindings().is_same(tree, left, right),
+        (NodeKind::Nil { .. }, NodeKind::Nil { .. })
+        | (NodeKind::Variadic { .. }, NodeKind::Variadic { .. }) => true,
 
-        (NodeKind::Number { .. }, _) => number(tree, left)
+        (NodeKind::Boolean { .. }, NodeKind::Boolean { .. }) => tree.text(left) == tree.text(right),
+
+        (NodeKind::Number { .. }, NodeKind::Number { .. }) => number(tree, left)
             .zip(number(tree, right))
             .is_some_and(|(left, right)| left.partial_cmp(&right) == Some(Ordering::Equal)),
 
-        (NodeKind::String { .. }, _) => string(tree, left)
+        (NodeKind::String { .. }, NodeKind::String { .. }) => string(tree, left)
             .zip(string(tree, right))
             .is_some_and(|(left, right)| left == right),
 
-        (NodeKind::Function { .. } | NodeKind::Assertion { .. }, _) => false,
+        (NodeKind::Name { .. }, NodeKind::Name { .. }) => {
+            context.bindings().references[left.get()] == context.bindings().references[right.get()]
+                && tree.text(left) == tree.text(right)
+        }
 
         (
-            NodeKind::Binary { operator: left, .. } | NodeKind::Unary { operator: left, .. },
-            NodeKind::Binary {
-                operator: right, ..
-            }
-            | NodeKind::Unary {
-                operator: right, ..
+            NodeKind::Field {
+                receiver: left_receiver,
+                name: left_name,
+                ..
             },
-        ) if tree.token(*left).kind != tree.token(*right).kind => false,
-
-        _ => {
-            let left_children = tree.children(left);
-            let right_children = tree.children(right);
-
-            if left_children.is_empty() {
-                is_same(tree, left, right)
-            } else {
-                left_children.len() == right_children.len()
-                    && left_children
-                        .iter()
-                        .zip(right_children)
-                        .all(|(left, right)| is_similar(context, *left, right))
-            }
+            NodeKind::Field {
+                receiver: right_receiver,
+                name: right_name,
+                ..
+            },
+        ) => {
+            tree.text(*left_name) == tree.text(*right_name)
+                && similar(*left_receiver, *right_receiver)
         }
+
+        (
+            NodeKind::Index {
+                receiver: left_receiver,
+                key: left_key,
+                ..
+            },
+            NodeKind::Index {
+                receiver: right_receiver,
+                key: right_key,
+                ..
+            },
+        ) => similar(*left_receiver, *right_receiver) && similar(*left_key, *right_key),
+
+        (
+            NodeKind::Unary {
+                operator: left_operator,
+                operand: left_operand,
+            },
+            NodeKind::Unary {
+                operator: right_operator,
+                operand: right_operand,
+            },
+        ) => {
+            tree.token(*left_operator).kind == tree.token(*right_operator).kind
+                && similar(*left_operand, *right_operand)
+        }
+
+        (
+            NodeKind::Binary {
+                left: left_left,
+                operator: left_operator,
+                right: left_right,
+            },
+            NodeKind::Binary {
+                left: right_left,
+                operator: right_operator,
+                right: right_right,
+            },
+        ) => {
+            tree.token(*left_operator).kind == tree.token(*right_operator).kind
+                && similar(*left_left, *right_left)
+                && similar(*left_right, *right_right)
+        }
+
+        (
+            NodeKind::Call {
+                callee: left_callee,
+                arguments: left_arguments,
+            },
+            NodeKind::Call {
+                callee: right_callee,
+                arguments: right_arguments,
+            },
+        ) => {
+            similar(*left_callee, *right_callee)
+                && arguments(tree, *left_arguments, *right_arguments, similar)
+        }
+
+        (
+            NodeKind::MethodCall {
+                receiver: left_receiver,
+                method: left_method,
+                arguments: left_arguments,
+                ..
+            },
+            NodeKind::MethodCall {
+                receiver: right_receiver,
+                method: right_method,
+                arguments: right_arguments,
+                ..
+            },
+        ) => {
+            tree.text(*left_method) == tree.text(*right_method)
+                && similar(*left_receiver, *right_receiver)
+                && arguments(tree, *left_arguments, *right_arguments, similar)
+        }
+
+        (NodeKind::Table { fields: left, .. }, NodeKind::Table { fields: right, .. }) => {
+            let (left, right) = (tree.list(left), tree.list(right));
+
+            left.len() == right.len()
+                && left.iter().zip(right).all(|(left, right)| {
+                    let (
+                        NodeKind::TableField {
+                            opening: left_opening,
+                            key: left_key,
+                            value: left_value,
+                            ..
+                        },
+                        NodeKind::TableField {
+                            opening: right_opening,
+                            key: right_key,
+                            value: right_value,
+                            ..
+                        },
+                    ) = (&tree.node(left.node).kind, &tree.node(right.node).kind)
+                    else {
+                        return false;
+                    };
+
+                    left_opening.is_some() == right_opening.is_some()
+                        && match (left_key, right_key) {
+                            (None, None) => true,
+
+                            (Some(left), Some(right)) if left_opening.is_some() => {
+                                similar(*left, *right)
+                            }
+
+                            (Some(left), Some(right)) => tree.text(*left) == tree.text(*right),
+                            _ => false,
+                        }
+                        && similar(*left_value, *right_value)
+                })
+        }
+
+        (
+            NodeKind::Conditional {
+                condition: left_condition,
+                truthy: left_truthy,
+                falsy: left_falsy,
+                ..
+            },
+            NodeKind::Conditional {
+                condition: right_condition,
+                truthy: right_truthy,
+                falsy: right_falsy,
+                ..
+            },
+        ) => {
+            similar(*left_condition, *right_condition)
+                && similar(*left_truthy, *right_truthy)
+                && similar(*left_falsy, *right_falsy)
+        }
+
+        (
+            NodeKind::Interpolation { segments: left },
+            NodeKind::Interpolation { segments: right },
+        ) => {
+            let (left_segments, right_segments) = (tree.list(left), tree.list(right));
+
+            left_segments.len() == right_segments.len()
+                && left_segments
+                    .iter()
+                    .zip(right_segments)
+                    .all(|(left, right)| {
+                        if matches!(tree.node(left.node).kind, NodeKind::String { .. }) {
+                            tree.text(left.node) == tree.text(right.node)
+                        } else {
+                            similar(left.node, right.node)
+                        }
+                    })
+        }
+
+        _ => false,
+    }
+}
+
+fn arguments(
+    tree: &Tree<'_>,
+    left: NodeIndex,
+    right: NodeIndex,
+    similar: impl Fn(NodeIndex, NodeIndex) -> bool,
+) -> bool {
+    match (&tree.node(left).kind, &tree.node(right).kind) {
+        (NodeKind::Arguments { values: left, .. }, NodeKind::Arguments { values: right, .. }) => {
+            let (left, right) = (tree.list(left), tree.list(right));
+
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .zip(right)
+                    .all(|(left, right)| similar(left.node, right.node))
+        }
+
+        _ => false,
     }
 }
 

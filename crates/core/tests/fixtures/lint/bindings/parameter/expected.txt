@@ -1,1 +1,9 @@
-[]
+[
+    Finding {
+        rule: "unused_variable",
+        severity: Warning,
+        range: 24..29,
+        message: "Parameter `value` is never read.",
+        edits: [],
+    },
+]

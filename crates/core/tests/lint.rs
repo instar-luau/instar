@@ -20,7 +20,7 @@ fn fixtures(input: &Path) -> Result<()> {
         Configuration::default()
     };
 
-    let configuration = Prepared::new(&configuration.lint, configuration.format.indent_width)?;
+    let configuration = Prepared::new(&configuration.lint, configuration.check.mode)?;
     let expected = fs::read_to_string(directory.join("expected.txt"))?;
 
     let output =

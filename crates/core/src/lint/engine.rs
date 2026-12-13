@@ -4,7 +4,7 @@ use vermis::tree::{NodeIndex, NodeKind};
 
 use crate::lint::{
     Failure, Finding, Prepared, Symbols, bindings, calls, context::Context, control, directives,
-    expression, syntax,
+    expression, layout, syntax,
 };
 
 /// Run configured rules and validate suppression directives against one strict parse.
@@ -22,6 +22,7 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
         tree: &tree,
         source: text,
         settings,
+        mode: directives::mode(&tree).unwrap_or(settings.mode),
         symbols,
         bindings: &bindings,
         findings: Vec::new(),
@@ -48,6 +49,14 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
 
             _ => expression::check(&mut context, node),
         }
+    }
+
+    if context.is_active(&["DuplicateCondition"]) {
+        expression::conditions(&mut context, tree.root);
+    }
+
+    if context.is_active(&["SameLineStatement"]) {
+        layout::same_line(&mut context);
     }
 
     bindings::finish(&mut context);
