@@ -2,14 +2,14 @@
     Finding {
         rule: "unused_variable",
         severity: Warning,
-        range: 37..41,
+        range: 43..47,
         message: "Variable `Item` is never read.",
         edits: [],
     },
     Finding {
         rule: "LocalUnused",
         severity: Warning,
-        range: 37..41,
+        range: 43..47,
         message: "Local binding `Item` is never used; prefix its name with `_` to suppress this diagnostic.",
         edits: [],
     },

@@ -1,4 +1,4 @@
 local Types = require("types")
-class Item
+local class Item
     public value: Types.Item
 end

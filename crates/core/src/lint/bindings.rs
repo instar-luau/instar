@@ -29,7 +29,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
             let is_constant = matches!(
                 tree.node(binding.statement).kind,
                 NodeKind::Constant { .. }
-            ) || matches!(tree.node(binding.statement).kind, NodeKind::Function { prefix, .. }
+            ) || matches!(tree.node(binding.statement).kind, NodeKind::Function { prefix, .. } | NodeKind::Class { prefix, .. }
                 if is_exported || prefix.is_some_and(|prefix| tree.token(prefix).bytes(tree.source) == b"const"));
 
             let is_function =

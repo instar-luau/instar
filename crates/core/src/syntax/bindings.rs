@@ -888,6 +888,7 @@ impl Collector<'_, '_> {
             }
 
             NodeKind::Class {
+                prefix,
                 name,
                 extends,
                 with,
@@ -902,7 +903,12 @@ impl Collector<'_, '_> {
                 if is_external {
                     self.bindings.declared.insert(text(tree, *name));
                 } else {
-                    self.declare(*name, node, Some(node), Category::Local);
+                    if prefix.is_some() || self.bindings.is_exported(tree, node) {
+                        self.declare(*name, node, Some(node), Category::Local);
+                    } else {
+                        self.target(*name, false);
+                    }
+
                     self.declare_type(*name, node);
                 }
 
