@@ -13,7 +13,7 @@ pub(super) fn ranges(tree: &Tree<'_>, entries: &[ListEntry]) -> Vec<Range<usize>
 
         let previous = position
             .checked_sub(1)
-            .map(|previous| finish(tree, &entries[previous]));
+            .map(|previous| finish(tree, entries[previous]));
 
         let lower = previous.map_or_else(
             || {
@@ -46,7 +46,7 @@ pub(super) fn ranges(tree: &Tree<'_>, entries: &[ListEntry]) -> Vec<Range<usize>
             }
         }
 
-        let end = finish(tree, entry);
+        let end = finish(tree, *entry);
 
         result.push(line_start(tree.source, start)..line_end(tree.source, end));
     }
@@ -90,7 +90,7 @@ fn line_start(source: &[u8], position: usize) -> usize {
         .map_or(0, |position| position + 1)
 }
 
-fn finish(tree: &Tree<'_>, entry: &ListEntry) -> usize {
+fn finish(tree: &Tree<'_>, entry: ListEntry) -> usize {
     let node = tree.node(entry.node);
 
     let position = entry
