@@ -85,7 +85,7 @@ pub(super) fn directory(workspace: &Workspace, directory: &Path) -> Result<Rc<Sc
     }
 
     if !pending.is_empty() {
-        workspace.observations.borrow_mut().take();
+        workspace.invalidate_inputs();
     }
 
     workspace

@@ -149,7 +149,7 @@ impl Registry {
         }
 
         if !pending.is_empty() {
-            workspace.observations.borrow_mut().take();
+            workspace.invalidate_inputs();
         }
 
         for directory in pending {
@@ -166,7 +166,7 @@ impl Registry {
             return *index;
         }
 
-        workspace.observations.borrow_mut().take();
+        workspace.invalidate_inputs();
 
         let result = (|| {
             let root: Option<Node> =
@@ -206,7 +206,7 @@ impl Registry {
             return Ok(*index);
         }
 
-        workspace.observations.borrow_mut().take();
+        workspace.invalidate_inputs();
 
         let result = (|| {
             let source = if let Some(source) = self.generated.get(generator) {
@@ -491,7 +491,7 @@ fn discover(workspace: &Workspace) -> Result<Vec<Generator>, Error> {
                 .is_none_or(|exclude| !exclude.is_match(path, false))
         {
             let path = paths::canonical(path)?;
-            workspace.observations.borrow_mut().take();
+            workspace.invalidate_inputs();
 
             workspace
                 .configuration_paths

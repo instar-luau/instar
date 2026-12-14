@@ -399,6 +399,7 @@ impl Project {
     pub(super) fn dependencies(&self) -> BTreeSet<PathBuf> {
         let mut dependencies = self.workspace.dependencies();
         dependencies.extend(self.native_dependencies.iter().cloned());
+        dependencies.extend(self.native_reload_dependencies.iter().cloned());
 
         dependencies
     }
@@ -537,10 +538,17 @@ impl Project {
                 &feedback.observations.dependencies,
             );
 
-            merge(
-                &mut self.native_reload_dependencies,
-                &feedback.observations.reload_dependencies,
-            );
+            if self.native_observations.as_ref().is_none_or(|previous| {
+                !Arc::ptr_eq(
+                    &previous.reload_dependencies,
+                    &feedback.observations.reload_dependencies,
+                )
+            }) {
+                merge(
+                    &mut self.native_reload_dependencies,
+                    &feedback.observations.reload_dependencies,
+                );
+            }
 
             if should_observe {
                 for (module, source) in &feedback.observations.sources {
@@ -604,11 +612,8 @@ pub(super) fn resolved_uri(data: Option<&Value>) -> Result<Uri> {
 }
 
 fn merge(target: &mut BTreeSet<PathBuf>, paths: &BTreeSet<PathBuf>) {
-    for path in paths {
-        if !target.contains(path) {
-            target.insert(path.clone());
-        }
-    }
+    let missing: Vec<_> = paths.difference(target).cloned().collect();
+    target.extend(missing);
 }
 
 fn generation() -> Result<u64> {

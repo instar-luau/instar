@@ -62,34 +62,40 @@ impl Ticket {
     }
 
     fn has_current_observations(&self, state: &State, feedback: &Feedback) -> bool {
+        let observations = &feedback.observations;
+
         state.events[self.events..].iter().all(|event| {
-            feedback.observations.dependencies.iter().all(|dependency| {
-                if !dependency.starts_with(event) && !event.starts_with(dependency) {
-                    return true;
-                }
+            observations
+                .dependencies
+                .iter()
+                .chain(observations.reload_dependencies.iter())
+                .all(|dependency| {
+                    if !dependency.starts_with(event) && !event.starts_with(dependency) {
+                        return true;
+                    }
 
-                let Some(module) = dependency.to_str() else {
-                    return false;
-                };
+                    let Some(module) = dependency.to_str() else {
+                        return false;
+                    };
 
-                let Some(observed) = feedback.observations.sources.get(module) else {
-                    return false;
-                };
+                    let Some(observed) = feedback.observations.sources.get(module) else {
+                        return false;
+                    };
 
-                let open = state.projects.values().find_map(|project| {
-                    project
-                        .documents
-                        .get(module)
-                        .filter(|document| document.version.is_some())
-                });
+                    let open = state.projects.values().find_map(|project| {
+                        project
+                            .documents
+                            .get(module)
+                            .filter(|document| document.version.is_some())
+                    });
 
-                if let Some(document) = open {
-                    document.text == *observed
-                } else {
-                    fs::read_to_string(dependency)
-                        .is_ok_and(|source| source.as_str() == observed.as_ref())
-                }
-            })
+                    if let Some(document) = open {
+                        document.text == *observed
+                    } else {
+                        fs::read_to_string(dependency)
+                            .is_ok_and(|source| source.as_str() == observed.as_ref())
+                    }
+                })
         })
     }
 }

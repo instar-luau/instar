@@ -131,6 +131,7 @@ impl Workspace {
     /// Seed generated sources and clear cached native instance maps.
     pub fn set_generated(&mut self, sources: BTreeMap<Generator, Arc<Sourcemap>>) {
         self.instances.get_mut().set_generated(sources);
+        self.reload_inputs.get_mut().take();
         self.observations.get_mut().take();
     }
 }

@@ -33,6 +33,7 @@ pub struct Workspace {
     pub(super) snapshots: RefCell<BTreeMap<String, Option<Arc<str>>>>,
     pub(super) observed_paths: RefCell<BTreeSet<PathBuf>>,
     pub(super) observations: RefCell<Option<Arc<Observations>>>,
+    pub(super) reload_inputs: RefCell<Option<Arc<BTreeSet<PathBuf>>>>,
     pub(super) assets: Cache,
     pub(super) environments: RefCell<Registry>,
     pub(super) cancellation: RefCell<CancellationToken>,
@@ -62,6 +63,7 @@ impl Workspace {
             snapshots: RefCell::new(BTreeMap::new()),
             observed_paths: RefCell::new(BTreeSet::new()),
             observations: RefCell::new(None),
+            reload_inputs: RefCell::new(None),
             assets: Cache::default(),
             environments: RefCell::new(Registry::default()),
             cancellation: RefCell::new(CancellationToken::new()),
@@ -98,6 +100,7 @@ impl Workspace {
     pub fn set_generators(&mut self, generators: Generators) {
         self.generation = Some(generators);
         *self.instances.get_mut() = instances::Registry::default();
+        self.reload_inputs.get_mut().take();
         self.observations.get_mut().take();
     }
 
@@ -113,6 +116,7 @@ impl Workspace {
         *self.environments.get_mut() = Registry::default();
         self.snapshots.get_mut().clear();
         self.observed_paths.get_mut().clear();
+        self.reload_inputs.get_mut().take();
         self.observations.get_mut().take();
 
         Ok(())
@@ -129,13 +133,13 @@ impl Workspace {
     /// Does not access the filesystem. Observations accumulate until a successful reload.
     pub fn dependencies(&self) -> BTreeSet<PathBuf> {
         let mut dependencies = self.reload_dependencies();
-        self.observed_dependencies(&mut dependencies);
+        dependencies.extend(self.observed_dependencies());
 
         dependencies
     }
 
-    pub(super) fn observed_dependencies(&self, dependencies: &mut BTreeSet<PathBuf>) {
-        dependencies.extend(self.observed_paths.borrow().iter().cloned());
+    pub(super) fn observed_dependencies(&self) -> BTreeSet<PathBuf> {
+        let mut dependencies = self.observed_paths.borrow().clone();
 
         dependencies.extend(
             self.scopes
@@ -143,6 +147,8 @@ impl Workspace {
                 .values()
                 .flat_map(|scope| scope.configuration.resolve.aliases.values().cloned()),
         );
+
+        dependencies
     }
 
     /// Return configuration and environment inputs whose changes invalidate native state.

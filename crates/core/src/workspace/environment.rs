@@ -183,7 +183,7 @@ impl Registry {
             Entry::Occupied(entry) => Ok(entry.into_mut()),
 
             Entry::Vacant(entry) => {
-                workspace.observations.borrow_mut().take();
+                workspace.invalidate_inputs();
                 let mut documents = Vec::new();
 
                 for path in entry.key() {
@@ -230,7 +230,7 @@ impl Registry {
             Entry::Occupied(entry) => *entry.get(),
 
             Entry::Vacant(entry) => {
-                workspace.observations.borrow_mut().take();
+                workspace.invalidate_inputs();
 
                 let prepared = if let Some(profile) = &entry.key().roblox {
                     profile.prepare(is_cancelled)?
