@@ -79,6 +79,15 @@ pub(super) fn resolve(source: &str) -> Resolution {
     Resolution::new(&tree, &Bindings::new(&tree))
 }
 
+/// Outlines complete or incomplete source, producing the same symbols as [`analyze`].
+#[must_use]
+pub fn symbols(source: &str) -> Vec<Symbol> {
+    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let tree = vermis::parse(&source.as_bytes()[prefix..]);
+
+    outline(&tree, tree.root, prefix)
+}
+
 /// Analyzes complete or incomplete source without applying strict lint or format validation.
 #[must_use]
 pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {

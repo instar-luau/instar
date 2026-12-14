@@ -303,7 +303,7 @@ pub(super) fn symbol(
     for module in project.index()? {
         let document = project.snapshot(&module)?;
         let mut entries = Vec::new();
-        indexed(&document.analysis().symbols, None, &mut entries);
+        indexed(document.symbols(), None, &mut entries);
 
         for (symbol, container) in entries {
             if !is_match(&symbol.name, &query) {

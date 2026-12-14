@@ -6,7 +6,7 @@ use std::{
 };
 
 use instar_core::{
-    analysis::{self, Analysis},
+    analysis::{self, Analysis, Symbol},
     lint,
 };
 
@@ -26,6 +26,7 @@ pub(super) struct Document {
     pub(super) version: Option<i32>,
     pub(super) revision: u64,
     analysis: Arc<OnceLock<Analysis>>,
+    symbols: Arc<OnceLock<Vec<Symbol>>>,
     findings: Arc<Mutex<Option<Lint>>>,
     lines: Arc<LineIndex>,
 }
@@ -51,6 +52,7 @@ impl Document {
             version,
             revision,
             analysis: Arc::new(OnceLock::new()),
+            symbols: Arc::new(OnceLock::new()),
             findings: Arc::new(Mutex::new(None)),
             lines,
         })
@@ -59,6 +61,14 @@ impl Document {
     pub(super) fn analysis(&self) -> &Analysis {
         self.analysis
             .get_or_init(|| analysis::analyze(Arc::clone(&self.text)))
+    }
+
+    pub(super) fn symbols(&self) -> &[Symbol] {
+        if let Some(analysis) = self.analysis.get() {
+            return &analysis.symbols;
+        }
+
+        self.symbols.get_or_init(|| analysis::symbols(&self.text))
     }
 
     pub(super) fn findings(

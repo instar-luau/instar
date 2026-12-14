@@ -16,7 +16,7 @@ pub use self::{
         Link, Occurrence, Symbol, SymbolKind, Token, TokenKind,
     },
     rename::{RenameError, RenameTarget},
-    source::analyze,
+    source::{analyze, symbols},
     validation::validate,
 };
 
