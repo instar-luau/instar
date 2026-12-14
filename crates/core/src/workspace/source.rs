@@ -26,11 +26,7 @@ impl Workspace {
         } else {
             let path = Path::new(module);
 
-            if !paths::is_source(path)
-                || !paths::metadata(path)?.is_some_and(|metadata| metadata.is_file())
-            {
-                None
-            } else {
+            if paths::is_source(path) {
                 match fs::read_to_string(path) {
                     Ok(source) => Some(Arc::from(source)),
 
@@ -38,7 +34,8 @@ impl Workspace {
                         if matches!(
                             error.kind(),
                             ErrorKind::NotFound | ErrorKind::NotADirectory
-                        ) =>
+                        ) || !paths::metadata(path)?
+                            .is_some_and(|metadata| metadata.is_file()) =>
                     {
                         None
                     }
@@ -50,6 +47,8 @@ impl Workspace {
                         });
                     }
                 }
+            } else {
+                None
             }
         };
 
