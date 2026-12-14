@@ -1,5 +1,10 @@
 use std::{fmt::Write as _, str};
 
+use vermis::{
+    token::TokenKind,
+    tree::{NodeIndex, NodeKind, Tree},
+};
+
 pub(crate) fn quoted(text: &str) -> String {
     let mut quoted = String::from("\"");
 
@@ -20,6 +25,20 @@ pub(crate) fn quoted(text: &str) -> String {
     quoted.push('"');
 
     quoted
+}
+
+pub(crate) fn string(tree: &Tree<'_>, node: NodeIndex) -> Option<Vec<u8>> {
+    let NodeKind::String { token } = tree.node(node).kind else {
+        return None;
+    };
+
+    let token = tree.token(token);
+
+    if matches!(token.kind, TokenKind::QuotedString | TokenKind::RawString) {
+        decode(token.bytes(tree.source))
+    } else {
+        None
+    }
 }
 
 pub(crate) fn decode(bytes: &[u8]) -> Option<Vec<u8>> {

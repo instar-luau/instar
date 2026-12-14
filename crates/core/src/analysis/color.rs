@@ -110,11 +110,7 @@ pub(super) fn colors(tree: &Tree<'_>, bindings: &Bindings, prefix: usize) -> Vec
             let components = if constructor == "fromHex" {
                 let [value] = values else { return None };
 
-                if !matches!(tree.node(value.node).kind, NodeKind::String { .. }) {
-                    return None;
-                }
-
-                let bytes = literal::decode(tree.text(value.node))?;
+                let bytes = literal::string(tree, value.node)?;
                 let text = str::from_utf8(&bytes).ok()?;
 
                 hexadecimal(text)?

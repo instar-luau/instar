@@ -1,0 +1,8 @@
+[lint]
+presets = ["none"]
+
+[lint.rules.UnknownType]
+enabled = true
+
+[lint.rules.TableLiteral]
+enabled = true

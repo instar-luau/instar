@@ -1,11 +1,11 @@
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
 use crate::{
-    lint::{
-        context::Context,
-        expression::{is_comparison, string},
+    lint::{context::Context, expression::is_comparison},
+    syntax::{
+        expression::{number, unwrap},
+        literal::string,
     },
-    syntax::expression::{number, unwrap},
 };
 
 const RESULTS: &[&str] = &[
@@ -77,7 +77,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                 && tree.text(method) == b"GetService"
                 && context.bindings().is_global(tree, receiver, "game")
                 && let [argument] = arguments_list(tree, arguments).as_slice()
-                && string(tree, *argument).as_deref() == Some(b"Players")
+                && string(tree, unwrap(tree, *argument)).as_deref() == Some(b"Players")
             {
                 context.emit(
                     node,

@@ -10,7 +10,7 @@ use crate::{
     syntax::{
         bindings::{can_expand, text},
         expression::{number, unwrap},
-        literal,
+        literal::string,
     },
 };
 
@@ -823,21 +823,4 @@ fn chain(tree: &Tree<'_>, node: NodeIndex, operator: TokenKind, conditions: &mut
         NodeKind::Group { expression, .. } => chain(tree, expression, operator, conditions),
         _ => conditions.push(node),
     }
-}
-
-pub(super) fn string(tree: &Tree<'_>, node: NodeIndex) -> Option<Vec<u8>> {
-    let NodeKind::String { token } = tree.node(unwrap(tree, node)).kind else {
-        return None;
-    };
-
-    let token = tree.token(token);
-
-    if !matches!(
-        token.kind,
-        TokenKind::RawString | TokenKind::QuotedString | TokenKind::InterpolatedStringSimple
-    ) {
-        return None;
-    }
-
-    literal::decode(token.bytes(tree.source))
 }

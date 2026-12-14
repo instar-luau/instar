@@ -1,9 +1,6 @@
 use std::{cmp::Ordering, collections::BTreeSet, ops::Range};
 
-use vermis::{
-    token::TokenKind,
-    tree::{NodeIndex, NodeKind, Tree},
-};
+use vermis::tree::{NodeIndex, NodeKind, Tree};
 
 use crate::{
     format::{Prepared, directives::Directives},
@@ -286,16 +283,5 @@ fn argument(tree: &Tree<'_>, node: NodeIndex) -> Option<NodeIndex> {
 }
 
 fn string(tree: &Tree<'_>, node: NodeIndex) -> Option<String> {
-    let NodeKind::String { token } = tree.node(node).kind else {
-        return None;
-    };
-
-    if !matches!(
-        tree.token(token).kind,
-        TokenKind::QuotedString | TokenKind::RawString
-    ) {
-        return None;
-    }
-
-    String::from_utf8(literal::decode(tree.text(node))?).ok()
+    String::from_utf8(literal::string(tree, node)?).ok()
 }
