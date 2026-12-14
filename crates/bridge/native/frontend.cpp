@@ -26,6 +26,10 @@ LUAU_FASTFLAG(DebugLuauLogSolverToJson)
 
 namespace instar::luau {
     namespace {
+        struct Interrupted : std::runtime_error {
+            Interrupted() : std::runtime_error("Analysis interrupted.") {}
+        };
+
         struct CheckedModule {
             Luau::ModulePtr module;
             const Luau::SourceModule &source;
@@ -103,6 +107,10 @@ namespace instar::luau {
                 }
             }
 
+            const std::unordered_map<std::string, Luau::ScopePtr> &modules() const {
+                return scopes;
+            }
+
         private:
             Luau::Frontend &frontend;
             decltype(Luau::Frontend::prepareModuleScope) prepare;
@@ -164,17 +172,19 @@ namespace instar::luau {
                 }
             );
 
+            for (const auto &[name, scope] : checking.modules()) {
+                if (const auto checked = frontend->moduleResolver.getModule(name)) {
+                    attribute(*checked);
+                }
+            }
+
             if (is_interrupted || options.cancellationToken->requested()) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             for (const std::string &checked_name : checked_names) {
-                if (const auto checked = frontend->moduleResolver.getModule(checked_name)) {
-                    attribute(*checked);
-                }
-
                 if (!callbacks.progress(host.getHumanReadableModuleName(checked_name), true)) {
-                    throw std::runtime_error("Analysis interrupted.");
+                    throw Interrupted();
                 }
             }
 
@@ -203,6 +213,8 @@ namespace instar::luau {
             return diagnostics;
         } catch (const DeclarationFailure &failure) {
             return failure.diagnostics;
+        } catch (const Interrupted &) {
+            throw;
         } catch (...) {
             clear();
             throw;
@@ -554,13 +566,13 @@ namespace instar::luau {
             rust::Vec<Import> result;
 
             if (options.cancellationToken->requested()) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             for (const auto &name : host.contexts(std::string(module))) {
                 if (options.cancellationToken->requested() ||
                     !callbacks.progress(host.getHumanReadableModuleName(name), false)) {
-                    throw std::runtime_error("Analysis interrupted.");
+                    throw Interrupted();
                 }
 
                 frontend->parse(name);
@@ -578,11 +590,13 @@ namespace instar::luau {
 
                 if (options.cancellationToken->requested() ||
                     !callbacks.progress(host.getHumanReadableModuleName(name), true)) {
-                    throw std::runtime_error("Analysis interrupted.");
+                    throw Interrupted();
                 }
             }
 
             return result;
+        } catch (const Interrupted &) {
+            throw;
         } catch (const DeclarationFailure &failure) {
             const auto message =
                 failure.diagnostics.empty() ? "Import resolution failed." : std::string(failure.diagnostics[0].message);
