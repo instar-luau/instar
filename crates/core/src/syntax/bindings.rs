@@ -8,7 +8,7 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tree},
 };
 
-use crate::syntax::expression::unwrap;
+use crate::syntax::{expression::unwrap, literal};
 
 pub(crate) struct Local {
     pub(crate) name: String,
@@ -177,6 +177,38 @@ impl Bindings {
         }
 
         self.is_free(tree, node, expected)
+    }
+
+    pub(crate) fn is_instance(&self, tree: &Tree<'_>, node: NodeIndex) -> bool {
+        let node = self.value(tree, node);
+
+        match tree.node(node).kind {
+            NodeKind::Name { .. } => ["script", "game", "workspace"]
+                .iter()
+                .any(|name| self.is_global(tree, node, name)),
+
+            NodeKind::Field { receiver, .. } => self.is_instance(tree, receiver),
+
+            NodeKind::Index { receiver, key, .. } => {
+                literal::string(tree, key).is_some() && self.is_instance(tree, receiver)
+            }
+
+            NodeKind::MethodCall {
+                receiver,
+                method,
+                arguments,
+                ..
+            } => {
+                matches!(
+                    tree.text(method),
+                    b"GetService" | b"WaitForChild" | b"FindFirstChild"
+                ) && matches!(&tree.node(arguments).kind, NodeKind::Arguments { values, .. }
+                    if tree.list(values).first().is_some_and(|argument| literal::string(tree, argument.node).is_some()))
+                    && self.is_instance(tree, receiver)
+            }
+
+            _ => false,
+        }
     }
 
     pub(crate) fn is_free(&self, tree: &Tree<'_>, node: NodeIndex, expected: &str) -> bool {

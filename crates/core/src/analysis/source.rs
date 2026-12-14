@@ -271,10 +271,10 @@ pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
             let argument = unwrap(&tree, argument.node);
 
             let expression = if matches!(tree.node(argument).kind, NodeKind::String { .. }) {
-                literal::decode(tree.text(argument))
+                literal::string(&tree, argument)
                     .and_then(|bytes| String::from_utf8(bytes).ok())
                     .map(ImportExpression::Path)
-            } else if is_instance(&tree, &bindings, argument) {
+            } else if bindings.is_instance(&tree, argument) {
                 Some(ImportExpression::Instance(text(&tree, argument)))
             } else {
                 None
@@ -858,41 +858,6 @@ fn documentation(source: &str, range: &Range<usize>, links: &mut Vec<Link>) {
         }
 
         offset = end;
-    }
-}
-
-fn is_instance(tree: &Tree<'_>, bindings: &Bindings, node: NodeIndex) -> bool {
-    let node = bindings.value(tree, node);
-
-    match tree.node(node).kind {
-        NodeKind::Name { .. } => {
-            bindings.is_global(tree, node, "script") || bindings.is_global(tree, node, "game")
-        }
-
-        NodeKind::Field { receiver, .. } => is_instance(tree, bindings, receiver),
-
-        NodeKind::Index { receiver, key, .. } => {
-            is_instance(tree, bindings, receiver)
-                && matches!(tree.node(key).kind, NodeKind::String { .. })
-                && literal::decode(tree.text(key)).is_some()
-        }
-
-        NodeKind::MethodCall {
-            receiver,
-            method,
-            arguments,
-            ..
-        } => {
-            is_instance(tree, bindings, receiver)
-                && matches!(
-                    tree.text(method),
-                    b"GetService" | b"WaitForChild" | b"FindFirstChild"
-                )
-                && matches!(&tree.node(arguments).kind, NodeKind::Arguments { values, .. }
-                    if matches!(tree.list(values), [argument] if matches!(tree.node(argument.node).kind, NodeKind::String { .. }) && literal::decode(tree.text(argument.node)).is_some()))
-        }
-
-        _ => false,
     }
 }
 

@@ -155,7 +155,9 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
                         &format!("Module path `{path}` is restricted.\n{reason}"),
                     );
                 }
-            } else if context.is_active(&["non_const_require"]) && !is_instance(context, value) {
+            } else if context.is_active(&["non_const_require"])
+                && !context.bindings().is_instance(tree, value)
+            {
                 context.emit(
                     node,
                     "non_const_require",
@@ -240,35 +242,6 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
             "loop_invariant_call",
             "This numeric call has a loop-invariant argument.",
         );
-    }
-}
-
-fn is_instance(context: &Context<'_, '_>, node: NodeIndex) -> bool {
-    let tree = context.tree;
-
-    match tree.node(unwrap(tree, node)).kind {
-        NodeKind::Name { .. } => ["script", "game", "workspace"]
-            .iter()
-            .any(|expected| context.bindings().is_global(tree, node, expected)),
-
-        NodeKind::Field { receiver, .. } => is_instance(context, receiver),
-
-        NodeKind::MethodCall {
-            receiver,
-            method,
-            arguments,
-            ..
-        } => {
-            matches!(
-                tree.text(method),
-                b"GetService" | b"WaitForChild" | b"FindFirstChild"
-            ) && arguments_list(tree, arguments)
-                .first()
-                .is_some_and(|argument| string(tree, *argument).is_some())
-                && is_instance(context, receiver)
-        }
-
-        _ => false,
     }
 }
 
