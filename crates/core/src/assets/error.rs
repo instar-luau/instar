@@ -1,4 +1,7 @@
-use std::{io, path::PathBuf};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
 
 use crate::format;
 
@@ -54,4 +57,11 @@ pub enum Error {
     /// An asset operation was cancelled.
     #[error("Asset operation cancelled.")]
     Cancelled,
+}
+
+pub(super) fn filesystem(path: &Path, source: io::Error) -> Error {
+    Error::Filesystem {
+        path: path.to_owned(),
+        source,
+    }
 }

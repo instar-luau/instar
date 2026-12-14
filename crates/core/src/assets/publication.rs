@@ -7,7 +7,7 @@ use std::{
 
 use tempfile::NamedTempFile;
 
-use super::{Error, Generated, generation::interrupted};
+use super::{Error, Generated, error::filesystem, generation::interrupted};
 
 pub(super) fn write(
     directory: &Path,
@@ -90,11 +90,4 @@ pub(super) fn write(
     }
 
     Ok(generated)
-}
-
-fn filesystem(path: &Path, source: io::Error) -> Error {
-    Error::Filesystem {
-        path: path.to_owned(),
-        source,
-    }
 }

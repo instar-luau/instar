@@ -13,7 +13,7 @@ use reqwest::Client;
 use tokio::{runtime::Builder, sync::oneshot};
 use tokio_util::sync::CancellationToken;
 
-use super::{Error, mapping, metadata::Metadata};
+use super::{Error, error::filesystem, mapping, metadata::Metadata};
 
 const ADDRESS: &str = "https://instar-luau.github.io/instar";
 
@@ -450,11 +450,4 @@ fn read(directory: &Path, key: (Namespace, &'static str)) -> Result<Option<Cache
         sources,
         checked: checked.expect("Internal error: asset group is empty."),
     }))
-}
-
-fn filesystem(path: &Path, source: io::Error) -> Error {
-    Error::Filesystem {
-        path: path.to_owned(),
-        source,
-    }
 }
