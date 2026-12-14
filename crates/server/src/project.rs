@@ -126,13 +126,17 @@ impl Project {
             return Ok(document.clone());
         }
 
-        let source = self
-            .workspace
-            .source(module)
-            .map_err(failure)?
-            .ok_or_else(|| {
-                Error::invalid_params(format!("Source is unavailable for `{module}`."))
-            })?;
+        let source = match self.observed.get(module) {
+            Some(source) => Arc::clone(source),
+
+            None => self
+                .workspace
+                .source(module)
+                .map_err(failure)?
+                .ok_or_else(|| {
+                    Error::invalid_params(format!("Source is unavailable for `{module}`."))
+                })?,
+        };
 
         let revision = self.advance()?;
         let document = Document::new(document::uri(Path::new(module))?, source, None, revision)?;
