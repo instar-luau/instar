@@ -1,6 +1,7 @@
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
+    mem,
     path::PathBuf,
     rc::Rc,
     sync::{
@@ -41,6 +42,8 @@ pub(super) fn run(
 
     loop {
         let Ok(work) = pending.take().map_or_else(|| receiver.recv(), Ok) else {
+            mem::forget(projects);
+
             return;
         };
 
@@ -196,7 +199,13 @@ pub(super) fn run(
                         break false;
                     }
 
-                    Err(_) => return,
+                    Err(_) => {
+                        mem::forget(frontend);
+                        mem::forget(project);
+                        mem::forget(projects);
+
+                        return;
+                    }
                 }
             }
         };
