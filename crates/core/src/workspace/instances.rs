@@ -369,7 +369,7 @@ pub(super) fn configuration(
             };
 
             if scope.configuration.resolve.generator.is_none() {
-                let project = paths::canonical(Path::new(&generator.command[2]))?;
+                let project = PathBuf::from(&generator.command[2]);
 
                 references.extend(
                     registry.maps[index]
