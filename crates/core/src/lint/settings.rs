@@ -10,6 +10,7 @@ use crate::{
         check::Mode,
         lint::{Configuration, Preset, Severity},
     },
+    syntax::is_identifier,
 };
 
 /// Validated rule policies for one configuration scope.
@@ -126,7 +127,7 @@ impl Prepared {
 
         if globals.names.keys().any(|name| !is_identifier(name)) {
             return Err(invalid(
-                "Restricted global name must start with an ASCII letter or underscore and contain only ASCII letters, digits, or underscores.",
+                "Restricted global name must be a Luau identifier: an ASCII letter or underscore followed by ASCII letters, digits, or underscores, and not a reserved word.",
             ));
         }
 
@@ -225,13 +226,4 @@ where
 
 fn invalid(message: impl Into<String>) -> Box<figment::Error> {
     Box::new(figment::Error::from(message.into()))
-}
-
-fn is_identifier(name: &str) -> bool {
-    let mut bytes = name.bytes();
-
-    bytes
-        .next()
-        .is_some_and(|byte| byte.is_ascii_alphabetic() || byte == b'_')
-        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }

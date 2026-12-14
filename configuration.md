@@ -276,7 +276,7 @@ Under `[lint.rules.prefer_const.settings.parameters]`:
 
 `[lint.rules.restricted_globals.settings.parameters.names]` maps global names to reasons shown in diagnostics. It defaults to an empty table.
 
-Names must start with an ASCII letter or underscore and contain only ASCII letters, digits, or underscores. Reasons must contain non-whitespace text. Neither names nor reasons can contain NUL characters.
+Names must be Luau identifiers: an ASCII letter or underscore followed by ASCII letters, digits, or underscores, and not a reserved word. Reasons must contain non-whitespace text. Neither names nor reasons can contain NUL characters.
 
 ```toml
 [lint.rules.restricted_globals.settings]
