@@ -278,7 +278,6 @@ pub(super) fn arguments_list(tree: &Tree<'_>, node: NodeIndex) -> Vec<NodeIndex>
             tree.list(values).iter().map(|entry| entry.node).collect()
         }
 
-        NodeKind::String { .. } | NodeKind::Table { .. } => vec![node],
         _ => Vec::new(),
     }
 }
