@@ -20,6 +20,7 @@ pub(crate) struct Progress {
     operation: &'static str,
     is_concurrent: bool,
     width: usize,
+    terminal: console::Term,
 }
 
 #[derive(Default)]
@@ -57,6 +58,7 @@ impl Progress {
             operation: operation_name,
             is_concurrent,
             width: action.len().max("Writing".len()) + 2,
+            terminal: console::Term::stderr(),
         };
 
         progress.update(&State::default());
@@ -236,7 +238,7 @@ impl Progress {
                 .display()
                 .to_string();
 
-            let width = usize::from(console::Term::stderr().size().1);
+            let width = usize::from(self.terminal.size().1);
 
             let available = width.saturating_sub(
                 console::measure_text_width(&message) + console::measure_text_width(&suffix) + 2,
