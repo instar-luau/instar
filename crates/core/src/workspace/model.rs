@@ -129,6 +129,12 @@ impl Workspace {
     /// Does not access the filesystem. Observations accumulate until a successful reload.
     pub fn dependencies(&self) -> BTreeSet<PathBuf> {
         let mut dependencies = self.reload_dependencies();
+        self.observed_dependencies(&mut dependencies);
+
+        dependencies
+    }
+
+    pub(super) fn observed_dependencies(&self, dependencies: &mut BTreeSet<PathBuf>) {
         dependencies.extend(self.observed_paths.borrow().iter().cloned());
 
         dependencies.extend(
@@ -137,8 +143,6 @@ impl Workspace {
                 .values()
                 .flat_map(|scope| scope.configuration.resolve.aliases.values().cloned()),
         );
-
-        dependencies
     }
 
     /// Return configuration and environment inputs whose changes invalidate native state.

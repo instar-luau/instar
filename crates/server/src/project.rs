@@ -532,14 +532,27 @@ impl Project {
             .as_ref()
             .is_none_or(|previous| !Arc::ptr_eq(previous, &feedback.observations))
         {
-            self.native_dependencies
-                .extend(feedback.observations.dependencies.iter().cloned());
+            merge(
+                &mut self.native_dependencies,
+                &feedback.observations.dependencies,
+            );
 
-            self.native_reload_dependencies
-                .extend(feedback.observations.reload_dependencies.iter().cloned());
+            merge(
+                &mut self.native_reload_dependencies,
+                &feedback.observations.reload_dependencies,
+            );
 
             if should_observe {
-                self.observed.extend(feedback.observations.sources.clone());
+                for (module, source) in &feedback.observations.sources {
+                    if self
+                        .observed
+                        .get(module)
+                        .is_none_or(|observed| !Arc::ptr_eq(observed, source))
+                    {
+                        self.observed.insert(module.clone(), Arc::clone(source));
+                    }
+                }
+
                 self.native_observations = Some(feedback.observations);
             }
         }
@@ -588,6 +601,14 @@ pub(super) fn resolved_uri(data: Option<&Value>) -> Result<Uri> {
     .map_err(|error| Error::invalid_params(error.to_string()))?;
 
     document::uri(Path::new(&resolve.module))
+}
+
+fn merge(target: &mut BTreeSet<PathBuf>, paths: &BTreeSet<PathBuf>) {
+    for path in paths {
+        if !target.contains(path) {
+            target.insert(path.clone());
+        }
+    }
 }
 
 fn generation() -> Result<u64> {

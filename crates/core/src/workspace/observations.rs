@@ -25,7 +25,9 @@ impl Workspace {
         let mut cached = self.observations.borrow_mut();
 
         Arc::clone(cached.get_or_insert_with(|| {
-            let dependencies = self.dependencies();
+            let reload_dependencies = self.reload_dependencies();
+            let mut dependencies = reload_dependencies.clone();
+            self.observed_dependencies(&mut dependencies);
 
             let sources = dependencies
                 .iter()
@@ -38,7 +40,7 @@ impl Workspace {
 
             Arc::new(Observations {
                 dependencies,
-                reload_dependencies: self.reload_dependencies(),
+                reload_dependencies,
                 sources,
             })
         }))
