@@ -15,9 +15,26 @@ pub(super) fn canonical(path: &Path) -> Result<PathBuf, Error> {
     Ok(PathBuf::from(text(&canonical)?))
 }
 
+pub(super) fn existing(path: &Path) -> Result<Option<PathBuf>, Error> {
+    match canonical(path) {
+        Ok(path) => Ok(Some(path)),
+
+        Err(Error::Filesystem { source, .. })
+            if matches!(
+                source.kind(),
+                ErrorKind::NotFound | ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(None)
+        }
+
+        Err(error) => Err(error),
+    }
+}
+
 pub(super) fn identity(path: &Path) -> Result<PathBuf, Error> {
-    if metadata(path)?.is_some() {
-        return canonical(path);
+    if let Some(path) = existing(path)? {
+        return Ok(path);
     }
 
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {

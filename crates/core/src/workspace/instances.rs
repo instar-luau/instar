@@ -274,8 +274,8 @@ impl Map {
             let path = base.join(path);
 
             if paths::is_source(&path) {
-                let path = if paths::metadata(&path)?.is_some() {
-                    paths::canonical(&path)?
+                let path = if let Some(path) = paths::existing(&path)? {
+                    path
                 } else if path.parent().is_some_and(Path::is_dir) {
                     paths::identity(&path)?
                 } else {
@@ -288,13 +288,8 @@ impl Map {
                 .and_then(|name| name.to_str())
                 .is_some_and(|name| name.ends_with(".project.json"))
             {
-                let path = if paths::metadata(&path)?.is_some() {
-                    paths::canonical(&path)?
-                } else {
-                    path
-                };
-
-                self.references.insert(path);
+                self.references
+                    .insert(paths::existing(&path)?.unwrap_or(path));
             }
         }
 

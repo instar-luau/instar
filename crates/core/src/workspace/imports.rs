@@ -218,8 +218,8 @@ impl Runtime {
 }
 
 fn identity(path: &Path) -> Result<PathBuf, Error> {
-    if paths::metadata(path)?.is_some() {
-        return paths::canonical(path);
+    if let Some(path) = paths::existing(path)? {
+        return Ok(path);
     }
 
     let mut normalized = PathBuf::new();
