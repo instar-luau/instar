@@ -176,6 +176,10 @@ impl Bindings {
             expected = root;
         }
 
+        self.is_free(tree, node, expected)
+    }
+
+    pub(crate) fn is_free(&self, tree: &Tree<'_>, node: NodeIndex, expected: &str) -> bool {
         matches!(tree.node(node).kind, NodeKind::Name { .. })
             && self.references[node.get()].is_none()
             && tree.text(node) == expected.as_bytes()

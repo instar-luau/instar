@@ -52,9 +52,7 @@ fn is_import(tree: &Tree<'_>, bindings: &Bindings, binding: &Local) -> bool {
             if tree.list(names).len() == 1
                 && tree.list(values).len() == 1
                 && matches!(tree.node(tree.list(values)[0].node).kind, NodeKind::Call { callee, .. }
-                    if matches!(tree.node(callee).kind, NodeKind::Name { .. })
-                        && bindings.references[callee.get()].is_none()
-                        && tree.text(callee) == b"require")
+                    if bindings.is_free(tree, callee, "require"))
     )
 }
 

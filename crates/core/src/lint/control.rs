@@ -490,21 +490,13 @@ fn does_call_error(context: &Context<'_, '_>, call: NodeIndex) -> bool {
         callee = expression;
     }
 
-    if !matches!(tree.node(callee).kind, NodeKind::Name { .. })
-        || context.bindings().references[callee.get()].is_some()
-    {
-        return false;
-    }
+    let bindings = context.bindings();
 
-    match tree.text(callee) {
-        b"error" => true,
-
-        b"assert" => arguments_list(tree, arguments)
-            .first()
-            .is_none_or(|argument| is_boolean(tree, *argument, false)),
-
-        _ => false,
-    }
+    bindings.is_free(tree, callee, "error")
+        || (bindings.is_free(tree, callee, "assert")
+            && arguments_list(tree, arguments)
+                .first()
+                .is_none_or(|argument| is_boolean(tree, *argument, false)))
 }
 
 fn fallthrough(context: &Context<'_, '_>, node: NodeIndex) -> Option<NodeIndex> {
