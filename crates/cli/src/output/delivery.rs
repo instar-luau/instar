@@ -1,7 +1,7 @@
 use std::{
     env, fmt,
     path::Path,
-    sync::{OnceLock, atomic::AtomicBool},
+    sync::{LazyLock, OnceLock, atomic::AtomicBool},
     time::Duration,
 };
 
@@ -19,6 +19,11 @@ use crate::arguments::Arguments;
 pub(super) static HAS_DETAILS: AtomicBool = AtomicBool::new(false);
 
 static DISPLAY: OnceLock<Display> = OnceLock::new();
+
+static IS_INTERACTIVE: LazyLock<bool> = LazyLock::new(|| {
+    console::Term::stderr().is_term()
+        && env::var_os("TERM").is_none_or(|terminal| terminal != "dumb")
+});
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(super) enum Mode {
@@ -98,8 +103,7 @@ pub(super) fn message(message: impl fmt::Display) {
 }
 
 pub(super) fn is_interactive() -> bool {
-    console::Term::stderr().is_term()
-        && env::var_os("TERM").is_none_or(|terminal| terminal != "dumb")
+    *IS_INTERACTIVE
 }
 
 pub(super) fn ellipsis() -> &'static str {
