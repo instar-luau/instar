@@ -1,6 +1,8 @@
 [tools]
 "aqua:axodotdev/cargo-dist" = "0.34.0"
 "aqua:release-plz/release-plz" = "latest"
+"aqua:tree-sitter/tree-sitter" = "latest"
+"github:ribru17/ts_query_ls" = "latest"
 "npm:typescript" = "latest"
 bun = "latest"
 node = "latest"

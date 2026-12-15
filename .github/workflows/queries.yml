@@ -1,0 +1,35 @@
+name: queries
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check Zed queries
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up query tools
+        uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          install_args: aqua:tree-sitter/tree-sitter github:ribru17/ts_query_ls
+          cache: false
+
+      - name: set up nushell
+        uses: hustcer/setup-nu@95cd3bfe252450ef7d35dd9a7ddecf3484341134 # v3.28
+        with:
+          check-latest: true
+
+      - name: check queries
+        run: nu scripts/queries.nu
