@@ -51,7 +51,7 @@ pub(crate) fn folding_range(
 
         ranges.push(FoldingRange {
             start_line: range.start.line,
-            start_character: (!should_fold_lines).then_some(range.start.character),
+            start_character: None,
             end_line,
             end_character: (!should_fold_lines && range.end.character != 0)
                 .then_some(range.end.character),
