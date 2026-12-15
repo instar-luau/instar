@@ -8,14 +8,21 @@
     "time" "tonumber" "tostring" "type" "typeof" "unpack" "UserSettings" "version" "warn" "xpcall"))
 
 ((identifier) @variable.special
-  (#any-of? @variable.special
-    "_G" "_VERSION" "bit32" "buffer" "coroutine" "debug" "game" "math" "os" "plugin" "script"
-    "string" "table" "task" "utf8" "vector" "workspace"))
+  (#any-of? @variable.special "_VERSION" "game" "plugin" "script" "workspace"))
 
-[
-  (line_comment)
-  (block_comment)
-] @comment
+((identifier) @variable.special
+  (#any-of? @variable.special
+    "_G" "bit32" "buffer" "coroutine" "debug" "math" "os" "string" "table" "task" "utf8" "vector"))
+
+((identifier) @variable.special
+  (#eq? @variable.special "self"))
+
+(line_comment) @comment
+
+(block_comment) @comment
+
+((line_comment) @comment.doc
+  (#match? @comment.doc "^---"))
 
 [
   (quoted_string)
@@ -33,6 +40,9 @@
 
 (number) @number
 
+((number) @number.float
+  (#match? @number.float "^[0-9_]*[.]|^[0-9][0-9_]*[eE]"))
+
 [
   (boolean)
   (boolean_type)
@@ -43,7 +53,22 @@
   (nil_type)
 ] @constant.builtin
 
-(vararg_expression) @constant
+(variadic_type_pack
+  "..." @punctuation.special)
+
+(generic_type_pack
+  "..." @punctuation.special)
+
+(generic_type_pack_definition
+  "..." @punctuation.special)
+
+(vararg_expression) @variable.special
+
+(variadic_parameter
+  "..." @variable.special)
+
+(declare_variadic_parameter
+  "..." @variable.special)
 
 (attribute
   name: (identifier) @attribute)
@@ -79,6 +104,27 @@
 
 (function_body
   "end" @keyword.function)
+
+(while_statement
+  [
+    "do"
+    "end"
+  ] @keyword.repeat)
+
+(numeric_for_statement
+  [
+    "do"
+    "end"
+  ] @keyword.repeat)
+
+(generic_for_statement
+  [
+    "do"
+    "end"
+  ] @keyword.repeat)
+
+(if_statement
+  "end" @keyword.conditional)
 
 "function" @keyword.function
 
@@ -159,13 +205,13 @@
   ">>"
 ] @punctuation.bracket
 
-(generic_parameter_list
+(generic_definition_list
   [
     "<"
     ">"
   ] @punctuation.bracket)
 
-(generic_definition_list
+(generic_parameter_list
   [
     "<"
     ">"
@@ -178,11 +224,9 @@
   ] @punctuation.bracket)
 
 (unicode_escape
-  [
-    "{"
-    "}"
-  ] @punctuation.special
-  (escape_codepoint) @number)
+  "{" @punctuation.special
+  (escape_codepoint) @number
+  "}" @punctuation.special)
 
 (interpolated_string
   [
@@ -239,7 +283,10 @@
     name: (identifier) @function .))
 
 (function_name
-  field: (identifier) @function.method)
+  field: (identifier) @property)
+
+(function_name
+  field: (identifier) @function .)
 
 (function_name
   method: (identifier) @function.method)
@@ -263,7 +310,7 @@
   name: (identifier) @function.method)
 
 (method_call_expression
-  method: (identifier) @function.method)
+  method: (identifier) @function.method.call)
 
 (type_instantiation_expression
   function: (identifier) @function)
@@ -275,14 +322,35 @@
   key: (identifier) @property)
 
 (table_field
-  key: (identifier) @function.method
+  key: (identifier) @function
   value: (function_expression))
+
+(local_declaration
+  bindings: (binding_list
+    .
+    (binding
+      name: (identifier) @function))
+  values: (expression_list
+    .
+    (function_expression)))
+
+(assignment_statement
+  left: (assignment_target_list
+    .
+    [
+      (identifier) @function
+      (field_expression
+        field: (identifier) @function)
+    ])
+  right: (expression_list
+    .
+    (function_expression)))
 
 (call_expression
   function: [
-    (identifier) @function
+    (identifier) @function.call
     (field_expression
-      field: (identifier) @function)
+      field: (identifier) @function.call)
   ]
   .
   [
@@ -290,8 +358,17 @@
     (block_comment)
   ]*
   .
-  arguments: (arguments) @_arguments
-  (#not-eq? @_arguments ""))
+  arguments: (arguments))
+
+(call_expression
+  function: [
+    (identifier) @variable
+    (field_expression
+      field: (identifier) @property)
+  ]
+  arguments: (arguments
+    (string
+      (MISSING long_string))))
 
 (type_instantiation_expression
   function: (field_expression
@@ -307,7 +384,7 @@
   name: (identifier) @property)
 
 (type_alias_declaration
-  name: (identifier) @type)
+  name: (identifier) @type.definition)
 
 (extern_type_declaration
   name: (identifier) @type)
@@ -316,7 +393,7 @@
   supertype: (identifier) @type)
 
 (class_declaration
-  name: (identifier) @type)
+  name: (identifier) @type.definition)
 
 (class_reference
   module: (identifier) @variable @module)
@@ -647,6 +724,39 @@
         (quoted_string) @string.special))))
   (#eq? @variable.special "game")
   (#eq? @function.builtin "GetService"))
+
+((call_expression
+  function: (field_expression
+    table: (identifier) @_string
+    field: (identifier) @_method)
+  arguments: (arguments
+    (expression_list
+      .
+      (_)
+      .
+      (string
+        (quoted_string
+          (string_content) @string.regex)))))
+  (#eq? @_string "string")
+  (#any-of? @_method "find" "match" "gmatch" "gsub"))
+
+((method_call_expression
+  method: (identifier) @_method
+  arguments: (arguments
+    (expression_list
+      .
+      (string
+        (quoted_string
+          (string_content) @string.regex)))))
+  (#any-of? @_method "find" "match" "gmatch" "gsub"))
+
+((method_call_expression
+  method: (identifier) @_method
+  arguments: (arguments
+    (string
+      (quoted_string
+        (string_content) @string.regex))))
+  (#any-of? @_method "find" "match" "gmatch" "gsub"))
 
 ((line_comment) @keyword.directive
   (#match? @keyword.directive "^--!(strict|nonstrict|nocheck|native|nolint( .*)?|optimize [0-2])$"))
