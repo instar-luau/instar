@@ -31,13 +31,13 @@ jobs:
           persist-credentials: false
 
       - name: set up query tools
-        uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: aqua:tree-sitter/tree-sitter github:ribru17/ts_query_ls
           cache: false
 
       - name: set up nushell
-        uses: hustcer/setup-nu@95cd3bfe252450ef7d35dd9a7ddecf3484341134 # v3.28
+        uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3.30
         with:
           check-latest: true
 
