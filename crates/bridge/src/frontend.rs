@@ -2,7 +2,8 @@ use cxx::UniquePtr;
 
 use crate::{
     bridge::bindings::{
-        self, Diagnostic, Exports, HintSelector, Import, Occurrence, Position, SourceLocation,
+        self, BuiltinReference, Diagnostic, Exports, HintSelector, Import, Occurrence, Position,
+        SourceLocation,
     },
     cancellation::Cancellation,
     error::Error,
@@ -213,7 +214,7 @@ impl<'host> Frontend<'host> {
     ///
     /// # Errors
     /// Returns host, checking, or unavailable type-graph errors.
-    pub fn builtins(&mut self, module: &str) -> Result<Vec<SourceLocation>, Error> {
+    pub fn builtins(&mut self, module: &str) -> Result<Vec<BuiltinReference>, Error> {
         let result = self.native.pin_mut().builtins(module);
 
         self.context.complete(result)

@@ -226,7 +226,13 @@ namespace instar::luau {
                         });
 
                     if (!is_declared) {
-                        result.builtins.push_back(node->location);
+                        const auto type = Luau::follow(binding->first->typeId);
+
+                        result.builtins.push_back(
+                            {node->location,
+                                Luau::get<Luau::TableType>(type) ||
+                                    (Luau::get<Luau::ExternType>(type) && Luau::hasTag(type, "instar.namespace"))}
+                        );
                     }
 
                     auto target = definition(binding->first->typeId);
@@ -412,7 +418,7 @@ namespace instar::luau {
                         );
                     } else if (const auto scope = Luau::findScopeAtPosition(module, node->location.begin);
                         scope && scope->lookupType(node->name.value)) {
-                        result.builtins.push_back(node->nameLocation);
+                        result.builtins.push_back({node->nameLocation});
                     }
                 }
 

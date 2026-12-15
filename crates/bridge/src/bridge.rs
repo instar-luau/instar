@@ -181,6 +181,16 @@ pub(crate) mod bindings {
         range: Range,
     }
 
+    /// A reference resolved from a builtin or environment declaration.
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    pub struct BuiltinReference {
+        /// Reference location.
+        location: SourceLocation,
+
+        /// Whether the referenced global is a library table.
+        is_library: bool,
+    }
+
     /// Catalog identity and ordered source declarations for semantic documentation.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct Documentation {
@@ -569,7 +579,7 @@ pub(crate) mod bindings {
             declarations: &[Occurrence],
         ) -> Result<Vec<Occurrence>>;
 
-        fn builtins(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<SourceLocation>>;
+        fn builtins(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<BuiltinReference>>;
 
         fn rename(
             self: Pin<&mut Frontend<'_>>,

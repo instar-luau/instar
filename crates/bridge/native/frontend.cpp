@@ -389,16 +389,16 @@ namespace instar::luau {
         return result;
     }
 
-    rust::Vec<SourceLocation> Frontend::builtins(rust::Str module) {
-        rust::Vec<SourceLocation> result;
+    rust::Vec<BuiltinReference> Frontend::builtins(rust::Str module) {
+        rust::Vec<BuiltinReference> result;
 
         for (const auto &name : host.contexts(std::string(module))) {
             if (options.cancellationToken->requested()) {
                 throw std::runtime_error("Analysis interrupted.");
             }
 
-            for (const auto &location : indexed(name).builtins) {
-                result.push_back(query::locate(host, name, location));
+            for (const auto &builtin : indexed(name).builtins) {
+                result.push_back({query::locate(host, name, builtin.location), builtin.is_library});
             }
         }
 

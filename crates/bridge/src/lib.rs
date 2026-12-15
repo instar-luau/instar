@@ -22,9 +22,9 @@ mod semantic;
 
 pub use self::{
     bridge::bindings::{
-        Builtin, CompletionContext, CompletionKind, Diagnostic, Documentation, Export, ExportType,
-        Exports, HintKind, HintSelector, Import, Occurrence, OccurrenceRole, Parentheses, Position,
-        Range, SourceLocation,
+        Builtin, BuiltinReference, CompletionContext, CompletionKind, Diagnostic, Documentation,
+        Export, ExportType, Exports, HintKind, HintSelector, Import, Occurrence, OccurrenceRole,
+        Parentheses, Position, Range, SourceLocation,
     },
     cancellation::Cancellation,
     configuration::{Configuration, Mode},

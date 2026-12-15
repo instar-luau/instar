@@ -22,8 +22,10 @@ namespace instar::luau {
     struct NativeCompletion;
     struct NativeSignature;
     struct SourceLocation;
+    struct BuiltinReference;
     struct Occurrence;
     struct Entry;
+    struct BuiltinLocation;
     struct NativeHint;
     struct HintSelector;
     struct Position;
@@ -55,7 +57,7 @@ namespace instar::luau {
         definitions(rust::Str module, std::uint32_t line, std::uint32_t column, bool should_resolve_types);
 
         rust::Vec<Occurrence> occurrences(rust::Str module, rust::Slice<const Occurrence> declarations);
-        rust::Vec<SourceLocation> builtins(rust::Str module);
+        rust::Vec<BuiltinReference> builtins(rust::Str module);
 
         rust::Vec<Occurrence> rename(
             rust::Str module, std::uint32_t line, std::uint32_t column, rust::Str name,
@@ -75,7 +77,7 @@ namespace instar::luau {
             std::map<std::tuple<std::string, Luau::Position, Luau::Position, bool>, std::vector<std::size_t>>
                 declarations;
 
-            std::vector<Luau::Location> builtins;
+            std::vector<BuiltinLocation> builtins;
         };
 
         void initialize();

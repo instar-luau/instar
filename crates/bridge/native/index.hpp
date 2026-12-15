@@ -36,13 +36,18 @@ namespace instar::luau {
         bool is_editable = true;
     };
 
+    struct BuiltinLocation {
+        Luau::Location location;
+        bool is_library = false;
+    };
+
     struct Index {
         Index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);
 
         std::vector<Entry> entries;
         std::unordered_set<std::string> names;
         std::unordered_set<std::string> properties;
-        std::vector<Luau::Location> builtins;
+        std::vector<BuiltinLocation> builtins;
     };
 
     Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);

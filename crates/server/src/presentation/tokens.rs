@@ -1,7 +1,4 @@
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    ops::Range,
-};
+use std::{collections::BTreeMap, ops::Range};
 
 use instar_bridge::{Frontend, OccurrenceRole};
 use instar_core::analysis::TokenKind;
@@ -213,12 +210,12 @@ fn classify(
         );
     }
 
-    let mut builtins = BTreeSet::new();
+    let mut builtins = BTreeMap::new();
 
-    for location in frontend.builtins(module).map_err(failure)? {
-        if location.module == module {
-            let bytes = document.native_bytes(location.range)?;
-            builtins.insert((bytes.start, bytes.end));
+    for builtin in frontend.builtins(module).map_err(failure)? {
+        if builtin.location.module == module {
+            let bytes = document.native_bytes(builtin.location.range)?;
+            *builtins.entry((bytes.start, bytes.end)).or_insert(false) |= builtin.is_library;
         }
     }
 
@@ -239,6 +236,12 @@ fn classify(
 
             is_declaration |= *is_declared;
             is_modification |= *is_written && !is_declaration;
+        }
+
+        let builtin = builtins.get(&(token.range.start, token.range.end));
+
+        if builtin == Some(&true) && matches!(kind, TokenKind::Variable) {
+            kind = TokenKind::Namespace;
         }
 
         let Some(name) = token_name(kind) else {
@@ -272,10 +275,7 @@ fn classify(
             ("declaration", is_declaration),
             ("readonly", token.is_read_only),
             ("modification", is_modification),
-            (
-                "defaultLibrary",
-                builtins.contains(&(token.range.start, token.range.end)),
-            ),
+            ("defaultLibrary", builtin.is_some()),
         ] {
             if is_present
                 && let Some(index) = legend
