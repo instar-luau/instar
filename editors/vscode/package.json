@@ -54,7 +54,8 @@
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
-    "textmate-luau": "github:instar-luau/textmate-luau"
+    "textmate-luau": "github:instar-luau/textmate-luau",
+    "typescript": "7.0.2"
   },
   "contributes": {
     "languages": [
