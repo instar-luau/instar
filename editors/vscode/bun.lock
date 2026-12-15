@@ -481,7 +481,7 @@
 
     "textextensions": ["textextensions@6.11.0", "", { "dependencies": { "editions": "^6.21.0" } }, "sha512-tXJwSr9355kFJI3lbCkPpUH5cP8/M0GGy2xLO34aZCjMXBaK3SoPnZwr/oWmo1FdCnELcs4npdCIOFtq9W3ruQ=="],
 
-    "textmate-luau": ["textmate-luau@github:instar-luau/textmate-luau#13409a0", {}, "instar-luau-textmate-luau-13409a0", "sha512-Uf8bOjxubgZyaRKZ+tO82Aeg0m7m7s6f5y0EXn6BncRK3kFn3mXQvZeg1sLOLZcr7GYEU+S1LyzS7WEFjMagUA=="],
+    "textmate-luau": ["textmate-luau@github:instar-luau/textmate-luau#a9a156a", {}, "instar-luau-textmate-luau-a9a156a", "sha512-mhxqVUjj/55q0w2sANJF28Y41VEl/d2stdmaE4ICMummCXtH3579EHbMv+YvIe3goFq0Da3pDrI+Zs7KweCw6g=="],
 
     "tinyglobby": ["tinyglobby@0.2.17", "", { "dependencies": { "fdir": "^6.5.0", "picomatch": "^4.0.4" } }, "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g=="],
 
