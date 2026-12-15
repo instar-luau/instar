@@ -2,9 +2,19 @@ name: queries
 
 on:
   pull_request:
+    paths:
+      - .github/workflows/queries.yml
+      - editors/zed/**
+      - mise.toml
+      - scripts/queries.nu
   push:
     branches:
       - main
+    paths:
+      - .github/workflows/queries.yml
+      - editors/zed/**
+      - mise.toml
+      - scripts/queries.nu
 
 permissions:
   contents: read
