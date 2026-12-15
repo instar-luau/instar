@@ -51,14 +51,13 @@ pub(crate) fn folding_range(
 
         ranges.push(FoldingRange {
             start_line: range.start.line,
-            start_character: None,
             end_line,
             end_character: (!should_fold_lines && range.end.character != 0)
                 .then_some(range.end.character),
             kind: kinds
                 .is_none_or(|kinds| kinds.iter().any(|kind| kind.as_str() == Some(name)))
                 .then_some(kind),
-            collapsed_text: None,
+            ..FoldingRange::default()
         });
     }
 
