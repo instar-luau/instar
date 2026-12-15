@@ -106,5 +106,14 @@ def "main publish" []: nothing -> string {
         []
     }
 
-    gh release create $env.GITHUB_REF_NAME --verify-tag --title $env.GITHUB_REF_NAME --notes-file $notes ...$arguments ...$manifest.upload_files ...$packages
+    let release = gh release create $env.GITHUB_REF_NAME --verify-tag --title $env.GITHUB_REF_NAME --notes-file $notes ...$arguments ...$manifest.upload_files ...$packages
+
+    if not $manifest.announcement_is_prerelease {
+        let paths = $packages | path expand
+        cd editors/vscode
+        bun run vsce publish --oidc --skip-duplicate --packagePath ...$paths
+        bun run ovsx publish --trusted-publishing --skip-duplicate --packagePath ...$paths
+    }
+
+    $release
 }
