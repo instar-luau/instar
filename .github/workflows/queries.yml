@@ -32,4 +32,4 @@ jobs:
           check-latest: true
 
       - name: check queries
-        run: nu scripts/queries.nu
+        run: nu scripts/queries.nu check
