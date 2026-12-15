@@ -1,4 +1,5 @@
 use std::{
+    fmt::Write as _,
     fs,
     io::{self, Cursor, Read},
     path::Path,
@@ -121,10 +122,13 @@ fn verify(contents: &[u8], checksum: &[u8], name: &str) -> Result<()> {
     let expected = fields.next().unwrap_or_default();
     let filename = fields.next().unwrap_or_default().trim_start_matches('*');
 
-    if filename != name
-        || fields.next().is_some()
-        || !format!("{:x}", Sha256::digest(contents)).eq_ignore_ascii_case(expected)
-    {
+    let mut actual = String::with_capacity(64);
+
+    for byte in Sha256::digest(contents) {
+        write!(actual, "{byte:02x}").map_err(|error| error.to_string())?;
+    }
+
+    if filename != name || fields.next().is_some() || !actual.eq_ignore_ascii_case(expected) {
         return Err(format!("Instar archive checksum mismatch for {name}."));
     }
 
