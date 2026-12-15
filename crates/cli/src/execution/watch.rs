@@ -15,7 +15,9 @@ use eyre::{Result, WrapErr as _, eyre};
 use instar_core::workspace::{Generators, Workspace, configuration_files, is_configuration};
 
 use notify::{ErrorKind as WatchErrorKind, Event, EventKind, RecursiveMode, event::ModifyKind};
-use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer_opt};
+use notify_debouncer_full::{
+    Config, DebounceEventResult, Debouncer, RecommendedCache, new_debouncer_opt,
+};
 
 use super::{events::Events, project};
 use crate::{arguments::Options, interrupt, output};
@@ -72,11 +74,11 @@ impl Watcher {
         let (sender, receiver) = mpsc::channel();
 
         let mut subscription = new_debouncer_opt(
-            Duration::from_millis(options.debounce).max(Duration::from_millis(1)),
-            None,
+            Config::default()
+                .with_timeout(Duration::from_millis(options.debounce).max(Duration::from_millis(1)))
+                .with_notify_config(notify::Config::default()),
             sender,
             RecommendedCache::new(),
-            notify::Config::default(),
         )
         .wrap_err("Could not start the filesystem watcher.")?;
 

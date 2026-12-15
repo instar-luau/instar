@@ -152,8 +152,14 @@ fn convert(text: &str, base: Option<&Url>) -> Result<String, Error> {
         .skip_tags(vec!["script", "style"])
         .add_handler(
             vec!["sup"],
-            |handlers: &dyn Handlers, element: Element<'_>| {
-                Some(format!("^({})", handlers.walk_children(element.node).content).into())
+            |handlers: &dyn Handlers, element: &Element<'_>| {
+                Some(
+                    format!(
+                        "^({})",
+                        handlers.walk_children_content(element.node, element.context)
+                    )
+                    .into(),
+                )
             },
         )
         .build();
