@@ -41,7 +41,7 @@
     "package": "bun scripts/package.ts"
   },
   "dependencies": {
-    "vscode-languageclient": "11.0.0"
+    "vscode-languageclient": "12.0.0"
   },
   "devDependencies": {
     "7z-wasm": "1.2.0",
