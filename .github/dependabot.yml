@@ -12,6 +12,13 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      cargo:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: bun
     directory: /editors/vscode
@@ -22,6 +29,13 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      bun:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
@@ -32,3 +46,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
