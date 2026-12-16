@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, env, path::Path};
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd, html};
 use reqwest::{Client, Url, header::USER_AGENT};
@@ -83,9 +83,13 @@ pub(super) async fn acquire(client: &Client) -> Result<Catalog, Error> {
         source,
     };
 
-    let response = client
-        .get(address)
-        .header(USER_AGENT, "instar")
+    let mut request = client.get(address).header(USER_AGENT, "instar");
+
+    if let Ok(token) = env::var("GITHUB_TOKEN") {
+        request = request.bearer_auth(token);
+    }
+
+    let response = request
         .send()
         .await
         .map_err(failure)?
