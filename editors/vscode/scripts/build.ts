@@ -33,21 +33,28 @@ for (const filename of Object.keys(result.metafile.inputs)) {
     }
 }
 
-const notices: string[] = [
-    `textmate-luau\n\n${await Bun.file(join(grammarDirectory, "LICENSE")).text()}`,
-];
+const notices = await Promise.all(
+    [...dependencies].toSorted().map(async (directory) => {
+        const files = await readdir(directory);
+        const licenses = files.filter((file) => /^licen[cs]e(?:\.(?:txt|md))?$/iu.test(file));
 
-for (const directory of [...dependencies].toSorted()) {
-    const files = await readdir(directory);
-    const licenses = files.filter((file) => /^licen[cs]e(?:\.(?:txt|md))?$/iu.test(file));
+        if (licenses.length === 0) {
+            throw new Error(`Missing license for bundled dependency ${basename(directory)}.`);
+        }
 
-    if (licenses.length === 0) {
-        throw new Error(`Missing license for bundled dependency ${basename(directory)}.`);
-    }
+        return Promise.all(
+            licenses.map(
+                async (license) =>
+                    `${basename(directory)}\n\n${await Bun.file(join(directory, license)).text()}`,
+            ),
+        );
+    }),
+);
 
-    for (const license of licenses) {
-        notices.push(`${basename(directory)}\n\n${await Bun.file(join(directory, license)).text()}`);
-    }
-}
-
-await Bun.write(join(root, "dist/LICENSE"), notices.join("\n\n"));
+await Bun.write(
+    join(root, "dist/LICENSE"),
+    [
+        `textmate-luau\n\n${await Bun.file(join(grammarDirectory, "LICENSE")).text()}`,
+        ...notices.flat(),
+    ].join("\n\n"),
+);

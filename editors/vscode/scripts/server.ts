@@ -19,7 +19,9 @@ const targets: Readonly<Record<string, string>> = {
 
 const host = `${process.platform}-${process.arch}`;
 const requested = process.env["TARGET"] ?? targets[host];
-const selection = Object.entries(targets).find(([, target]) => target === requested);
+const selection = Object.entries(targets).find(
+    ([, target]: readonly [string, string]) => target === requested,
+);
 
 if (selection === undefined) {
     throw new Error(`Unsupported Instar platform: ${requested ?? host}.`);
