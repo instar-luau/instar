@@ -92,6 +92,7 @@
     ],
     "configurationDefaults": {
       "[luau]": {
+        "editor.formatOnType": true,
         "editor.semanticHighlighting.enabled": true
       }
     },

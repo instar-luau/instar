@@ -13,8 +13,9 @@ use instar_core::{
 
 use tower_lsp_server::{
     gen_lsp_types::{
-        Code, CodeActionParams, CodeActionResponse, DocumentChange, PrepareRenamePlaceholder,
-        PrepareRenameResult, RenameParams, TextDocumentPositionParams, TextEdit, WorkspaceEdit,
+        Code, CodeActionParams, CodeActionResponse, DocumentChange, DocumentOnTypeFormattingParams,
+        PrepareRenamePlaceholder, PrepareRenameResult, RenameParams, TextDocumentPositionParams,
+        TextEdit, WorkspaceEdit,
     },
     jsonrpc::{Error, Result},
 };
@@ -25,6 +26,28 @@ use super::{
     output::actions,
     project::Project,
 };
+
+pub(super) fn close(
+    project: &mut Project,
+    parameters: &DocumentOnTypeFormattingParams,
+) -> Result<Option<Vec<TextEdit>>> {
+    if parameters.ch != "\n" {
+        return Ok(None);
+    }
+
+    let module = project.module(&parameters.text_document.uri)?;
+    let document = project.snapshot(&module)?;
+    let offset = document.offset(parameters.position, project.encoding)?;
+
+    format::close(&document.text, offset)
+        .map(|edit| {
+            Ok(vec![TextEdit {
+                range: document.range(edit.range, project.encoding)?,
+                new_text: edit.replacement,
+            }])
+        })
+        .transpose()
+}
 
 pub(super) fn code_action(
     project: &mut Project,

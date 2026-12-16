@@ -1,5 +1,6 @@
 //! Validated, lossless Luau source formatting.
 
+mod closing;
 mod directives;
 mod engine;
 mod error;
@@ -13,6 +14,7 @@ mod settings;
 mod statements;
 
 pub use self::{
+    closing::close,
     engine::format,
     error::{Error, Kind},
     insertion::{Insertion, insertion},

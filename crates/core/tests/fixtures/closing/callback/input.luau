@@ -1,0 +1,2 @@
+button.Activated:Connect(function()
+	$)

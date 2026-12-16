@@ -271,6 +271,10 @@ fn render(method: &str, response: &Value, text: &str, uri: &str, request: &Value
 
         "textDocument/rename" => apply(text, &changes(response, uri)),
 
+        "textDocument/onTypeFormatting" => {
+            apply(text, response.as_array().map_or(&[], Vec::as_slice))
+        }
+
         "textDocument/completion" => {
             let mut items = response["items"]
                 .as_array()

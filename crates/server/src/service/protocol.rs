@@ -22,17 +22,17 @@ use tower_lsp_server::{
         DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
         DidSaveTextDocumentParams, DocumentColorParams, DocumentFormattingParams,
         DocumentHighlight, DocumentHighlightParams, DocumentLink, DocumentLinkParams,
-        DocumentRangeFormattingParams, DocumentSymbolParams, DocumentSymbolResponse,
-        ExecuteCommandParams, FoldingRange, FoldingRangeParams, Hover, HoverParams,
-        InitializeParams, InitializeResult, InitializedParams, InlayHint, InlayHintParams,
-        Location, PrepareRenameResult, ReferenceParams, RenameFilesParams, RenameParams,
-        SelectionRange, SelectionRangeParams, SemanticTokens, SemanticTokensDeltaParams,
-        SemanticTokensDeltaResponse, SemanticTokensParams, SemanticTokensRangeParams,
-        ShowDocumentParams, SignatureHelp, SignatureHelpParams, TextDocumentPositionParams,
-        TextEdit, TypeDefinitionParams, TypeDefinitionResponse, TypeHierarchyItem,
-        TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams,
-        Uri, WorkDoneProgressCancelParams, WorkspaceEdit, WorkspaceSymbolParams,
-        WorkspaceSymbolResponse,
+        DocumentOnTypeFormattingParams, DocumentRangeFormattingParams, DocumentSymbolParams,
+        DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeParams, Hover,
+        HoverParams, InitializeParams, InitializeResult, InitializedParams, InlayHint,
+        InlayHintParams, Location, PrepareRenameResult, ReferenceParams, RenameFilesParams,
+        RenameParams, SelectionRange, SelectionRangeParams, SemanticTokens,
+        SemanticTokensDeltaParams, SemanticTokensDeltaResponse, SemanticTokensParams,
+        SemanticTokensRangeParams, ShowDocumentParams, SignatureHelp, SignatureHelpParams,
+        TextDocumentPositionParams, TextEdit, TypeDefinitionParams, TypeDefinitionResponse,
+        TypeHierarchyItem, TypeHierarchyPrepareParams, TypeHierarchySubtypesParams,
+        TypeHierarchySupertypesParams, Uri, WorkDoneProgressCancelParams, WorkspaceEdit,
+        WorkspaceSymbolParams, WorkspaceSymbolResponse,
     },
     jsonrpc::{Error, Result},
 };
@@ -196,6 +196,7 @@ impl LanguageServer for Service {
                 "documentLinkProvider": (!self.has_capability("/textDocument/documentLink/dynamicRegistration")).then(|| json!({})),
                 "renameProvider":{"prepareProvider":true,"workDoneProgress":true},
                 "documentFormattingProvider":true,"documentRangeFormattingProvider":true,
+                "documentOnTypeFormattingProvider":{"firstTriggerCharacter":"\n"},
                 "semanticTokensProvider":{"legend":presentation::legend(&capabilities),"full":{"delta":true},"range":true,"workDoneProgress":true},
                 "foldingRangeProvider":true,"selectionRangeProvider":true,"colorProvider":true,
                 "executeCommandProvider":{"commands":["instar.fixAll","instar.organizeImports","instar.openConfiguration"]},
@@ -571,6 +572,20 @@ impl LanguageServer for Service {
             parameters.text_document.uri,
             parameters.work_done_progress_params.work_done_token,
             Some(parameters.range),
+        )
+        .await
+    }
+
+    async fn on_type_formatting(
+        &self,
+        parameters: DocumentOnTypeFormattingParams,
+    ) -> Result<Option<Vec<TextEdit>>> {
+        self.source(
+            Consistency::Current,
+            parameters.text_document.uri.clone(),
+            None,
+            parameters,
+            |project, parameters| editing::close(project, &parameters),
         )
         .await
     }

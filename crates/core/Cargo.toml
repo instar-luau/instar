@@ -41,6 +41,10 @@ yaml_serde.workspace = true
 datatest-stable.workspace = true
 
 [[test]]
+name = "closing"
+harness = false
+
+[[test]]
 name = "format"
 harness = false
 
