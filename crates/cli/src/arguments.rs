@@ -276,6 +276,13 @@ pub(super) struct Check {
 
     #[arg(long, value_name = "MODE", value_parser = ["strict", "nonstrict", "nocheck"], help = "Override the default checking mode")]
     pub(super) mode: Option<String>,
+
+    #[arg(
+        id = "json",
+        long = "json",
+        help = "Print findings to stdout as JSON, one object per line"
+    )]
+    pub(super) should_print_json: bool,
 }
 
 #[derive(clap::Args)]
@@ -320,6 +327,13 @@ pub(super) struct Lint {
 
     #[arg(long, value_name = "RULE", num_args = 1.., help = "Run only the selected lint rules")]
     pub(super) rule: Vec<String>,
+
+    #[arg(
+        id = "json",
+        long = "json",
+        help = "Print findings to stdout as JSON, one object per line"
+    )]
+    pub(super) should_print_json: bool,
 
     #[arg(id = "corrections", long = "fix", help = "Apply safe fixes")]
     pub(super) should_fix: bool,

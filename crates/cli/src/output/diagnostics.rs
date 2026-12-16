@@ -14,6 +14,8 @@ use miette::{
     Diagnostic, GraphicalReportHandler, GraphicalTheme, LabeledSpan, MietteDiagnostic, NamedSource,
 };
 
+use serde_json::{Value, json};
+
 use super::{
     delivery::{self, HAS_DETAILS, Mode},
     highlight::Highlighter,
@@ -213,6 +215,57 @@ pub(crate) fn findings(root: &Path, findings: Vec<Finding>) -> Result<()> {
     }
 
     Ok(())
+}
+
+pub(crate) fn json(root: &Path, findings: &[Finding]) -> Result<()> {
+    let mut output = String::new();
+
+    for finding in findings {
+        let labels: Vec<_> = finding
+            .labels
+            .iter()
+            .map(|label| {
+                json!({
+                    "path": relative(Path::new(&label.source.module), root).display().to_string(),
+                    "start": position(&label.source.text, label.range.start),
+                    "end": position(&label.source.text, label.range.end),
+                    "message": label.message,
+                    "primary": label.is_primary,
+                })
+            })
+            .collect();
+
+        let severity = match finding.severity {
+            Severity::Internal => "internal",
+            Severity::Error => "error",
+            Severity::Warning => "warn",
+            Severity::Information => "info",
+            Severity::Hint => "hint",
+        };
+
+        let line = json!({
+            "code": finding.code,
+            "severity": severity,
+            "message": finding.message,
+            "labels": labels,
+        });
+
+        output.push_str(&line.to_string());
+        output.push('\n');
+    }
+
+    delivery::suspend(|| io::stdout().lock().write_all(output.as_bytes()))
+        .wrap_err("Could not write findings to stdout.")
+}
+
+fn position(text: &str, offset: usize) -> Value {
+    let before = text.get(..offset).unwrap_or(text);
+    let start = before.rfind('\n').map_or(0, |index| index + 1);
+
+    json!({
+        "line": before.matches('\n').count() + 1,
+        "column": before[start..].chars().count() + 1,
+    })
 }
 
 fn render(diagnostic: &View<'_>, severity: Severity) -> Result<()> {

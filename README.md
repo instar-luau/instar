@@ -66,6 +66,7 @@ instar check
 instar check src --watch
 instar format --check
 instar lint
+instar lint --json
 ```
 
 `instar format` writes changes. Use `--preview` to see a diff first. Lint fixes require `--fix`:

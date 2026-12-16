@@ -53,7 +53,17 @@ pub(crate) fn publish(
         }
     }
 
-    output::findings(project.workspace.directory(), batch.findings)?;
+    let should_print_json = match operation {
+        Operation::Check(check) => check.should_print_json,
+        Operation::Lint(lint) => lint.should_print_json,
+        Operation::Format(_) => false,
+    };
+
+    if should_print_json {
+        output::json(project.workspace.directory(), &batch.findings)?;
+    } else {
+        output::findings(project.workspace.directory(), batch.findings)?;
+    }
 
     for error in &batch.failures {
         output::failure(error);
