@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "instar-vscode",
+      "name": "instar",
       "dependencies": {
         "vscode-languageclient": "11.0.0",
       },
