@@ -6,7 +6,7 @@ use vermis::{
 };
 
 use crate::{
-    lint::{Edit, context::Context, syntax::is_truthy},
+    lint::{Fix, context::Context, fixes::removal, syntax::is_truthy},
     syntax::{
         bindings::{can_expand, text},
         expression::{number, unwrap},
@@ -184,21 +184,21 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                                     && span.start < token.span.end
                             });
 
-                        let edits = if is_fixable {
-                            vec![Edit {
-                                range: span.start..span.end,
-                                expected: context.source[span.start..span.end].to_owned(),
-                                replacement: ";".to_owned(),
+                        let fixes = if is_fixable {
+                            vec![Fix {
+                                title: "Remove the assignment".to_owned(),
+                                edits: vec![removal(context.source, span.start..span.end)],
+                                is_safe: true,
                             }]
                         } else {
                             Vec::new()
                         };
 
-                        context.emit_with_edits(
+                        context.emit_with_fixes(
                             if is_fixable { node } else { target.node },
                             "self_assignment",
                             "Assignment leaves a value unchanged.",
-                            edits,
+                            fixes,
                         );
                     }
                 }

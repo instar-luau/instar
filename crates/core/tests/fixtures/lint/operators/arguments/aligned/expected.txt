@@ -4,6 +4,6 @@
         severity: Warning,
         range: 9..14,
         message: "Statement continuation is not indented beyond the statement's starting column.",
-        edits: [],
+        fixes: [],
     },
 ]

@@ -2,6 +2,21 @@
 
 Rules in **PascalCase** follow Luau's linter of the same name. Rules marked **fix** have safe fixes applied by `instar lint --fix`. See [configuration](configuration.md#linting) to select rules.
 
+Silence rules in source with comments. Omit the rule names to silence every rule:
+
+```luau
+-- instar-lint ignore unused_variable
+local unused = 1
+
+-- instar-lint off must_use
+math.floor(1)
+-- instar-lint on
+
+-- instar-lint ignore all global_usage
+```
+
+`ignore` covers the next statement, `off` and `on` cover a region, and `ignore all` covers the file.
+
 ## Correctness
 
 Enabled by default.

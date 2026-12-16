@@ -4,6 +4,6 @@
         severity: Warning,
         range: 18..33,
         message: "The result of `math.floor` is discarded.",
-        edits: [],
+        fixes: [],
     },
 ]

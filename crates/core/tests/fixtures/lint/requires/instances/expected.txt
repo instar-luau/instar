@@ -4,6 +4,6 @@
         severity: Warning,
         range: 258..271,
         message: "The `require` argument is not statically known.",
-        edits: [],
+        fixes: [],
     },
 ]

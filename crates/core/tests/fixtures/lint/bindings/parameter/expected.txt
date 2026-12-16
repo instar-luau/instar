@@ -4,6 +4,18 @@
         severity: Warning,
         range: 24..29,
         message: "Parameter `value` is never read.",
-        edits: [],
+        fixes: [
+            Fix {
+                title: "Prefix `value` with `_`",
+                edits: [
+                    Edit {
+                        range: 24..29,
+                        expected: "value",
+                        replacement: "_value",
+                    },
+                ],
+                is_safe: false,
+            },
+        ],
     },
 ]

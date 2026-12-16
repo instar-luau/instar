@@ -56,8 +56,10 @@ pub(super) fn code_action(
     };
 
     if is_requested("quickfix") {
+        let mut offered = BTreeSet::new();
+
         for finding in findings.iter() {
-            if finding.edits.is_empty() || !is_intersecting(&range, &finding.range) {
+            if !is_intersecting(&range, &finding.range) {
                 continue;
             }
 
@@ -82,16 +84,38 @@ pub(super) fn code_action(
                 continue;
             }
 
-            let selected: Vec<_> = findings
-                .iter()
-                .filter(|candidate| {
-                    candidate.rule == finding.rule && candidate.range == finding.range
-                })
-                .cloned()
-                .collect();
+            let suppression = lint::suppression(&document.text, finding);
 
-            if let Ok(edit) = fix(project, &module, &document, &selected) {
-                actions.push(actions::quickfix(&finding.message, edit, diagnostics));
+            for (index, fix) in finding.fixes.iter().chain(&suppression).enumerate() {
+                let key: Vec<_> = fix
+                    .edits
+                    .iter()
+                    .map(|edit| (edit.range.start, edit.range.end, edit.replacement.clone()))
+                    .collect();
+
+                if !offered.insert(key)
+                    || lint::verify(&document.text, finding.range.clone(), fix).is_err()
+                {
+                    continue;
+                }
+
+                let edits = fix
+                    .edits
+                    .iter()
+                    .map(|edit| Edit {
+                        range: edit.range.clone(),
+                        replacement: edit.replacement.clone(),
+                    })
+                    .collect();
+
+                let edit = project.edits(BTreeMap::from([(module.clone(), edits)]))?;
+
+                actions.push(actions::fix(
+                    &fix.title,
+                    edit,
+                    diagnostics.clone(),
+                    index == 0 && !finding.fixes.is_empty(),
+                ));
             }
         }
     }

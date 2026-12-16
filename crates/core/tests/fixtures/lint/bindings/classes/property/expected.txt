@@ -4,13 +4,59 @@
         severity: Warning,
         range: 43..47,
         message: "Variable `Item` is never read.",
-        edits: [],
+        fixes: [
+            Fix {
+                title: "Remove unused class `Item`",
+                edits: [
+                    Edit {
+                        range: 31..81,
+                        expected: "local class Item\n    public value: Types.Item\nend\n",
+                        replacement: "",
+                    },
+                ],
+                is_safe: false,
+            },
+            Fix {
+                title: "Prefix `Item` with `_`",
+                edits: [
+                    Edit {
+                        range: 43..47,
+                        expected: "Item",
+                        replacement: "_Item",
+                    },
+                ],
+                is_safe: false,
+            },
+        ],
     },
     Finding {
         rule: "LocalUnused",
         severity: Warning,
         range: 43..47,
         message: "Local binding `Item` is never used; prefix its name with `_` to suppress this diagnostic.",
-        edits: [],
+        fixes: [
+            Fix {
+                title: "Remove unused class `Item`",
+                edits: [
+                    Edit {
+                        range: 31..81,
+                        expected: "local class Item\n    public value: Types.Item\nend\n",
+                        replacement: "",
+                    },
+                ],
+                is_safe: false,
+            },
+            Fix {
+                title: "Prefix `Item` with `_`",
+                edits: [
+                    Edit {
+                        range: 43..47,
+                        expected: "Item",
+                        replacement: "_Item",
+                    },
+                ],
+                is_safe: false,
+            },
+        ],
     },
 ]

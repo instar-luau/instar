@@ -20,6 +20,7 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
     let tree = syntax::parse(source).map_err(Failure::Syntax)?;
     let bindings = OnceCell::new();
     let lines = OnceCell::new();
+    let analysis = OnceCell::new();
 
     let mut context = Context {
         tree: &tree,
@@ -30,6 +31,7 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
         bindings: &bindings,
         findings: Vec::new(),
         lines: &lines,
+        analysis: &analysis,
     };
 
     for index in 0..tree.nodes.len() {
@@ -86,7 +88,7 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
         finding.range.start += prefix;
         finding.range.end += prefix;
 
-        for edit in &mut finding.edits {
+        for edit in finding.fixes.iter_mut().flat_map(|fix| &mut fix.edits) {
             edit.range.start += prefix;
             edit.range.end += prefix;
         }

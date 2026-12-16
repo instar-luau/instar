@@ -4,13 +4,59 @@
         severity: Warning,
         range: 6..11,
         message: "Variable `value` is never read.",
-        edits: [],
+        fixes: [
+            Fix {
+                title: "Remove unused variable `value`",
+                edits: [
+                    Edit {
+                        range: 0..17,
+                        expected: "local value = {}\n",
+                        replacement: "",
+                    },
+                ],
+                is_safe: false,
+            },
+            Fix {
+                title: "Prefix `value` with `_`",
+                edits: [
+                    Edit {
+                        range: 6..11,
+                        expected: "value",
+                        replacement: "_value",
+                    },
+                ],
+                is_safe: false,
+            },
+        ],
     },
     Finding {
         rule: "LocalUnused",
         severity: Warning,
         range: 6..11,
         message: "Local binding `value` is never used; prefix its name with `_` to suppress this diagnostic.",
-        edits: [],
+        fixes: [
+            Fix {
+                title: "Remove unused variable `value`",
+                edits: [
+                    Edit {
+                        range: 0..17,
+                        expected: "local value = {}\n",
+                        replacement: "",
+                    },
+                ],
+                is_safe: false,
+            },
+            Fix {
+                title: "Prefix `value` with `_`",
+                edits: [
+                    Edit {
+                        range: 6..11,
+                        expected: "value",
+                        replacement: "_value",
+                    },
+                ],
+                is_safe: false,
+            },
+        ],
     },
 ]

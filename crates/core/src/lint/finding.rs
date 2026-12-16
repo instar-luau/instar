@@ -17,6 +17,19 @@ pub struct Finding {
     /// Human-readable diagnostic.
     pub message: String,
 
-    /// Source-guarded corrections, if supported by the rule.
+    /// Corrections, preferred first.
+    pub fixes: Vec<Fix>,
+}
+
+/// A titled, source-guarded correction.
+#[derive(Clone, Debug)]
+pub struct Fix {
+    /// Imperative description of the change.
+    pub title: String,
+
+    /// Source-guarded edits.
     pub edits: Vec<Edit>,
+
+    /// Whether bulk fixing applies this correction.
+    pub is_safe: bool,
 }

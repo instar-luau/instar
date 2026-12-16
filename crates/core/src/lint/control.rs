@@ -7,7 +7,7 @@ use vermis::{
 
 use crate::{
     lint::{
-        Edit,
+        Edit, Fix,
         calls::arguments_list,
         context::Context,
         expression::assignment,
@@ -430,11 +430,15 @@ fn condition(context: &mut Context<'_, '_>, condition: NodeIndex) {
             inner = *expression;
         }
 
-        context.emit_with_edits(
+        context.emit_with_fixes(
             condition,
             "parenthesized_conditions",
             "Condition has unnecessary parentheses.",
-            edits,
+            vec![Fix {
+                title: "Remove the parentheses".to_owned(),
+                edits,
+                is_safe: true,
+            }],
         );
     }
 }

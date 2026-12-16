@@ -2,43 +2,48 @@ use tower_lsp_server::gen_lsp_types::{
     CodeAction, CodeActionKind, CodeActionResponse, Diagnostic, WorkspaceEdit,
 };
 
-pub(crate) fn quickfix(
-    message: &str,
+pub(crate) fn fix(
+    title: &str,
     edit: WorkspaceEdit,
     diagnostics: Vec<Diagnostic>,
+    is_preferred: bool,
 ) -> CodeActionResponse {
-    offer(format!("Fix: {message}"), "quickfix", edit, diagnostics)
+    offer(title, "quickfix", edit, diagnostics, is_preferred)
 }
 
 pub(crate) fn fix_all(edit: WorkspaceEdit) -> CodeActionResponse {
     offer(
-        "Apply available Instar fixes".to_owned(),
+        "Apply safe fixes",
         "source.fixAll.instar",
         edit,
         Vec::new(),
+        false,
     )
 }
 
 pub(crate) fn organize(edit: WorkspaceEdit) -> CodeActionResponse {
     offer(
-        "Organize imports".to_owned(),
+        "Organize imports",
         "source.organizeImports",
         edit,
         Vec::new(),
+        false,
     )
 }
 
 fn offer(
-    title: String,
+    title: &str,
     kind: &str,
     edit: WorkspaceEdit,
     diagnostics: Vec<Diagnostic>,
+    is_preferred: bool,
 ) -> CodeActionResponse {
     CodeActionResponse::CodeAction(CodeAction {
-        title,
+        title: title.to_owned(),
         kind: Some(CodeActionKind::from(kind.to_owned())),
         diagnostics: (!diagnostics.is_empty()).then_some(diagnostics),
         edit: Some(edit),
+        is_preferred: is_preferred.then_some(true),
         ..CodeAction::default()
     })
 }

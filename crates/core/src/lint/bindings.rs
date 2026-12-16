@@ -1,7 +1,7 @@
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
 use crate::{
-    lint::{context::Context, layout},
+    lint::{Edit, Fix, context::Context, fixes::removal, layout},
     syntax::{
         bindings::{Bindings, Category, Local},
         expression::unwrap,
@@ -56,6 +56,130 @@ fn is_import(tree: &Tree<'_>, bindings: &Bindings, binding: &Local) -> bool {
     )
 }
 
+fn unused(context: &Context<'_, '_>, index: usize, kind: Kind) -> Vec<Fix> {
+    let tree = context.tree;
+    let bindings = context.bindings();
+    let binding = &bindings.locals[index];
+    let name = &binding.name;
+    let statement = tree.node(binding.statement);
+    let span = statement.span.start..statement.span.end;
+    let mut fixes = Vec::new();
+
+    let is_written = binding.is_assigned || !binding.updates.is_empty();
+
+    let deletion = match (kind, &statement.kind) {
+        (Kind::Function, _) if !is_written => {
+            Some((format!("Remove unused function `{name}`"), None))
+        }
+
+        (Kind::Class, _) if !is_written => Some((format!("Remove unused class `{name}`"), None)),
+
+        (
+            Kind::Statement,
+            NodeKind::Local {
+                bindings: names,
+                values,
+                ..
+            }
+            | NodeKind::Constant {
+                bindings: names,
+                values,
+                ..
+            },
+        ) if !is_written && tree.list(names).len() == 1 => match tree.list(values) {
+            [] => Some((format!("Remove unused variable `{name}`"), None)),
+
+            [_] if is_import(tree, bindings, binding) => {
+                Some((format!("Remove unused import `{name}`"), None))
+            }
+
+            [value] if is_pure(tree, value.node) => {
+                Some((format!("Remove unused variable `{name}`"), None))
+            }
+
+            [value]
+                if matches!(
+                    tree.node(value.node).kind,
+                    NodeKind::Call { .. } | NodeKind::MethodCall { .. }
+                ) =>
+            {
+                let call = tree.node(value.node).span;
+
+                Some((
+                    format!("Remove `{name}` and keep the call"),
+                    Some(context.source[call.start..call.end].to_owned()),
+                ))
+            }
+
+            _ => None,
+        },
+
+        _ => None,
+    };
+
+    if let Some((title, replacement)) = deletion {
+        let edit = match replacement {
+            Some(replacement) => Edit {
+                range: span.clone(),
+                expected: context.source[span].to_owned(),
+                replacement,
+            },
+
+            None => removal(context.source, span),
+        };
+
+        fixes.push(Fix {
+            title,
+            edits: vec![edit],
+            is_safe: false,
+        });
+    }
+
+    let declaration = match tree.node(binding.declaration).kind {
+        NodeKind::Binding { name, .. } => name,
+        _ => binding.declaration,
+    };
+
+    if !name.starts_with('_')
+        && let Ok(edits) = context
+            .analysis()
+            .rename(tree.node(declaration).span.start, &format!("_{name}"))
+    {
+        fixes.push(Fix {
+            title: format!("Prefix `{name}` with `_`"),
+            edits: edits
+                .into_iter()
+                .map(|edit| Edit {
+                    expected: context.source[edit.range.clone()].to_owned(),
+                    range: edit.range,
+                    replacement: edit.replacement,
+                })
+                .collect(),
+            is_safe: false,
+        });
+    }
+
+    fixes
+}
+
+fn is_pure(tree: &Tree<'_>, node: NodeIndex) -> bool {
+    match &tree.node(unwrap(tree, node)).kind {
+        NodeKind::Number { .. }
+        | NodeKind::String { .. }
+        | NodeKind::Boolean { .. }
+        | NodeKind::Nil { .. }
+        | NodeKind::Name { .. }
+        | NodeKind::Function { .. } => true,
+
+        NodeKind::Table { fields, .. } => tree.list(fields).iter().all(|field| {
+            matches!(&tree.node(field.node).kind, NodeKind::TableField { key, value, .. }
+                if key.is_none_or(|key| is_pure(tree, key)) && is_pure(tree, *value))
+        }),
+
+        _ => false,
+    }
+}
+
 fn is_used(tree: &Tree<'_>, bindings: &Bindings, binding: &Local) -> bool {
     !binding.reads.is_empty()
         || !binding.type_reads.is_empty()
@@ -84,7 +208,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
         "prefer_const",
         "ignored_pcall_result",
     ]) {
-        for binding in &context.bindings().locals {
+        for (index, binding) in context.bindings().locals.iter().enumerate() {
             let name = &binding.name;
             let bindings = context.bindings();
             let kind = kind(tree, bindings, binding);
@@ -120,10 +244,11 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                     Category::Loop => "Loop variable",
                 };
 
-                context.emit(
+                context.emit_with_fixes(
                     binding.declaration,
                     "unused_variable",
                     &format!("{category} `{name}` is never read."),
+                    unused(context, index, kind),
                 );
             }
 
@@ -143,7 +268,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                     "Local binding"
                 };
 
-                context.emit(
+                context.emit_with_fixes(
                     binding.declaration,
                     if is_function {
                         "FunctionUnused"
@@ -153,6 +278,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                         "LocalUnused"
                     },
                     &format!("{category} `{name}` is never used; prefix its name with `_` to suppress this diagnostic."),
+                    unused(context, index, kind),
                 );
             }
 

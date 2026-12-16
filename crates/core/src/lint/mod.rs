@@ -20,10 +20,11 @@ mod syntax;
 
 pub use self::{
     catalog::rules,
+    directives::suppression,
     engine::lint,
     error::{Error, Failure},
-    finding::Finding,
-    fixes::apply,
+    finding::{Finding, Fix},
+    fixes::{apply, verify},
     settings::Prepared,
     symbols::{Deprecation, Symbols},
 };

@@ -4,13 +4,13 @@
         severity: Warning,
         range: 78..85,
         message: "Type name `strng` is not recognized by this check.",
-        edits: [],
+        fixes: [],
     },
     Finding {
         rule: "TableLiteral",
         severity: Warning,
         range: 148..151,
         message: "Table field is duplicated.",
-        edits: [],
+        fixes: [],
     },
 ]
