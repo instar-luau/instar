@@ -101,7 +101,7 @@ pub(super) fn imported(
 
     let offset = document.offset(position, project.encoding)?;
     let replacement = word(&document.text, offset);
-    let is_combined = insertion.range.is_empty() && insertion.range.start == replacement.start;
+    let is_combined = insertion.end() == replacement.start;
     let should_defer = !is_resolved && !is_combined && can_resolve(project, "additionalTextEdits");
 
     let binding = match target {
@@ -278,6 +278,10 @@ pub(super) fn imported(
         import_edit = Some(edit);
     }
 
+    let is_merged = import_edit
+        .as_ref()
+        .is_some_and(|edit| edit.range.start == replacement.start);
+
     let replacement = document.range(replacement, project.encoding)?;
 
     Ok(Some(CompletionItem {
@@ -323,7 +327,7 @@ pub(super) fn imported(
             replacement,
             position,
             if let Some(edit) = &import_edit
-                && is_combined
+                && is_merged
             {
                 format!("{}{name}", edit.replacement)
             } else {
@@ -331,7 +335,7 @@ pub(super) fn imported(
             },
         )),
         insert_text_format: Some(InsertTextFormat::PlainText),
-        additional_text_edits: if is_combined {
+        additional_text_edits: if is_merged {
             None
         } else {
             import_edit

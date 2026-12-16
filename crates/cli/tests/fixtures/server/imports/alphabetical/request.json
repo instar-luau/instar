@@ -1,0 +1,5 @@
+{
+  "method": "textDocument/completion",
+  "incomplete": true,
+  "label": "counter"
+}

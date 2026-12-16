@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 const EXECUTABLE: &str = env!("CARGO_BIN_EXE_instar");
 const MARKER: char = '$';
 const TIMEOUT: Duration = Duration::from_secs(60);
+const RETRIES: usize = 200;
 
 struct Server {
     child: Child,
@@ -289,6 +290,27 @@ fn render(method: &str, response: &Value, text: &str, uri: &str, request: &Value
                 key(left).cmp(&key(right))
             });
 
+            if let Some(label) = request["label"].as_str() {
+                return items
+                    .iter()
+                    .find(|item| item["label"] == label)
+                    .map_or_else(
+                        || format!("missing: {label}\n"),
+                        |item| {
+                            let mut edits = vec![item["textEdit"].clone()];
+
+                            edits.extend(
+                                item["additionalTextEdits"]
+                                    .as_array()
+                                    .cloned()
+                                    .unwrap_or_default(),
+                            );
+
+                            apply(text, &edits)
+                        },
+                    );
+            }
+
             let limit = usize::try_from(request["limit"].as_u64().unwrap_or(10)).unwrap_or(10);
 
             items
@@ -445,6 +467,22 @@ fn fixtures(input: &Path) -> Result<()> {
         let mut params = params;
         params["context"] = json!({ "triggerKind": 3 });
         response = server.request(method, &params)?;
+
+        for _ in 0..RETRIES {
+            let Some(label) = request["label"].as_str() else {
+                break;
+            };
+
+            if response["items"]
+                .as_array()
+                .is_some_and(|items| items.iter().any(|item| item["label"] == label))
+            {
+                break;
+            }
+
+            thread::sleep(Duration::from_millis(50));
+            response = server.request(method, &params)?;
+        }
     }
 
     let actual = render(method, &response, &text, &uri, &request);
