@@ -1,0 +1,48 @@
+{
+  "name": "Game",
+  "className": "DataModel",
+  "children": [
+    {
+      "name": "Modules",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Entry",
+          "className": "ModuleScript",
+          "filePaths": [
+            "input.luau"
+          ]
+        },
+        {
+          "name": "config",
+          "className": "ModuleScript",
+          "filePaths": [
+            "config.json",
+            "config.meta.json"
+          ]
+        },
+        {
+          "name": "extra",
+          "className": "ModuleScript",
+          "filePaths": [
+            "extra.jsonc"
+          ]
+        },
+        {
+          "name": "settings",
+          "className": "ModuleScript",
+          "filePaths": [
+            "settings.toml"
+          ]
+        },
+        {
+          "name": "values",
+          "className": "ModuleScript",
+          "filePaths": [
+            "values.yaml"
+          ]
+        }
+      ]
+    }
+  ]
+}

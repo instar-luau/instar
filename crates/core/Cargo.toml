@@ -17,6 +17,7 @@ figment.workspace = true
 globset.workspace = true
 htmd.workspace = true
 ignore.workspace = true
+jsonc-parser.workspace = true
 process-wrap.workspace = true
 pulldown-cmark.workspace = true
 pulldown-cmark-to-cmark.workspace = true

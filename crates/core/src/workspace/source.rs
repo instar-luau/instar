@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use super::{Error, Workspace, paths};
+use super::{Error, Workspace, data, paths};
 
 impl Workspace {
     /// Read a source snapshot, retaining it until invalidation or configuration reload.
@@ -25,9 +25,11 @@ impl Workspace {
             Some(Arc::clone(source))
         } else {
             let path = Path::new(module);
+            let is_data = data::is_data(path);
 
-            if paths::is_source(path) {
+            if paths::is_source(path) || is_data {
                 match fs::read_to_string(path) {
+                    Ok(source) if is_data => data::convert(path, &source).map(Arc::from),
                     Ok(source) => Some(Arc::from(source)),
 
                     Err(error)

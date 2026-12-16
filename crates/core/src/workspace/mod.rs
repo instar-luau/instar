@@ -1,5 +1,6 @@
 //! Workspace discovery and project services.
 
+mod data;
 mod discovery;
 mod environment;
 mod error;

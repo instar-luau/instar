@@ -67,7 +67,7 @@ impl Service {
                 .await?;
 
             let mut watchers = vec![
-                json!({"globPattern":"**/*.{lua,luau,toml,json}"}),
+                json!({"globPattern":"**/*.{lua,luau,toml,json,jsonc,yaml,yml}"}),
                 json!({"globPattern":"**/.luaurc"}),
             ];
 

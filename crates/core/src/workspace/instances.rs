@@ -10,7 +10,7 @@ use ignore::WalkBuilder;
 use instar_bridge::{Instance, Location};
 use serde::Deserialize;
 
-use super::{Error, Workspace, model::Scope, paths};
+use super::{Error, Workspace, data, model::Scope, paths};
 use crate::settings::resolution::Generator;
 
 impl Workspace {
@@ -273,7 +273,7 @@ impl Map {
         for path in &node.file_paths {
             let path = base.join(path);
 
-            if paths::is_source(&path) {
+            if paths::is_source(&path) || data::is_data(&path) {
                 let path = if let Some(path) = paths::existing(&path)? {
                     path
                 } else if path.parent().is_some_and(Path::is_dir) {
