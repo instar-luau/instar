@@ -106,7 +106,7 @@ impl Service {
             == Some(true)
     }
 
-    pub(super) fn configuration_ready(&self) -> bool {
+    pub(super) fn is_configuration_ready(&self) -> bool {
         self.configuration_completed.load(Ordering::Acquire)
             == self.configuration_sequence.load(Ordering::Acquire)
     }
@@ -321,7 +321,7 @@ impl LanguageServer for Service {
 
     async fn completion(&self, parameters: CompletionParams) -> Result<Option<CompletionResponse>> {
         let sequence = self.configuration_sequence.load(Ordering::Acquire);
-        let is_ready = self.configuration_ready();
+        let is_ready = self.is_configuration_ready();
 
         let result = self
             .query(
@@ -350,7 +350,7 @@ impl LanguageServer for Service {
         let uri = resolved_uri(parameters.data.as_ref())?;
 
         let sequence = self.configuration_sequence.load(Ordering::Acquire);
-        let is_ready = self.configuration_ready();
+        let is_ready = self.is_configuration_ready();
 
         let result = self
             .query(

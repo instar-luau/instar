@@ -151,7 +151,7 @@ impl<'host> Frontend<'host> {
 
         if values.len() > 1 {
             return Err(Error::Native {
-                reason: "Invalid completion selection cardinality.".into(),
+                reason: "Invalid completion selection cardinality.".to_owned(),
             });
         }
 

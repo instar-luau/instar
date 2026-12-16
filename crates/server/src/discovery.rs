@@ -6,7 +6,7 @@ use tower_lsp_server::jsonrpc::{Error, Result};
 
 use crate::{configuration::Members, connection::Operation, error::failure, project::Project};
 
-pub(super) fn contains(project: &Project, source: &str, target: &str) -> bool {
+pub(super) fn is_discoverable(project: &Project, source: &str, target: &str) -> bool {
     project
         .discovery
         .as_ref()

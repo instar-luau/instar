@@ -125,7 +125,7 @@ pub(crate) fn completion(
             .as_ref()
             .into_iter()
             .flat_map(|modules| modules.keys())
-            .filter(|target| discovery::contains(project, &module, target))
+            .filter(|target| discovery::is_discoverable(project, &module, target))
             .cloned()
             .collect();
 
@@ -309,7 +309,7 @@ pub(crate) fn completion_resolve(
             let is_type = matches!(target, Import::Type { .. });
 
             let is_available = match &target {
-                Import::Module(target) => discovery::contains(project, &module, target),
+                Import::Module(target) => discovery::is_discoverable(project, &module, target),
 
                 Import::Member {
                     module: target,
@@ -319,7 +319,8 @@ pub(crate) fn completion_resolve(
                     module: target,
                     name,
                 } => {
-                    (discovery::contains(project, &module, target) || imports.contains_key(target))
+                    (discovery::is_discoverable(project, &module, target)
+                        || imports.contains_key(target))
                         && discovery::members(project, target, imports.contains_key(target))?
                         && project.exports.get(target).is_some_and(|exports| {
                             if is_type {

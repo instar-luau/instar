@@ -202,7 +202,7 @@ impl Progress {
             .bold()
             .to_string()
         } else {
-            let counts = state.total.map_or_else(String::new, |total| {
+            let counts = state.total.map_or_default(|total| {
                 let unit = if self.is_concurrent { "file" } else { "module" };
 
                 let plural = if self.is_concurrent {

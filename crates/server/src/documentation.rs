@@ -98,11 +98,7 @@ pub(crate) fn parameter<'metadata>(
     parameters
         .iter()
         .find(|entry| entry.get("name").and_then(Value::as_str) == Some(name))
-        .or_else(|| {
-            usize::try_from(source_index)
-                .ok()
-                .and_then(|index| parameters.get(index))
-        })
+        .or_else(|| parameters.get(source_index as usize))
 }
 
 pub(crate) fn body(value: &Value) -> Option<&str> {

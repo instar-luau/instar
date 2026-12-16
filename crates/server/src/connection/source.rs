@@ -50,7 +50,7 @@ impl Ticket {
         }) && self.documents == state.documents()
     }
 
-    fn accepts(&self, state: &State, consistency: Consistency) -> bool {
+    fn is_consistent(&self, state: &State, consistency: Consistency) -> bool {
         match consistency {
             Consistency::Snapshot => state
                 .projects
@@ -228,7 +228,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
 
                 let mut is_valid = request
                     .ticket
-                    .accepts(&state, request.operation.consistency);
+                    .is_consistent(&state, request.operation.consistency);
 
                 if let Some(feedback) = completion.feedback {
                     let has_current_observations =
@@ -290,7 +290,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
         for request in pending.values() {
             if !request
                 .ticket
-                .accepts(&state, request.operation.consistency)
+                .is_consistent(&state, request.operation.consistency)
             {
                 request.operation.cancel();
             }
@@ -310,7 +310,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
 
             let is_valid = request
                 .ticket
-                .accepts(&state, request.operation.consistency);
+                .is_consistent(&state, request.operation.consistency);
 
             if !is_valid || request.operation.is_cancelled() {
                 pending.remove(&work.identifier);

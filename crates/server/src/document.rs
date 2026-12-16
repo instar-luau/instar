@@ -293,8 +293,7 @@ fn offset(
         },
     };
 
-    let column =
-        usize::try_from(position.col).map_err(|error| Error::invalid_params(error.to_string()))?;
+    let column = position.col as usize;
 
     if column > text.len() {
         return Err(Error::invalid_params("Source column is outside the line."));

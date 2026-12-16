@@ -152,7 +152,7 @@ impl TryFrom<bindings::NativePresentation> for Presentation {
 
         if value.compact.contains(['\n', '\r']) {
             return Err(Error::Native {
-                reason: "Invalid compact presentation.".into(),
+                reason: "Invalid compact presentation.".to_owned(),
             });
         }
 
@@ -174,7 +174,7 @@ impl TryFrom<bindings::NativeHover> for Hover {
 
         if (range.start.line, range.start.column) >= (range.end.line, range.end.column) {
             return Err(Error::Native {
-                reason: "Invalid hover component range.".into(),
+                reason: "Invalid hover component range.".to_owned(),
             });
         }
 
@@ -194,7 +194,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
     fn try_from(value: bindings::NativeCompletion) -> Result<Self, Error> {
         if value.presentations.len() > 1 {
             return Err(Error::Native {
-                reason: "Invalid completion presentation cardinality.".into(),
+                reason: "Invalid completion presentation cardinality.".to_owned(),
             });
         }
 
@@ -211,7 +211,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
                 | CompletionKind::HotComment
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion category.".into(),
+                reason: "Invalid completion category.".to_owned(),
             });
         }
 
@@ -227,7 +227,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
                 | CompletionContext::HotComment
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion context.".into(),
+                reason: "Invalid completion context.".to_owned(),
             });
         }
 
@@ -236,7 +236,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             Parentheses::None | Parentheses::CursorAfter | Parentheses::CursorInside
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion parentheses recommendation.".into(),
+                reason: "Invalid completion parentheses recommendation.".to_owned(),
             });
         }
 
@@ -244,7 +244,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
 
         if value.equivalence != 0 && (presentation.is_none() || !value.is_complete) {
             return Err(Error::Native {
-                reason: "Invalid completion type identity.".into(),
+                reason: "Invalid completion type identity.".to_owned(),
             });
         }
 
@@ -253,7 +253,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
 
             if presentation.contains(['\n', '\r']) {
                 return Err(Error::Native {
-                    reason: "Invalid compact presentation.".into(),
+                    reason: "Invalid compact presentation.".to_owned(),
                 });
             }
         }
@@ -285,7 +285,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
 
         if value.label.contains(['\n', '\r']) {
             return Err(Error::Native {
-                reason: "Invalid signature label.".into(),
+                reason: "Invalid signature label.".to_owned(),
             });
         }
 
@@ -297,7 +297,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
 
                 if range.is_empty() || value.label.get(range.clone()).is_none() {
                     return Err(Error::Native {
-                        reason: "Invalid signature parameter span.".into(),
+                        reason: "Invalid signature parameter span.".to_owned(),
                     });
                 }
 
@@ -320,7 +320,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
             })
         {
             return Err(Error::Native {
-                reason: "Invalid signature parameter sequence.".into(),
+                reason: "Invalid signature parameter sequence.".to_owned(),
             });
         }
 
@@ -344,7 +344,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             HintKind::Type | HintKind::Return | HintKind::Parameter
         ) {
             return Err(Error::Native {
-                reason: "Invalid inlay subject kind.".into(),
+                reason: "Invalid inlay subject kind.".to_owned(),
             });
         }
 
@@ -353,7 +353,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             || value.location.range.start != value.location.range.end
         {
             return Err(Error::Native {
-                reason: "Invalid inlay parameter metadata.".into(),
+                reason: "Invalid inlay parameter metadata.".to_owned(),
             });
         }
 
@@ -361,7 +361,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             || (value.kind == HintKind::Return && !value.presentation.is_pack)
         {
             return Err(Error::Native {
-                reason: "Invalid inlay type subject.".into(),
+                reason: "Invalid inlay type subject.".to_owned(),
             });
         }
 
@@ -380,7 +380,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
 fn validate_text(value: &str) -> Result<(), Error> {
     if value.is_empty() || value.len() > 32 * 1024 || value.lines().count() > 256 {
         return Err(Error::Native {
-            reason: "Invalid native presentation bounds.".into(),
+            reason: "Invalid native presentation bounds.".to_owned(),
         });
     }
 

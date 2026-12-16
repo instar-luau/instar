@@ -585,7 +585,7 @@ pub(super) fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: Node
             },
         ) => {
             similar(*left_callee, *right_callee)
-                && arguments(tree, *left_arguments, *right_arguments, similar)
+                && is_similar_arguments(tree, *left_arguments, *right_arguments, similar)
         }
 
         (
@@ -604,7 +604,7 @@ pub(super) fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: Node
         ) => {
             tree.text(*left_method) == tree.text(*right_method)
                 && similar(*left_receiver, *right_receiver)
-                && arguments(tree, *left_arguments, *right_arguments, similar)
+                && is_similar_arguments(tree, *left_arguments, *right_arguments, similar)
         }
 
         (NodeKind::Table { fields: left, .. }, NodeKind::Table { fields: right, .. }) => {
@@ -687,7 +687,7 @@ pub(super) fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: Node
     }
 }
 
-fn arguments(
+fn is_similar_arguments(
     tree: &Tree<'_>,
     left: NodeIndex,
     right: NodeIndex,

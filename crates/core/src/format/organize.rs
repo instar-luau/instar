@@ -143,7 +143,7 @@ fn collect(
                 let has_blank_line = index > run.start
                     && tree.source[ranges[index - 1].end..ranges[index].start].contains(&b'\n');
 
-                let is_grouped = imports::separated(
+                let is_grouped = imports::is_separated(
                     configuration,
                     declaration(&requires, previous),
                     declaration(&requires, index),

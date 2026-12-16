@@ -92,11 +92,7 @@ fn validate(
     let mut current = Vec::new();
 
     (&mut *file)
-        .take(
-            u64::try_from(original.len())
-                .map_err(io::Error::other)?
-                .saturating_add(1),
-        )
+        .take(original.len() as u64 + 1)
         .read_to_end(&mut current)?;
 
     if current != original.as_bytes() {

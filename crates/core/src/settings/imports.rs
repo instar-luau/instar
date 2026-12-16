@@ -91,7 +91,7 @@ impl Configuration {
     #[must_use]
     pub fn can_import(&self, path: &Path, kind: Kind, name: &str) -> bool {
         let matches = |filter: &Filter| {
-            filter.matches_scope(path, kind)
+            filter.is_in_scope(path, kind)
                 && filter
                     .name
                     .as_deref()
@@ -110,11 +110,11 @@ impl Configuration {
                 || self
                     .inclusion
                     .iter()
-                    .any(|filter| filter.matches_scope(path, kind)))
+                    .any(|filter| filter.is_in_scope(path, kind)))
                 && !self
                     .exclusion
                     .iter()
-                    .any(|filter| filter.name.is_none() && filter.matches_scope(path, kind))
+                    .any(|filter| filter.name.is_none() && filter.is_in_scope(path, kind))
         })
     }
 
@@ -141,7 +141,7 @@ impl Configuration {
 }
 
 impl Filter {
-    fn matches_scope(&self, path: &Path, kind: Kind) -> bool {
+    fn is_in_scope(&self, path: &Path, kind: Kind) -> bool {
         self.kind.is_none_or(|expected| expected == kind)
             && self.module.as_ref().is_none_or(|(directory, pattern)| {
                 let relative = path.strip_prefix(directory).unwrap_or(path);

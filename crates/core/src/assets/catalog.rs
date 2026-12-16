@@ -220,11 +220,14 @@ fn enrich(documents: &mut Map<String, Value>, symbol: &str, entry: &Document) ->
 
     if !entry.documentation.is_empty() {
         document.insert(
-            "documentation".into(),
+            "documentation".to_owned(),
             Value::String(entry.documentation.clone()),
         );
 
-        document.insert("learn_more_link".into(), Value::String(entry.link.clone()));
+        document.insert(
+            "learn_more_link".to_owned(),
+            Value::String(entry.link.clone()),
+        );
     }
 
     if let Some(parameters) = &entry.parameters {
@@ -260,7 +263,7 @@ fn enrich(documents: &mut Map<String, Value>, symbol: &str, entry: &Document) ->
             }
         }
 
-        document.insert("params".into(), Value::Array(references));
+        document.insert("params".to_owned(), Value::Array(references));
     }
 
     if let Some(returns) = &entry.returns {
@@ -277,7 +280,7 @@ fn enrich(documents: &mut Map<String, Value>, symbol: &str, entry: &Document) ->
             references.push(Value::String(reference));
         }
 
-        document.insert("returns".into(), Value::Array(references));
+        document.insert("returns".to_owned(), Value::Array(references));
     }
 
     documents.insert(symbol.to_owned(), value);

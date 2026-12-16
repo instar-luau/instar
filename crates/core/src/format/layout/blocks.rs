@@ -319,7 +319,7 @@ impl Builder<'_, '_> {
                 let is_grouped = previous
                     .as_ref()
                     .zip(require.as_ref())
-                    .is_some_and(|(left, right)| imports::separated(self.prepared, left, right));
+                    .is_some_and(|(left, right)| imports::is_separated(self.prepared, left, right));
 
                 result.push(if is_inline {
                     Document::Space

@@ -6,7 +6,7 @@ use vermis::{
 };
 
 pub(crate) fn quoted(text: &str) -> String {
-    let mut quoted = String::from("\"");
+    let mut quoted = "\"".to_owned();
 
     for character in text.chars() {
         match character {

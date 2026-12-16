@@ -262,7 +262,7 @@ pub(crate) fn compare(configuration: &Prepared, left: &Import, right: &Import) -
     })
 }
 
-pub(crate) fn separated(configuration: &Prepared, left: &Import, right: &Import) -> bool {
+pub(crate) fn is_separated(configuration: &Prepared, left: &Import, right: &Import) -> bool {
     left.kind != right.kind
         || left.kind != Kind::Service
             && configuration.settings().require.order == Order::Grouped

@@ -95,7 +95,7 @@ pub(super) fn outgoing_calls(
     let mut calls: Vec<(CallHierarchyItem, Vec<ProtocolRange>)> = Vec::new();
 
     for site in analysis::calls(&document.text) {
-        if !contains(&function.range, &site)
+        if !is_enclosing(&function.range, &site)
             || container(&function.children, &site, CALLABLE).is_some()
         {
             continue;
@@ -275,7 +275,7 @@ fn declared<'source>(
 ) -> Option<&'source Symbol> {
     let start = range.start..range.start;
 
-    container(symbols, &start, kinds).filter(|symbol| contains(&symbol.selection, &start))
+    container(symbols, &start, kinds).filter(|symbol| is_enclosing(&symbol.selection, &start))
 }
 
 fn container<'source>(
@@ -285,13 +285,13 @@ fn container<'source>(
 ) -> Option<&'source Symbol> {
     let symbol = symbols
         .iter()
-        .find(|symbol| contains(&symbol.range, range))?;
+        .find(|symbol| is_enclosing(&symbol.range, range))?;
 
     container(&symbol.children, range, kinds)
         .or_else(|| kinds.contains(&symbol.kind).then_some(symbol))
 }
 
-fn contains(outer: &Range<usize>, inner: &Range<usize>) -> bool {
+fn is_enclosing(outer: &Range<usize>, inner: &Range<usize>) -> bool {
     outer.start <= inner.start && inner.end <= outer.end
 }
 
@@ -322,7 +322,7 @@ fn item(document: &Document, symbol: &Symbol, encoding: Encoding) -> Result<Call
 fn module(document: &Document, encoding: Encoding) -> Result<CallHierarchyItem> {
     let name = document::path(&document.uri)?
         .file_name()
-        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+        .map_or_default(|name| name.to_string_lossy().into_owned());
 
     Ok(CallHierarchyItem {
         name,

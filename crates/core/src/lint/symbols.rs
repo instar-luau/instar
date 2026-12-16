@@ -7,7 +7,7 @@ use vermis::tree::{NodeIndex, NodeKind, Tree};
 
 use crate::{
     lint::{Error, syntax::parse},
-    syntax::literal::string,
+    syntax::{bindings::text, literal::string},
 };
 
 /// Value and type names supplied by the selected declaration environment.
@@ -40,8 +40,7 @@ impl Symbols {
     /// Returns malformed declaration syntax.
     pub fn declare(&mut self, source: &str) -> Result<(), Error> {
         let tree = parse(source)?;
-
-        let name = |node| String::from_utf8_lossy(tree.text(node)).into_owned();
+        let name = |node| text(&tree, node);
 
         for node in &tree.nodes {
             match &node.kind {

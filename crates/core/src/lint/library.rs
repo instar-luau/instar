@@ -25,21 +25,17 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
 
     match tree.node(node).kind {
         NodeKind::Field { name, .. } if context.is_active(&["DeprecatedApi"]) => {
-            let field = String::from_utf8_lossy(tree.text(name));
-
-            let replacement = match &*field {
-                "getn" => Some("#"),
-                "foreach" | "foreachi" => None,
+            let (path, replacement) = match tree.text(name) {
+                b"getn" => ("table.getn", Some("#")),
+                b"foreach" => ("table.foreach", None),
+                b"foreachi" => ("table.foreachi", None),
                 _ => return,
             };
 
-            if context
-                .bindings()
-                .is_global(tree, node, &format!("table.{field}"))
-            {
+            if context.bindings().is_global(tree, node, path) {
                 let message = message(
                     "Member",
-                    &format!("table.{field}"),
+                    path,
                     &Deprecation {
                         replacement: replacement.map(str::to_owned),
                         reason: None,
@@ -103,7 +99,7 @@ fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
                 );
             }
 
-            if offset(context, *position, *target, Symbol::Add) {
+            if is_length_offset(context, *position, *target, Symbol::Add) {
                 context.emit(
                     *position,
                     "TableOperations",
@@ -121,7 +117,7 @@ fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
                 );
             }
 
-            if offset(context, *position, *target, Symbol::Subtract) {
+            if is_length_offset(context, *position, *target, Symbol::Subtract) {
                 context.emit(
                     *position,
                     "TableOperations",
@@ -167,7 +163,12 @@ fn is_length(context: &Context<'_, '_>, node: NodeIndex, target: NodeIndex) -> b
             && is_similar(context, operand, target))
 }
 
-fn offset(context: &Context<'_, '_>, node: NodeIndex, target: NodeIndex, operator: Symbol) -> bool {
+fn is_length_offset(
+    context: &Context<'_, '_>,
+    node: NodeIndex,
+    target: NodeIndex,
+    operator: Symbol,
+) -> bool {
     let tree = context.tree;
 
     matches!(tree.node(node).kind, NodeKind::Binary { left, operator: token, right }

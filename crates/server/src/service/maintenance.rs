@@ -79,7 +79,7 @@ impl Service {
                         .await;
                 }
 
-                if !self.configuration_ready() {
+                if !self.is_configuration_ready() {
                     return Ok(());
                 }
 

@@ -121,7 +121,7 @@ fn library(context: &mut Context<'_, '_>, name: &[u8], target: NodeIndex, argume
     }
 }
 
-fn contains(set: &[u8], byte: u8) -> bool {
+fn is_member(set: &[u8], byte: u8) -> bool {
     byte == 0 || set.contains(&byte)
 }
 
@@ -144,7 +144,7 @@ fn format(data: &[u8]) -> Option<&'static str> {
 
             while data
                 .get(index)
-                .is_some_and(|byte| contains(b"-+ #0", *byte))
+                .is_some_and(|byte| is_member(b"-+ #0", *byte))
             {
                 index += 1;
             }
@@ -161,7 +161,7 @@ fn format(data: &[u8]) -> Option<&'static str> {
             match data.get(index) {
                 None => return Some("unfinished format specifier"),
 
-                Some(byte) if !contains(b"cdiouxXeEfgGqs*", *byte) => {
+                Some(byte) if !is_member(b"cdiouxXeEfgGqs*", *byte) => {
                     return Some(
                         "invalid format specifier: must be a string format specifier or %",
                     );
@@ -183,7 +183,7 @@ fn pack(data: &[u8], is_fixed: bool) -> Option<&'static str> {
     while index < data.len() {
         let byte = data[index];
 
-        if !contains(b"<>=!bBhHlLjJTiIfdnczsxX ", byte) {
+        if !is_member(b"<>=!bBhHlLjJTiIfdnczsxX ", byte) {
             return Some("unexpected character; must be a pack specifier or space");
         }
 
@@ -194,7 +194,7 @@ fn pack(data: &[u8], is_fixed: bool) -> Option<&'static str> {
         if byte == b'X'
             && data
                 .get(index + 1)
-                .is_none_or(|next| contains(b"<>=!zX ", *next))
+                .is_none_or(|next| is_member(b"<>=!zX ", *next))
         {
             return Some("X must be followed by a size specifier");
         }
@@ -230,10 +230,10 @@ fn class(data: &[u8], index: usize) -> Option<&'static str> {
     let byte = data[index];
 
     if byte.is_ascii_alphabetic() {
-        (!contains(CLASSES, byte | b' '))
+        (!is_member(CLASSES, byte | b' '))
             .then_some("invalid character class, must refer to a defined class or its inverse")
     } else {
-        (!contains(MAGIC, byte)).then_some("expected a magic character after %")
+        (!is_member(MAGIC, byte)).then_some("expected a magic character after %")
     }
 }
 
@@ -392,7 +392,7 @@ fn date(data: &[u8]) -> Option<&'static str> {
                 return Some("unfinished replacement");
             };
 
-            if byte != b'%' && !contains(b"aAbBcdHIjmMpSUwWxXyYzZ", byte) {
+            if byte != b'%' && !is_member(b"aAbBcdHIjmMpSUwWxXyYzZ", byte) {
                 return Some(
                     "unexpected replacement character; must be a date format specifier or %",
                 );
