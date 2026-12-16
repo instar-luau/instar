@@ -52,6 +52,8 @@ namespace instar::luau {
     };
 
     std::optional<Luau::TypeId> lookup_instance(Luau::TypeId type, InstanceQuery query, std::string_view name);
+    std::vector<std::string> instance_children(const Luau::ExternType &type);
+    std::vector<std::string> instance_ancestors(const Luau::ExternType &type);
 }
 
 #endif

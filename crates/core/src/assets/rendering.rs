@@ -10,7 +10,9 @@ use serde_json::{Map, Value};
 use vermis::token::{Keyword, Symbol};
 
 use super::{
-    Error, catalog, content, creator, definitions,
+    Error, catalog, content,
+    creator::{self, Entry},
+    definitions,
     generation::interrupted,
     mapping::{self, Argument, Class, Corrections, Dump, HIERARCHY, Member, Signature, invalid},
     metadata::{Capability, Metadata, Permission, Profile},
@@ -281,8 +283,20 @@ pub(super) fn render(
         );
     }
 
+    let palette = creator
+        .definitions
+        .get("datatypes/BrickColor.yaml")
+        .map_or_default(Entry::palette);
+
+    if palette.is_empty() {
+        return Err(invalid(
+            "The BrickColor palette is missing from the Creator Docs.",
+        ));
+    }
+
     let metadata = Metadata {
         profiles,
+        palette: palette.into(),
         enumerations: dump
             .enumerations
             .into_iter()

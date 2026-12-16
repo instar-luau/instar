@@ -218,6 +218,7 @@ namespace instar::luau {
 
         if (environment.has_capabilities) {
             apply(frontend.globals, {environment.classes.data(), environment.classes.size()});
+            apply_palette(frontend.globals, {environment.palette.data(), environment.palette.size()});
         }
 
         for (const auto &deprecation : environment.deprecations) {

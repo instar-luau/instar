@@ -336,6 +336,33 @@ namespace instar::luau {
         return std::nullopt;
     }
 
+    std::vector<std::string> instance_children(const Luau::ExternType &type) {
+        std::vector<std::string> names;
+
+        if (const auto *instance = dynamic_cast<const Metadata *>(type.userData.get())) {
+            for (const auto child : instance->children) {
+                names.push_back(metadata(child)->name);
+            }
+        }
+
+        return names;
+    }
+
+    std::vector<std::string> instance_ancestors(const Luau::ExternType &type) {
+        std::vector<std::string> names;
+        const auto *instance = dynamic_cast<const Metadata *>(type.userData.get());
+
+        while (instance && instance->parent) {
+            instance = metadata(*instance->parent);
+
+            if (instance) {
+                names.push_back(instance->name);
+            }
+        }
+
+        return names;
+    }
+
     std::optional<Luau::TypeId> lookup_instance(Luau::TypeId type, InstanceQuery query, std::string_view name) {
         const auto *instance = metadata(type);
 

@@ -65,6 +65,24 @@ impl Entry {
             .filter(|reason| !reason.is_empty())
     }
 
+    pub(super) fn palette(&self) -> Vec<String> {
+        let mut lines = self.prose().lines().map(str::trim);
+        let mut names = Vec::new();
+
+        while let Some(line) = lines.next() {
+            if line.starts_with("<td><ColorSwatch")
+                && let Some(name) = lines
+                    .next()
+                    .and_then(|line| line.strip_prefix("<td>"))
+                    .and_then(|line| line.strip_suffix("</td>"))
+            {
+                names.push(name.to_owned());
+            }
+        }
+
+        names
+    }
+
     fn prose(&self) -> &str {
         self.description
             .as_deref()

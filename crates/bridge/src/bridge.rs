@@ -107,6 +107,7 @@ pub(crate) mod bindings {
         has_capabilities: bool,
         classes: Vec<Class>,
         deprecations: Vec<Deprecation>,
+        palette: Vec<String>,
     }
 
     struct Instance {
@@ -739,6 +740,7 @@ impl From<Environment> for bindings::Environment {
                     replacement: deprecation.replacement.clone().unwrap_or_default(),
                 })
                 .collect(),
+            palette: environment.palette.to_vec(),
         }
     }
 }

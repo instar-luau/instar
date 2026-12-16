@@ -24,11 +24,16 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 LUAU_FASTFLAG(LuauCyclicRequireTypeInference)
 
 namespace instar::luau {
     namespace {
+        struct Palette final : Luau::ClassUserData {
+            std::vector<std::string> names;
+        };
+
         enum class MagicKind : std::uint8_t {
             Constructor,
             Service,
@@ -469,6 +474,32 @@ namespace instar::luau {
         }
     }
 
+    void apply_palette(Luau::GlobalTypes &globals, rust::Slice<const rust::String> names) {
+        const std::optional<Luau::TypeFun> found = globals.globalScope->lookupType("BrickColor");
+        auto *extern_type = found ? Luau::getMutable<Luau::ExternType>(Luau::follow(found->type)) : nullptr;
+
+        if (!extern_type) {
+            return;
+        }
+
+        auto data = std::make_shared<Palette>();
+
+        for (const auto &name : names) {
+            data->names.emplace_back(name);
+        }
+
+        extern_type->userData = std::move(data);
+        attach_global(globals, "BrickColor", nullptr, "new", "instar.palette");
+    }
+
+    const std::vector<std::string> *palette(const Luau::Scope &scope) {
+        const std::optional<Luau::TypeFun> found = scope.lookupType("BrickColor");
+        const auto *extern_type = found ? Luau::get<Luau::ExternType>(Luau::follow(found->type)) : nullptr;
+        const auto *data = extern_type ? dynamic_cast<const Palette *>(extern_type->userData.get()) : nullptr;
+
+        return data ? &data->names : nullptr;
+    }
+
     void apply(Luau::GlobalTypes &globals, rust::Slice<const Class> classes) {
         std::unordered_set<std::string> names;
 
@@ -571,6 +602,7 @@ namespace instar::luau {
         register_magic(globals, metadata, MagicKind::AncestorType, "Instance", "FindFirstAncestorWhichIsA", false);
         register_magic(globals, metadata, MagicKind::ChildName, "Instance", "FindFirstChild", false);
         attach_extern(globals, "Instance", nullptr, "WaitForChild", "instar.child");
+        attach_extern(globals, "Object", nullptr, "GetPropertyChangedSignal", "instar.property");
         register_magic(globals, metadata, MagicKind::AncestorName, "Instance", "FindFirstAncestor", false);
         register_magic(globals, metadata, MagicKind::Descendants, "Instance", "QueryDescendants", false);
     }

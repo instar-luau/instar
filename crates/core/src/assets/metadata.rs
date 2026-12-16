@@ -10,6 +10,9 @@ use super::{Error, mapping::invalid, syntax};
 pub(crate) struct Metadata {
     pub(crate) profiles: BTreeMap<String, Profile>,
     pub(crate) enumerations: Arc<BTreeMap<String, Vec<String>>>,
+
+    #[serde(default)]
+    pub(crate) palette: Arc<[String]>,
 }
 
 #[derive(Deserialize, Serialize)]

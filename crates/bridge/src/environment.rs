@@ -19,6 +19,9 @@ pub struct Environment {
 
     /// Deprecated type members and their optional suggested replacements.
     pub deprecations: Arc<[Deprecation]>,
+
+    /// Roblox `BrickColor` names accepted by `BrickColor.new`.
+    pub palette: Arc<[String]>,
 }
 
 /// A declaration source with its diagnostic identity and documentation namespace.

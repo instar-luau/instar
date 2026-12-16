@@ -6,6 +6,8 @@
 #include "Luau/Parser.h"
 #include "Luau/StringUtils.h"
 #include "Luau/TypePack.h"
+#include "capabilities.hpp"
+#include "instances.hpp"
 #include "types.hpp"
 
 #include <algorithm>
@@ -143,7 +145,71 @@ namespace instar::luau::query {
             return false;
         }
 
-        std::optional<Luau::AutocompleteEntryMap> strings(Luau::ScopePtr scope, const std::string &tag) {
+        Luau::AutocompleteEntryMap names(const std::vector<std::string> &values) {
+            Luau::AutocompleteEntryMap result;
+
+            for (const auto &value : values) {
+                Luau::AutocompleteEntry entry;
+                entry.kind = Luau::AutocompleteEntryKind::String;
+                result.emplace(value, std::move(entry));
+            }
+
+            return result;
+        }
+
+        bool is_event_or_method(Luau::TypeId type) {
+            type = Luau::follow(type);
+
+            if (Luau::get<Luau::FunctionType>(type) || Luau::get<Luau::IntersectionType>(type)) {
+                return true;
+            }
+
+            const auto *table = Luau::get<Luau::TableType>(type);
+
+            return table && (table->name == "RBXScriptSignal" || table->syntheticName == "RBXScriptSignal");
+        }
+
+        std::vector<std::string> properties(const Luau::ExternType &type) {
+            const auto children = instance_children(type);
+            const std::unordered_set<std::string> hidden(children.begin(), children.end());
+            std::vector<std::string> result;
+
+            for (const auto *current = &type; current;
+                current = current->parent ? Luau::get<Luau::ExternType>(Luau::follow(*current->parent)) : nullptr) {
+                for (const auto &[name, property] : current->props) {
+                    if (property.readTy && !is_event_or_method(*property.readTy) && hidden.count(name) == 0) {
+                        result.push_back(name);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        std::optional<Luau::AutocompleteEntryMap>
+        strings(Luau::ScopePtr scope, const std::string &tag, std::optional<const Luau::ExternType *> context) {
+            if (context && *context) {
+                const auto &type = **context;
+
+                if (tag == "instar.child") {
+                    return names(instance_children(type));
+                }
+
+                if (tag == "instar.ancestor") {
+                    return names(instance_ancestors(type));
+                }
+
+                if (tag == "instar.property") {
+                    return names(properties(type));
+                }
+            }
+
+            if (tag == "instar.palette") {
+                const auto *values = scope ? palette(*scope) : nullptr;
+
+                return values ? std::optional{names(*values)} : std::nullopt;
+            }
+
             if (tag != "instar.service" && tag != "instar.creatable" && tag != "instar.class") {
                 return std::nullopt;
             }
@@ -574,9 +640,10 @@ namespace instar::luau::query {
             frontend,
             name,
             position,
-            [&](const std::string &tag, std::optional<const Luau::ExternType *>, const std::optional<std::string> &) {
-                return strings(scope, tag);
-            }
+            [&](const std::string &tag,
+                std::optional<const Luau::ExternType *>
+                    context,
+                const std::optional<std::string> &) { return strings(scope, tag, context); }
         );
 
         Luau::Location operation{position, position};

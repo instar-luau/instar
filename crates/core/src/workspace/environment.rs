@@ -312,6 +312,7 @@ impl Profile {
             environment: Environment {
                 definitions: vec![definition],
                 enumerations: Some(metadata.enumerations),
+                palette: metadata.palette,
                 ..profile.into()
             },
             symbols: symbols.into(),
