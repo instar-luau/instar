@@ -9,7 +9,7 @@ use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 
 use zed_extension_api::{
-    self as zed, Architecture, GithubReleaseOptions, LanguageServerId,
+    self as zed, Architecture, GithubRelease, GithubReleaseOptions, LanguageServerId,
     LanguageServerInstallationStatus as Status, Os, Result,
     http_client::{HttpMethod, HttpRequest, RedirectPolicy},
 };
@@ -21,26 +21,45 @@ const MAXIMUM_EXECUTABLE: u64 = 128 * 1024 * 1024;
 pub(super) fn executable(server: &LanguageServerId) -> Result<String> {
     let (target, suffix, filename) = match zed::current_platform() {
         (Os::Windows, Architecture::X8664) => ("x86_64-pc-windows-msvc", "zip", "instar.exe"),
+        (Os::Windows, Architecture::Aarch64) => ("aarch64-pc-windows-msvc", "zip", "instar.exe"),
         (Os::Linux, Architecture::X8664) => ("x86_64-unknown-linux-gnu", "tar.gz", "instar"),
+        (Os::Linux, Architecture::Aarch64) => ("aarch64-unknown-linux-gnu", "tar.gz", "instar"),
         (Os::Mac, Architecture::X8664) => ("x86_64-apple-darwin", "tar.gz", "instar"),
         (Os::Mac, Architecture::Aarch64) => ("aarch64-apple-darwin", "tar.gz", "instar"),
         _ => return Err("No Instar release for this platform. Install Instar on PATH.".to_owned()),
     };
 
-    let destination = format!("server/{filename}");
-
-    if Path::new(&destination).is_file() {
-        return Ok(destination);
-    }
-
     zed::set_language_server_installation_status(server, &Status::CheckingForUpdate);
 
-    let result = install(
-        server,
-        &format!("instar-cli-{target}.{suffix}"),
-        filename,
-        &destination,
-    );
+    let release = match zed::latest_github_release(
+        REPOSITORY,
+        GithubReleaseOptions {
+            require_assets: true,
+            pre_release: false,
+        },
+    ) {
+        Ok(release) => release,
+
+        Err(error) => {
+            zed::set_language_server_installation_status(server, &Status::None);
+
+            return installed(filename).ok_or(error);
+        }
+    };
+
+    let destination = format!("server/{}/{filename}", release.version);
+
+    let result = if Path::new(&destination).is_file() {
+        Ok(())
+    } else {
+        install(
+            server,
+            &release,
+            &format!("instar-cli-{target}.{suffix}"),
+            filename,
+            &destination,
+        )
+    };
 
     let status = match &result {
         Ok(()) => Status::None,
@@ -48,19 +67,37 @@ pub(super) fn executable(server: &LanguageServerId) -> Result<String> {
     };
 
     zed::set_language_server_installation_status(server, &status);
+    result?;
 
-    result.map(|()| destination)
+    for entry in fs::read_dir("server")
+        .map_err(|error| error.to_string())?
+        .flatten()
+    {
+        if entry.file_name().to_str() != Some(release.version.as_str()) {
+            let path = entry.path();
+            let _ = fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path));
+        }
+    }
+
+    Ok(destination)
 }
 
-fn install(server: &LanguageServerId, name: &str, filename: &str, destination: &str) -> Result<()> {
-    let release = zed::latest_github_release(
-        REPOSITORY,
-        GithubReleaseOptions {
-            require_assets: true,
-            pre_release: false,
-        },
-    )?;
+fn installed(filename: &str) -> Option<String> {
+    fs::read_dir("server")
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path().join(filename))
+        .find(|path| path.is_file())
+        .and_then(|path| path.to_str().map(str::to_owned))
+}
 
+fn install(
+    server: &LanguageServerId,
+    release: &GithubRelease,
+    name: &str,
+    filename: &str,
+    destination: &str,
+) -> Result<()> {
     let asset = |name: &str| {
         release.assets.iter().find(|asset| asset.name == name).ok_or_else(|| {
             format!("Instar {} has no {name} asset. Install Instar on PATH or use a release with this archive.", release.version)
@@ -78,7 +115,10 @@ fn install(server: &LanguageServerId, name: &str, filename: &str, destination: &
     let executable = extract(&contents, name, filename)
         .map_err(|error| format!("Could not unpack {name}: {error}"))?;
 
-    fs::create_dir_all("server").map_err(|error| error.to_string())?;
+    if let Some(directory) = Path::new(destination).parent() {
+        fs::create_dir_all(directory).map_err(|error| error.to_string())?;
+    }
+
     let staging = format!("{destination}.download");
 
     let result = (|| {
