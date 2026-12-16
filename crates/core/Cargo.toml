@@ -49,7 +49,15 @@ name = "lint"
 harness = false
 
 [[test]]
+name = "rename"
+harness = false
+
+[[test]]
 name = "resolution"
+harness = false
+
+[[test]]
+name = "write"
 harness = false
 
 [lints]
