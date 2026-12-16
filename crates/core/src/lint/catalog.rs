@@ -62,6 +62,9 @@ pub(crate) const RULES: &[(&str, Preset)] = &[
     ("ComparisonPrecedence", Preset::Correctness),
     ("CommentDirective", Preset::Correctness),
     ("RedundantNativeAttribute", Preset::Correctness),
+    ("FormatString", Preset::Correctness),
+    ("TableOperations", Preset::Correctness),
+    ("DeprecatedApi", Preset::Correctness),
 ];
 
 /// Return the supported lint rule names.

@@ -4,7 +4,7 @@ use vermis::tree::{NodeIndex, NodeKind};
 
 use crate::lint::{
     Failure, Finding, Prepared, Symbols, bindings, calls, context::Context, control, directives,
-    expression, layout, syntax,
+    expression, layout, library, syntax,
 };
 
 /// Run configured rules and validate suppression directives against one strict parse.
@@ -43,12 +43,24 @@ pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<
             | NodeKind::GenericFor { .. }
             | NodeKind::Function { .. } => control::check(&mut context, node),
 
-            NodeKind::Call { .. }
-            | NodeKind::MethodCall { .. }
-            | NodeKind::CallStatement { .. } => calls::check(&mut context, node),
+            NodeKind::Call { .. } | NodeKind::MethodCall { .. } => {
+                calls::check(&mut context, node);
+                library::check(&mut context, node);
+            }
+
+            NodeKind::CallStatement { .. } => calls::check(&mut context, node),
+
+            NodeKind::Field { .. } => {
+                library::check(&mut context, node);
+                expression::check(&mut context, node);
+            }
 
             _ => expression::check(&mut context, node),
         }
+    }
+
+    if context.is_active(&["DeprecatedApi"]) {
+        library::deprecations(&mut context);
     }
 
     if context.is_active(&["DuplicateCondition"]) {

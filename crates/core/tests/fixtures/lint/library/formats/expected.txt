@@ -1,0 +1,51 @@
+[
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 38..41,
+        message: "Invalid format string: unfinished format specifier.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 90..94,
+        message: "Invalid format string: invalid format specifier: must be a string format specifier or %.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 149..152,
+        message: "Invalid pack format: fixed-sized string format must specify the size.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 180..183,
+        message: "Invalid pack format: pack specifier must be fixed-size.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 211..216,
+        message: "Invalid match pattern: expected ) at the end of the string to close a capture.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 290..294,
+        message: "Invalid match replacement: invalid capture index, must refer to pattern capture.",
+        edits: [],
+    },
+    Finding {
+        rule: "FormatString",
+        severity: Warning,
+        range: 314..318,
+        message: "Invalid date format: unexpected replacement character; must be a date format specifier or %.",
+        edits: [],
+    },
+]

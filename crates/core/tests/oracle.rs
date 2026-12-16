@@ -30,6 +30,10 @@ const CLASS_DEFECTS: &[&str] = &[
 /// them.
 const EXPORT_DEFECTS: &[&str] = &["FunctionUnused", "LocalUnused"];
 
+/// Rules where Luau also uses inferred types. Instar only reports the cases it can decide from
+/// syntax, so Luau findings that Instar misses for these rules don't count as failures.
+const TYPED_RULES: &[&str] = &["DeprecatedApi", "FormatString", "TableOperations"];
+
 struct Finding {
     rule: String,
     start: Position,
@@ -242,7 +246,10 @@ fn luau_lints() {
             .map(|finding| (finding.rule.clone(), finding.start.0))
             .collect();
 
-        for (rule, row) in expected.difference(&actual) {
+        for (rule, row) in expected
+            .difference(&actual)
+            .filter(|(rule, _)| !TYPED_RULES.contains(&rule.as_str()))
+        {
             failures
                 .entry(format!("{rule} missing"))
                 .or_default()

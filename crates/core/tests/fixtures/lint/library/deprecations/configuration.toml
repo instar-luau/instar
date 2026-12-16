@@ -1,0 +1,5 @@
+[lint]
+presets = ["none"]
+
+[lint.rules.DeprecatedApi]
+enabled = true

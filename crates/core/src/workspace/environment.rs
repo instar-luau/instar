@@ -148,6 +148,14 @@ impl Registry {
 
             symbols.types.extend(prepared.symbols.types.iter().cloned());
 
+            symbols.deprecated.extend(
+                prepared
+                    .symbols
+                    .deprecated
+                    .iter()
+                    .map(|(name, deprecation)| (name.clone(), deprecation.clone())),
+            );
+
             for definition in prepared
                 .environment
                 .definitions

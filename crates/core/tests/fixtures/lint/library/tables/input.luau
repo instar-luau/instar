@@ -1,0 +1,11 @@
+local t = {}
+table.insert(t, 0, 1)
+table.insert(t, #t, 1)
+table.insert(t, #t + 1, 1)
+table.insert(t, (#t), 1)
+table.remove(t, 0)
+table.remove(t, #t - 1)
+table.remove(t, #t)
+table.move(t, 1, #t, 0)
+local _ = table.create(4, {})
+local _ = table.create(4, {} :: { number })

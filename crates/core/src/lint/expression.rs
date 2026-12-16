@@ -474,7 +474,7 @@ fn duplicates(context: &mut Context<'_, '_>, conditions: &[NodeIndex]) {
     }
 }
 
-fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: NodeIndex) -> bool {
+pub(super) fn is_similar(context: &Context<'_, '_>, left: NodeIndex, right: NodeIndex) -> bool {
     let tree = context.tree;
     let similar = |left, right| is_similar(context, left, right);
 

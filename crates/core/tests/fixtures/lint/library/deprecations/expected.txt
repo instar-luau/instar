@@ -1,0 +1,44 @@
+[
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 23..33,
+        message: "Member `table.getn` is deprecated; use `#` instead.",
+        edits: [],
+    },
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 37..50,
+        message: "Member `table.foreach` is deprecated.",
+        edits: [],
+    },
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 71..81,
+        message: "Function `getfenv` is deprecated; consider `debug.info` instead.",
+        edits: [],
+    },
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 82..96,
+        message: "Function `setfenv` is deprecated.",
+        edits: [],
+    },
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 216..222,
+        message: "Function `legacy` is deprecated; use `modern` instead. It leaks.",
+        edits: [],
+    },
+    Finding {
+        rule: "DeprecatedApi",
+        severity: Warning,
+        range: 258..261,
+        message: "Function `old` is deprecated.",
+        edits: [],
+    },
+]

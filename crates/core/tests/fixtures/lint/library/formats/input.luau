@@ -1,0 +1,13 @@
+local s = "x"
+local _ = string.format("%")
+local _ = string.format("%5.2f %q")
+local _ = ("%y"):format(1)
+local _ = s:format()
+local _ = string.pack("c")
+local _ = string.packsize("z")
+local _ = string.match(s, "(%d")
+local _ = string.find(s, "%", 1, true)
+local _ = string.gsub(s, "(%a)", "%2")
+local _ = os.date("%Q")
+local string = {}
+local _ = string.format("%")

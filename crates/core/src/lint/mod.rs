@@ -11,7 +11,9 @@ mod error;
 mod expression;
 mod finding;
 mod fixes;
+mod formats;
 mod layout;
+mod library;
 mod settings;
 mod symbols;
 mod syntax;
@@ -23,7 +25,7 @@ pub use self::{
     finding::Finding,
     fixes::apply,
     settings::Prepared,
-    symbols::Symbols,
+    symbols::{Deprecation, Symbols},
 };
 
 pub use crate::edit::Edit;

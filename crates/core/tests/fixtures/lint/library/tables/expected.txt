@@ -1,0 +1,58 @@
+[
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 29..30,
+        message: "`table.insert` uses index 0 but arrays are 1-based; did you mean 1 instead?",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 51..53,
+        message: "`table.insert` inserts the value before the last element; remove the position or parenthesize it to silence.",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 74..80,
+        message: "`table.insert` appends the value; remove the position for efficiency.",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 126..127,
+        message: "`table.remove` uses index 0 but arrays are 1-based; did you mean 1 instead?",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 145..151,
+        message: "`table.remove` removes the value before the last element; remove the position or parenthesize it to silence.",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 194..195,
+        message: "`table.move` uses index 0 but arrays are 1-based; did you mean 1 instead?",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 223..225,
+        message: "`table.create` with a table literal reuses one object for every element; consider a loop instead.",
+        edits: [],
+    },
+    Finding {
+        rule: "TableOperations",
+        severity: Warning,
+        range: 253..255,
+        message: "`table.create` with a table literal reuses one object for every element; consider a loop instead.",
+        edits: [],
+    },
+]
