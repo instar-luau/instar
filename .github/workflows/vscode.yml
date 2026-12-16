@@ -1,0 +1,51 @@
+name: vscode
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/vscode.yml
+      - editors/vscode/**
+      - mise.toml
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/vscode.yml
+      - editors/vscode/**
+      - mise.toml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check VS Code extension
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - name: check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up JavaScript tools
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: bun node
+          cache: false
+
+      - name: install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: check sources
+        run: bun run check
+
+      - name: test
+        run: bun test

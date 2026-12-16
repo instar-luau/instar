@@ -1,9 +1,9 @@
-name: queries
+name: zed
 
 on:
   pull_request:
     paths:
-      - .github/workflows/queries.yml
+      - .github/workflows/zed.yml
       - editors/zed/**
       - mise.toml
       - scripts/queries.nu
@@ -11,7 +11,7 @@ on:
     branches:
       - main
     paths:
-      - .github/workflows/queries.yml
+      - .github/workflows/zed.yml
       - editors/zed/**
       - mise.toml
       - scripts/queries.nu
@@ -19,8 +19,36 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: zed-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
+  extension:
+    name: check Zed extension
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: editors/zed
+    steps:
+      - name: check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: set up Rust
+        run: |
+          rustup update --no-self-update stable
+          rustup target add wasm32-wasip2
+
+      - name: check formatting
+        run: cargo fmt --check
+
+      - name: lint
+        run: cargo clippy --locked --target wasm32-wasip2
+
+  queries:
     name: check Zed queries
     runs-on: ubuntu-26.04
     timeout-minutes: 15
