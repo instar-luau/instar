@@ -36,9 +36,6 @@ Enabled by default.
 | `LocalShadow`                           | Bindings that shadow a local or a referenced global.                                                            |
 | `SameLineStatement`                     | Statements that start on the same line as the previous one.                                                     |
 | `MultiLineStatement`                    | Statement continuations not indented past the statement start.                                                  |
-| `LocalUnused`                           | Local bindings that are never used.                                                                             |
-| `FunctionUnused`                        | Functions that are never used.                                                                                  |
-| `ImportUnused`                          | `require` bindings that are never used.                                                                         |
 | `BuiltinGlobalWrite`                    | Assignments to declared globals.                                                                                |
 | `PlaceholderRead`                       | Reads of the `_` placeholder.                                                                                   |
 | `UnreachableCode`                       | Statements after `return`, `break`, `continue`, or `error`.                                                     |
@@ -86,3 +83,6 @@ Added by the `"all"` preset.
 | `loop_invariant_call`      | Numeric calls with loop-invariant arguments.      |
 | `manual_table_clone`       | Loops that copy a table.                          |
 | `string_concat_in_loop`    | String concatenation inside loops.                |
+| `LocalUnused`              | Local bindings that are never used.               |
+| `FunctionUnused`           | Functions that are never used.                    |
+| `ImportUnused`             | `require` bindings that are never used.           |
