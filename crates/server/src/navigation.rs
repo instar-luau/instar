@@ -152,8 +152,8 @@ pub(super) fn usages(
 ) -> Result<Vec<Usage>> {
     let module = project.module(uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position, project.encoding)?;
-    let (line, column) = document.native(position, project.encoding)?;
+    let offset = document.anchor(position, project.encoding)?;
+    let (line, column) = document.native_offset(offset)?;
     let mut modules = project.index()?;
 
     if !modules.contains(&module) {
@@ -437,8 +437,8 @@ pub(super) fn targets(
 ) -> Result<Vec<(Document, Range<usize>)>> {
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position.position, project.encoding)?;
-    let (line, column) = document.native(position.position, project.encoding)?;
+    let offset = document.anchor(position.position, project.encoding)?;
+    let (line, column) = document.native_offset(offset)?;
     let mut result = Vec::new();
 
     for declaration in frontend
@@ -474,20 +474,13 @@ fn definitions(
 ) -> Result<Vec<DefinitionLink>> {
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position.position, project.encoding)?;
+    let offset = document.anchor(position.position, project.encoding)?;
 
     let origin = document
         .analysis()
         .tokens
         .iter()
         .find(|token| token.range.contains(&offset))
-        .or_else(|| {
-            document
-                .analysis()
-                .tokens
-                .iter()
-                .find(|token| token.range.end == offset)
-        })
         .map(|token| document.range(token.range.clone(), project.encoding))
         .transpose()?;
 

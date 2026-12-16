@@ -17,7 +17,9 @@ pub(crate) fn hover(
     let position = parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let (line, column) = document.native(position.position, project.encoding)?;
+
+    let (line, column) =
+        document.native_offset(document.anchor(position.position, project.encoding)?)?;
 
     let should_use_markdown =
         documentation::should_use_markdown(project, "/textDocument/hover/contentFormat");

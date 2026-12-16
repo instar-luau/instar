@@ -6,7 +6,7 @@ use std::{
 };
 
 use instar_core::{
-    analysis::{self, Analysis, Symbol},
+    analysis::{self, Analysis, Symbol, TokenKind},
     lint,
 };
 
@@ -103,6 +103,38 @@ impl Document {
         offset(&self.text, &self.lines, position, encoding)
     }
 
+    pub(super) fn anchor(&self, position: Position, encoding: Encoding) -> Result<usize> {
+        let offset = self.offset(position, encoding)?;
+
+        let names = self.analysis().tokens.iter().filter(|token| {
+            matches!(
+                token.kind,
+                TokenKind::Namespace
+                    | TokenKind::Type
+                    | TokenKind::TypeParameter
+                    | TokenKind::Parameter
+                    | TokenKind::Variable
+                    | TokenKind::Property
+                    | TokenKind::Function
+                    | TokenKind::Method
+            )
+        });
+
+        let mut ending = None;
+
+        for token in names {
+            if token.range.contains(&offset) {
+                return Ok(offset);
+            }
+
+            if token.range.end == offset {
+                ending = Some(token.range.start);
+            }
+        }
+
+        Ok(ending.unwrap_or(offset))
+    }
+
     pub(super) fn position(&self, offset: usize, encoding: Encoding) -> Result<Position> {
         let position = TextSize::try_from(offset)
             .ok()
@@ -162,8 +194,10 @@ impl Document {
     }
 
     pub(super) fn native(&self, position: Position, encoding: Encoding) -> Result<(u32, u32)> {
-        let offset = self.offset(position, encoding)?;
+        self.native_offset(self.offset(position, encoding)?)
+    }
 
+    pub(super) fn native_offset(&self, offset: usize) -> Result<(u32, u32)> {
         let position = self.lines.line_col(
             TextSize::try_from(offset).map_err(|error| Error::invalid_params(error.to_string()))?,
         );

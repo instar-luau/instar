@@ -192,7 +192,7 @@ pub(super) fn prepare_rename(
 ) -> Result<Option<PrepareRenameResult>> {
     let module = project.module(&parameters.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(parameters.position, project.encoding)?;
+    let offset = document.anchor(parameters.position, project.encoding)?;
 
     let Some(token) = document.analysis().tokens.iter().find(|token| {
         token.range.contains(&offset)
@@ -209,7 +209,7 @@ pub(super) fn prepare_rename(
     };
 
     let name = &document.text[token.range.clone()];
-    let (line, column) = document.native(parameters.position, project.encoding)?;
+    let (line, column) = document.native_offset(offset)?;
     let candidates = project.index()?;
 
     if frontend
@@ -235,7 +235,7 @@ pub(super) fn rename_source(
     let position = &parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position.position, project.encoding)?;
+    let offset = document.anchor(position.position, project.encoding)?;
 
     if document.analysis().prepare_rename(offset).is_some() {
         let edits = document
@@ -267,7 +267,10 @@ pub(super) fn rename(
     let position = parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let (line, column) = document.native(position.position, project.encoding)?;
+
+    let (line, column) =
+        document.native_offset(document.anchor(position.position, project.encoding)?)?;
+
     let candidates = project.index()?;
 
     let occurrences = frontend
