@@ -25,12 +25,20 @@ impl Language {
     ) -> Result<Self, Error> {
         let previous = previous.map_or(&[][..], |previous| slice::from_ref(&previous.native));
 
-        let native =
+        let mut native =
             bindings::configure(previous, name, source, is_executable).map_err(|error| {
                 Error::Native {
                     reason: error.what().to_owned(),
                 }
             })?;
+
+        for index in 0..native.aliases.len() {
+            if native.aliases[index].configuration == name
+                && let Some(target) = chain(&native.aliases, index, &mut Vec::new())
+            {
+                native.aliases[index].value = target.to_string_lossy().into_owned();
+            }
+        }
 
         Ok(Self { native })
     }
@@ -57,20 +65,7 @@ impl Language {
         self.native
             .aliases
             .iter()
-            .map(|alias| {
-                let configuration = Path::new(&alias.configuration);
-                let directory = configuration.parent().unwrap_or(configuration);
-
-                let target = Path::new(&alias.value);
-
-                let target = if target.starts_with("~") {
-                    target.to_owned()
-                } else {
-                    directory.join(target)
-                };
-
-                (alias.name.clone(), target)
-            })
+            .map(|alias| (alias.name.clone(), target(alias)))
             .collect()
     }
 
@@ -79,4 +74,43 @@ impl Language {
     pub fn should_report_type_errors(&self) -> bool {
         self.native.should_report_type_errors
     }
+}
+
+fn target(alias: &bindings::Alias) -> PathBuf {
+    let configuration = Path::new(&alias.configuration);
+    let directory = configuration.parent().unwrap_or(configuration);
+    let target = Path::new(&alias.value);
+
+    if target.starts_with("~") {
+        target.to_owned()
+    } else {
+        directory.join(target)
+    }
+}
+
+fn chain(aliases: &[bindings::Alias], index: usize, visited: &mut Vec<usize>) -> Option<PathBuf> {
+    let alias = &aliases[index];
+    let path = alias.value.strip_prefix('@')?;
+    let (name, rest) = path.split_once('/').unwrap_or((path, ""));
+    let name = name.to_lowercase();
+
+    if visited.contains(&index) {
+        return None;
+    }
+
+    visited.push(index);
+
+    let next = aliases.iter().position(|alias| alias.name == name)?;
+
+    let base = if aliases[next].value.starts_with('@') {
+        chain(aliases, next, visited)?
+    } else {
+        target(&aliases[next])
+    };
+
+    Some(if rest.is_empty() {
+        base
+    } else {
+        base.join(rest)
+    })
 }

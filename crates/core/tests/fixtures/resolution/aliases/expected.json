@@ -1,0 +1,9 @@
+{
+  "is_roblox": false,
+  "imports": {
+    "1": ["libraries/types.luau"],
+    "2": ["libraries/types.luau"],
+    "3": ["libraries/types.luau"]
+  },
+  "suggestions": {}
+}

@@ -1,0 +1,7 @@
+{
+	"aliases": {
+		"std": "./libraries",
+		"lint": "@std/types",
+		"deep": "@LINT"
+	}
+}
