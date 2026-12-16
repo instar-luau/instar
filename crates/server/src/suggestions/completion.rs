@@ -1,6 +1,8 @@
 use std::{collections::BTreeSet, ops::Range};
 
-use instar_bridge::{Completion, CompletionContext, CompletionKind, Frontend, Parentheses};
+use instar_bridge::{
+    Completion, CompletionContext, CompletionKind, Fit, Frontend, Origin, Parentheses,
+};
 
 use instar_core::{
     analysis::{is_identifier, quoted},
@@ -420,11 +422,22 @@ fn semantic(
     let offset = document.offset(position, project.encoding)?;
     let prefix = &document.text[word(&document.text, offset).start..offset];
     let quality = matching(&candidate.label, prefix, false).unwrap_or(3);
-    let tier = u8::from(candidate.kind != CompletionKind::Keyword);
+
+    let fit = match candidate.fit {
+        Fit::Value => 0,
+        Fit::Result => 1,
+        _ => 2,
+    };
+
+    let origin = match (candidate.origin, candidate.kind) {
+        (Origin::Module, _) => 0,
+        (_, CompletionKind::Keyword) => 1,
+        _ => 2,
+    };
 
     Ok(Some(CompletionItem {
         label: candidate.label.clone(),
-        sort_text: Some(format!("0{quality}{tier}:{}", candidate.label)),
+        sort_text: Some(format!("0{fit}{quality}{origin}:{}", candidate.label)),
         filter_text,
         kind: Some(match candidate.kind {
             CompletionKind::Property if candidate.is_function => {

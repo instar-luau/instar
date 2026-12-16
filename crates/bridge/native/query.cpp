@@ -679,9 +679,12 @@ namespace instar::luau::query {
                 }
             }
 
+            auto origin = Origin::External;
+
             if (entry.kind == Luau::AutocompleteEntryKind::Binding && scope) {
                 if (const auto binding = scope->linearSearchForBindingPair(label, true);
                     binding && binding->first.local) {
+                    origin = Origin::Module;
                     declarations.push_back(locate(host, name, binding->first.local->location));
 
                     if (symbol.empty()) {
@@ -710,7 +713,11 @@ namespace instar::luau::query {
                     locate(host, name, candidate_replacement),
                     entry.replaceDotWithColon,
                     range(operation),
-                    entry.deprecated}
+                    entry.deprecated,
+                    entry.typeCorrect == Luau::TypeCorrectKind::Correct                 ? Fit::Value
+                    : entry.typeCorrect == Luau::TypeCorrectKind::CorrectFunctionResult ? Fit::Result
+                                                                                        : Fit::Mismatch,
+                    origin}
             );
         }
 

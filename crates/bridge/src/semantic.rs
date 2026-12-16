@@ -1,8 +1,8 @@
 use std::ops;
 
 use crate::{
-    CompletionContext, CompletionKind, Documentation, HintKind, Parentheses, Range, SourceLocation,
-    bridge::bindings, error::Error,
+    CompletionContext, CompletionKind, Documentation, Fit, HintKind, Origin, Parentheses, Range,
+    SourceLocation, bridge::bindings, error::Error,
 };
 
 /// Luau-printed type or declaration text.
@@ -78,6 +78,12 @@ pub struct Completion {
 
     /// Whether the candidate is deprecated.
     pub is_deprecated: bool,
+
+    /// How the candidate fits the type expected at the cursor.
+    pub fit: Fit,
+
+    /// Where the candidate is declared.
+    pub origin: Origin,
 }
 
 /// One visible call parameter.
@@ -240,6 +246,14 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             });
         }
 
+        if !matches!(value.fit, Fit::Mismatch | Fit::Value | Fit::Result)
+            || !matches!(value.origin, Origin::Module | Origin::External)
+        {
+            return Err(Error::Native {
+                reason: "Invalid completion ranking metadata.".to_owned(),
+            });
+        }
+
         let presentation = value.presentations.into_iter().next();
 
         if value.equivalence != 0 && (presentation.is_none() || !value.is_complete) {
@@ -272,6 +286,8 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             replacement: value.replacement,
             operation: value.should_replace_dot.then_some(value.operation),
             is_deprecated: value.is_deprecated,
+            fit: value.fit,
+            origin: value.origin,
         })
     }
 }

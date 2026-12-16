@@ -271,6 +271,29 @@ pub(crate) mod bindings {
         HotComment,
     }
 
+    /// How a completion candidate fits the type expected at the cursor.
+    #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+    pub enum Fit {
+        /// The candidate does not fit or nothing is expected.
+        Mismatch,
+
+        /// The candidate's value fits.
+        Value,
+
+        /// Calling the candidate produces a fitting value.
+        Result,
+    }
+
+    /// Where a completion candidate is declared.
+    #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+    pub enum Origin {
+        /// Declared in the current module.
+        Module,
+
+        /// Declared elsewhere or not a binding.
+        External,
+    }
+
     /// Recommended call parentheses for a completion insertion.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum Parentheses {
@@ -300,6 +323,8 @@ pub(crate) mod bindings {
         should_replace_dot: bool,
         operation: Range,
         is_deprecated: bool,
+        fit: Fit,
+        origin: Origin,
     }
 
     struct NativeParameter {
