@@ -162,21 +162,17 @@
           "scope": "resource",
           "description": "Declaration keyword for suggested imports."
         },
-        "instar.import.include": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
+        "instar.import.members": {
+          "type": "string",
+          "enum": [
+            "all",
+            "project",
+            "imported",
+            "none"
+          ],
+          "default": "all",
           "scope": "resource",
-          "description": "Workspace-relative glob patterns for import suggestions. An empty list includes all modules."
-        },
-        "instar.import.exclude": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "scope": "resource",
-          "description": "Workspace-relative glob patterns excluded from import suggestions."
+          "description": "Modules whose members are suggested as imports. Restrict import suggestions with [import] in instar.toml."
         },
         "instar.hints.variable_types": {
           "type": "boolean",
