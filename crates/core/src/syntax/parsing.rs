@@ -3,7 +3,14 @@ use std::ops::Range;
 use vermis::tree::{NodeKind, Tree};
 
 pub(crate) fn prefix(source: &str) -> usize {
-    usize::from(source.starts_with('\u{feff}')) * 3
+    let mark = usize::from(source.starts_with('\u{feff}')) * 3;
+    let rest = &source[mark..];
+
+    if rest.starts_with("#!") {
+        mark + rest.find('\n').map_or(rest.len(), |index| index + 1)
+    } else {
+        mark
+    }
 }
 
 pub(crate) fn parse<Failure>(

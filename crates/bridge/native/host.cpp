@@ -266,9 +266,16 @@ namespace instar::luau {
         }
 
         std::string text(source.value);
+        std::size_t start = 0;
 
         if (text.compare(0, 3, "\xef\xbb\xbf") == 0) {
             text.replace(0, 3, "   ");
+            start = 3;
+        }
+
+        if (text.compare(start, 2, "#!") == 0) {
+            const auto length = std::min(text.find('\n', start), text.size()) - start;
+            text.replace(start, length, length, ' ');
         }
 
         return Luau::SourceCode{std::move(text), type};
