@@ -539,6 +539,18 @@ impl Collector<'_, '_> {
             node = unwrap(self.tree, node);
 
             match self.tree.node(node).kind {
+                NodeKind::Field { receiver, name, .. }
+                    if matches!(
+                        self.tree.node(unwrap(self.tree, receiver)).kind,
+                        NodeKind::Name { .. }
+                    ) && self.tree.text(unwrap(self.tree, receiver)) == b"_G"
+                        && self.lookup("_G").is_none() =>
+                {
+                    self.bindings.writes.insert(text(self.tree, name));
+
+                    break;
+                }
+
                 NodeKind::Field { receiver, .. } | NodeKind::Index { receiver, .. } => {
                     node = receiver;
                 }
