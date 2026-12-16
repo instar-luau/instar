@@ -8,6 +8,7 @@ use instar_core::{
     workspace::{ImportStyle, Purpose},
 };
 
+use instar_bridge::Frontend;
 use serde::{Deserialize, Serialize};
 
 use tower_lsp_server::{
@@ -67,6 +68,7 @@ impl Import {
 
 pub(super) fn imported(
     project: &mut Project,
+    frontend: &mut Frontend<'_>,
     module: &str,
     target: &Import,
     quality: u8,
@@ -156,7 +158,7 @@ pub(super) fn imported(
                 {
                     project
                         .workspace
-                        .import(module, target, style)
+                        .import(frontend, module, target, style)
                         .map_err(failure)?
                 } else {
                     None

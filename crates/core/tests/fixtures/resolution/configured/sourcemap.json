@@ -1,0 +1,64 @@
+{
+  "name": "Game",
+  "className": "DataModel",
+  "children": [
+    {
+      "name": "ReplicatedStorage",
+      "className": "ReplicatedStorage",
+      "children": [
+        {
+          "name": ".config",
+          "className": "ModuleScript",
+          "filePaths": [
+            "shared.config.luau"
+          ]
+        },
+        {
+          "name": "library",
+          "className": "Folder",
+          "children": [
+            {
+              "name": "counter",
+              "className": "ModuleScript",
+              "filePaths": [
+                "counter.luau"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "client",
+          "className": "Folder",
+          "children": [
+            {
+              "name": ".config",
+              "className": "ModuleScript",
+              "filePaths": [
+                "client.config.luau"
+              ]
+            },
+            {
+              "name": "players",
+              "className": "Folder",
+              "children": [
+                {
+                  "name": "systems",
+                  "className": "Folder",
+                  "children": [
+                    {
+                      "name": "select",
+                      "className": "ModuleScript",
+                      "filePaths": [
+                        "input.luau"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

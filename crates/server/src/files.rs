@@ -502,6 +502,7 @@ pub(super) fn will_rename(
             let replacement = project
                 .workspace
                 .import(
+                    frontend,
                     &future_module,
                     &future_target,
                     if is_instance {

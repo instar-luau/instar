@@ -55,7 +55,7 @@ fn fixtures(input: &Path) -> Result<()> {
     for target in expected.suggestions.keys() {
         suggestions.insert(
             target.clone(),
-            workspace.import(&module, target, ImportStyle::String)?,
+            workspace.import(&mut frontend, &module, target, ImportStyle::String)?,
         );
     }
 

@@ -4,7 +4,9 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use instar_bridge::{Class, Error as AnalysisError, Host as _, HostError, Instance, Navigation};
+use instar_bridge::{
+    Class, Error as AnalysisError, Frontend, Host as _, HostError, Instance, Navigation,
+};
 
 use crate::syntax::literal::quoted;
 
@@ -26,7 +28,7 @@ pub enum ImportStyle {
 impl Workspace {
     /// Generate a require argument for a source, using strings or instance navigation.
     ///
-    /// String targets use the selected filesystem or instance context.
+    /// String targets use the shortest path that resolves to the target, checked with the resolver.
     /// Future filesystem paths use lexical navigation beneath their nearest existing ancestor.
     /// Instance targets must identify one `ModuleScript` in the requiring source's hierarchy.
     ///
@@ -34,6 +36,7 @@ impl Workspace {
     /// Returns inaccessible paths, invalid configuration, or unavailable sourcemaps.
     pub fn import(
         &self,
+        frontend: &mut Frontend<'_>,
         module: &str,
         target: &str,
         style: ImportStyle,
@@ -52,19 +55,18 @@ impl Workspace {
 
         let scope = self.scope(&module)?;
 
-        let is_instance = style == ImportStyle::Instance;
+        if style == ImportStyle::Instance {
+            return expression(self, &module, &target);
+        }
 
-        if is_instance
-            || (style == ImportStyle::String
-                && !instances::configuration(self, &scope, &module)?.is_empty())
+        if style == ImportStyle::String
+            && !instances::configuration(self, &scope, &module)?.is_empty()
         {
-            let expression = expression(self, &module, &target, is_instance)?;
-
-            return Ok(if is_instance {
-                expression
-            } else {
-                expression.as_deref().map(quoted)
-            });
+            return Ok(frontend
+                .require_path(&paths::text(&module)?, &paths::text(&target)?)
+                .map_err(Error::Analysis)?
+                .as_deref()
+                .map(quoted));
         }
 
         let source = host::logical(&module)?;
@@ -331,7 +333,6 @@ fn expression(
     workspace: &Workspace,
     module: &Path,
     target: &Path,
-    is_instance: bool,
 ) -> Result<Option<String>, Error> {
     let scope = workspace.scope(module)?;
     let locations = instances::configuration(workspace, &scope, module)?;
@@ -340,17 +341,13 @@ fn expression(
         return Ok(None);
     }
 
-    let classes = if is_instance {
-        environment::identity(workspace, &scope, module)?.and_then(|name| {
-            workspace
-                .environments
-                .borrow()
-                .get(&name)
-                .and_then(|environment| environment.classes.clone())
-        })
-    } else {
-        None
-    };
+    let classes = environment::identity(workspace, &scope, module)?.and_then(|name| {
+        workspace
+            .environments
+            .borrow()
+            .get(&name)
+            .and_then(|environment| environment.classes.clone())
+    });
 
     let classes = classes.as_deref().unwrap_or_default();
     let target = paths::text(target)?;
@@ -362,10 +359,10 @@ fn expression(
             return Ok(None);
         };
 
-        let relative = navigate(instances, location.script, &target, is_instance, classes);
+        let relative = navigate(instances, location.script, &target, classes);
 
-        let absolute = if is_instance && location.script.is_some() {
-            navigate(instances, None, &target, is_instance, classes)
+        let absolute = if location.script.is_some() {
+            navigate(instances, None, &target, classes)
         } else {
             None
         };
@@ -387,7 +384,6 @@ fn navigate(
     instances: &[Instance],
     script: Option<usize>,
     target: &str,
-    is_instance: bool,
     classes: &[Class],
 ) -> Option<String> {
     let mut matches = instances.iter().enumerate().filter(|(_, instance)| {
@@ -401,7 +397,7 @@ fn navigate(
     }
 
     let mut ancestors = Vec::new();
-    let mut current = script.filter(|_| is_instance);
+    let mut current = script;
 
     while let Some(index) = current {
         if instances[index].class == "DataModel" {
@@ -421,10 +417,9 @@ fn navigate(
         }
 
         let Some(parent) = instances[current].parent else {
-            break match (instances[current].class.as_str(), is_instance) {
-                ("DataModel", true) => "game".to_owned(),
-                ("DataModel", false) => "@game".to_owned(),
-                ("Workspace", true) => "workspace".to_owned(),
+            break match instances[current].class.as_str() {
+                "DataModel" => "game".to_owned(),
+                "Workspace" => "workspace".to_owned(),
                 _ => return None,
             };
         };
@@ -435,20 +430,6 @@ fn navigate(
 
     for child in children.into_iter().rev() {
         let instance = &instances[child];
-
-        if !is_instance {
-            if !is_unique(instances, instance)
-                || instance.name.is_empty()
-                || matches!(instance.name.as_str(), "." | "..")
-                || instance.name.contains(['/', '\\'])
-            {
-                return None;
-            }
-
-            expression.push('/');
-            expression.push_str(&instance.name);
-            continue;
-        }
 
         let is_service = expression == "game"
             && classes

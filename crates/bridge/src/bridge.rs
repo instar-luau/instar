@@ -630,6 +630,10 @@ pub(crate) mod bindings {
         ) -> Result<Vec<NativeHint>>;
 
         fn imports(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<Import>>;
+
+        fn require_path(self: Pin<&mut Frontend<'_>>, module: &str, target: &str)
+        -> Result<String>;
+
         fn cancellation(self: &Frontend<'_>) -> SharedPtr<FrontendCancellationToken>;
 
         fn builtins(configuration: &BuiltinFlags<'_>, symbols: &mut Vec<Builtin>) -> Result<bool>;

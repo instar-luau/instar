@@ -609,6 +609,37 @@ namespace instar::luau {
         }
     }
 
+    rust::String Frontend::require_path(rust::Str module, rust::Str target) {
+        std::optional<std::vector<std::string>> shared;
+
+        for (const auto &name : host.modules(std::string(module))) {
+            auto paths = host.require_paths(Luau::ModuleInfo{name}, std::string(target));
+
+            if (shared) {
+                shared->erase(
+                    std::remove_if(
+                        shared->begin(),
+                        shared->end(),
+                        [&](const std::string &path) {
+                            return std::find(paths.begin(), paths.end(), path) == paths.end();
+                        }
+                    ),
+                    shared->end()
+                );
+            } else {
+                shared = std::move(paths);
+            }
+        }
+
+        if (!shared || shared->empty()) {
+            return {};
+        }
+
+        return *std::min_element(shared->begin(), shared->end(), [](const std::string &left, const std::string &right) {
+            return std::make_pair(left.size(), left) < std::make_pair(right.size(), right);
+        });
+    }
+
     Exports Frontend::exports(rust::Str module) {
         PresentationBudget budget{options.cancellationToken};
         const auto names = prepare(module);

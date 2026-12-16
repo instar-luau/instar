@@ -1,0 +1,11 @@
+{
+  "is_roblox": true,
+  "imports": {
+    "1": [
+      "counter.luau"
+    ]
+  },
+  "suggestions": {
+    "counter.luau": "\"@shared/library/counter\""
+  }
+}

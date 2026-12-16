@@ -45,6 +45,7 @@ namespace instar::luau {
         void bind(Luau::Frontend &native, const Luau::ModuleName &name, const Luau::ScopePtr &scope) const;
 
         std::vector<std::string> modules(const Luau::ModuleName &name) const;
+        std::vector<std::string> require_paths(const Luau::ModuleInfo &requirer, const std::string &target) const;
         std::vector<std::string> contexts(const Luau::ModuleName &name) const;
         bool is_instance(const Luau::ModuleName &name) const;
         std::optional<std::string> instance(const Luau::ModuleName &name) const;

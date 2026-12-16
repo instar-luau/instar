@@ -287,6 +287,18 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
+    /// Choose the shortest string require that reaches a target from every instance of a module.
+    ///
+    /// Returns `None` for modules outside an instance hierarchy or targets no string can reach.
+    ///
+    /// # Errors
+    /// Returns host or native navigation errors.
+    pub fn require_path(&mut self, module: &str, target: &str) -> Result<Option<String>, Error> {
+        let result = self.native.pin_mut().require_path(module, target);
+
+        Ok(Some(self.context.complete(result)?).filter(|path| !path.is_empty()))
+    }
+
     /// Obtain a thread-safe cancellation handle without sharing the frontend.
     #[must_use]
     pub fn cancellation(&self) -> Cancellation {

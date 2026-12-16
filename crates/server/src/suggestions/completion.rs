@@ -216,7 +216,9 @@ pub(crate) fn completion(
             };
 
             for (target, quality) in targets {
-                if let Some(mut item) = imported(project, &module, &target, quality, &context)? {
+                if let Some(mut item) =
+                    imported(project, frontend, &module, &target, quality, &context)?
+                {
                     if can_resolve(project, "detail") {
                         item.detail = None;
                     }
@@ -363,7 +365,7 @@ pub(crate) fn completion_resolve(
                 imports,
             };
 
-            imported(project, &module, &target, quality, &context)?
+            imported(project, frontend, &module, &target, quality, &context)?
                 .ok_or_else(Error::content_modified)
         }
     }

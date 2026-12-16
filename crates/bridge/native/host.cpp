@@ -469,6 +469,97 @@ namespace instar::luau {
         return resolve(name).modules;
     }
 
+    std::vector<std::string> Host::require_paths(const Luau::ModuleInfo &requirer, const std::string &target) const {
+        const auto &settings = resolve(requirer.name);
+
+        if (!settings.hierarchy || !settings.script) {
+            return {};
+        }
+
+        const auto &instances = load(*settings.hierarchy);
+
+        const auto identity = [&](std::size_t index) {
+            return encode(InstanceIdentity{*settings.hierarchy, index, std::nullopt});
+        };
+
+        const Navigation origin(callbacks, frontend, *this, requirer);
+
+        const auto reaches = [&](const std::string &path, const std::string &destination) {
+            Navigation navigation(origin);
+            Luau::Require::ErrorHandler errors;
+            Luau::Require::Navigator navigator(navigation, errors);
+
+            return navigator.navigate(path) == Luau::Require::Navigator::Status::Success &&
+                   navigation.current == destination;
+        };
+
+        std::vector<std::pair<std::string, std::string>> prefixes{{"@self", identity(*settings.script)}};
+        std::string relative = ".";
+
+        for (auto current = *settings.script; instances[current].has_parent;) {
+            current = instances[current].parent;
+            prefixes.emplace_back(relative, identity(current));
+            relative = relative == "." ? ".." : relative.append("/..");
+        }
+
+        for (const auto &alias : origin.getAvailableAliases()) {
+            Navigation navigation(origin);
+            Luau::Require::ErrorHandler errors;
+            Luau::Require::Navigator navigator(navigation, errors);
+            auto prefix = "@" + alias.alias;
+
+            if (navigator.navigate(prefix + "/") == Luau::Require::Navigator::Status::Success) {
+                prefixes.emplace_back(std::move(prefix), navigation.current);
+            }
+        }
+
+        std::vector<std::string> result;
+
+        for (std::size_t destination = 0; destination < instances.size(); ++destination) {
+            const auto &instance = instances[destination];
+
+            if (instance.class_name != "ModuleScript" || !instance.module.has_value ||
+                std::string(instance.module.value) != target) {
+                continue;
+            }
+
+            std::unordered_map<std::string, std::string> suffixes;
+            std::string suffix;
+
+            for (auto current = destination;;) {
+                suffixes.emplace(identity(current), suffix);
+
+                if (!instances[current].has_parent) {
+                    break;
+                }
+
+                std::string component(instances[current].name);
+                suffix = suffix.empty() ? std::move(component) : component.append("/").append(suffix);
+                current = instances[current].parent;
+            }
+
+            for (const auto &[prefix, ancestor] : prefixes) {
+                const auto found = suffixes.find(ancestor);
+
+                if (found == suffixes.end()) {
+                    continue;
+                }
+
+                auto path = prefix;
+
+                if (!found->second.empty()) {
+                    path.append("/").append(found->second);
+                }
+
+                if (reaches(path, identity(destination))) {
+                    result.push_back(std::move(path));
+                }
+            }
+        }
+
+        return result;
+    }
+
     std::vector<std::string> Host::contexts(const Luau::ModuleName &name) const {
         auto result = modules(name);
         const auto identity = encode(FilesystemIdentity{name});
