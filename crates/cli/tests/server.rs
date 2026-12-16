@@ -373,6 +373,22 @@ fn render(method: &str, response: &Value, text: &str, uri: &str, request: &Value
     }
 }
 
+fn copy(source: &Path, destination: &Path) -> Result<()> {
+    for entry in fs::read_dir(source)? {
+        let path = entry?.path();
+        let target = destination.join(path.file_name().ok_or("file name")?);
+
+        if path.is_dir() {
+            fs::create_dir_all(&target)?;
+            copy(&path, &target)?;
+        } else {
+            fs::copy(&path, target)?;
+        }
+    }
+
+    Ok(())
+}
+
 fn fixtures(input: &Path) -> Result<()> {
     let fixture = input.parent().ok_or("fixture directory")?;
     let request: Value = serde_json::from_str(&fs::read_to_string(fixture.join("request.json"))?)?;
@@ -380,17 +396,7 @@ fn fixtures(input: &Path) -> Result<()> {
     let expected = fs::read_to_string(fixture.join("expected.txt"))?;
 
     let directory = tempfile::tempdir()?;
-
-    for entry in fs::read_dir(fixture)? {
-        let path = entry?.path();
-
-        if path.is_file() {
-            fs::copy(
-                &path,
-                directory.path().join(path.file_name().ok_or("file name")?),
-            )?;
-        }
-    }
+    copy(fixture, directory.path())?;
 
     let marked = fs::read_to_string(input)?;
     let cursor = marked.find(MARKER).ok_or("cursor marker")?;

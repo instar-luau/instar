@@ -89,28 +89,65 @@ namespace instar::luau {
             }
 
             std::vector<std::unique_ptr<Luau::RequireNode>> getChildren() const override {
-                std::vector<std::string> names;
-
-                if (hierarchy) {
-                    names = hierarchy->children(current);
-                } else {
-                    for (const auto &name : context.children(current)) {
-                        names.emplace_back(name);
-                    }
-                }
-
                 std::vector<std::unique_ptr<Luau::RequireNode>> result;
+                std::size_t budget = 4096;
 
-                for (const auto &name : names) {
+                for (const auto &name : names()) {
+                    if (name.rfind('.', 0) == 0) {
+                        continue;
+                    }
+
                     auto child = std::make_unique<Navigation>(*this);
 
-                    if (child->toChild(name) == NavigateResult::Success) {
+                    if (child->toChild(name) == NavigateResult::Success && child->current != requirer() &&
+                        child->is_requirable(budget)) {
                         child->component = name;
                         result.push_back(std::move(child));
                     }
                 }
 
                 return result;
+            }
+
+            std::string requirer() const {
+                return instance ? *instance : source;
+            }
+
+            std::vector<std::string> names() const {
+                if (hierarchy) {
+                    return hierarchy->children(current);
+                }
+
+                std::vector<std::string> names;
+
+                for (const auto &name : context.children(current)) {
+                    names.emplace_back(name);
+                }
+
+                return names;
+            }
+
+            bool is_requirable(std::size_t &budget) const {
+                if (budget == 0) {
+                    return true;
+                }
+
+                --budget;
+
+                if (const auto code = host.source(current); code && code->type == Luau::SourceCode::Module) {
+                    return true;
+                }
+
+                for (const auto &name : names()) {
+                    Navigation child(*this);
+
+                    if (name.rfind('.', 0) != 0 && child.toChild(name) == NavigateResult::Success &&
+                        child.is_requirable(budget)) {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             std::vector<Luau::RequireAlias> getAvailableAliases() const override {
