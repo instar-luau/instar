@@ -10,12 +10,22 @@ const root = resolve(import.meta.dir, "../../..");
 
 const targets: Readonly<Record<string, string>> = {
     "win32-x64": "x86_64-pc-windows-msvc",
+    "win32-arm64": "aarch64-pc-windows-msvc",
     "linux-x64": "x86_64-unknown-linux-gnu",
+    "linux-arm64": "aarch64-unknown-linux-gnu",
     "darwin-x64": "x86_64-apple-darwin",
     "darwin-arm64": "aarch64-apple-darwin",
 };
 
-export const platform = `${process.platform}-${process.arch}`;
+const host = `${process.platform}-${process.arch}`;
+const requested = process.env["TARGET"] ?? targets[host];
+const selection = Object.entries(targets).find(([, target]) => target === requested);
+
+if (selection === undefined) {
+    throw new Error(`Unsupported Instar platform: ${requested ?? host}.`);
+}
+
+export const [platform, target] = selection;
 
 function listFiles(
     filesystem: Readonly<Pick<FileSystem, "readdir" | "lstat" | "isDir" | "isFile">>,
@@ -82,10 +92,7 @@ async function extract(
     return { executable: archive.FS.readFile(file), license: archive.FS.readFile(license) };
 }
 
-async function build(
-    target: string,
-    filename: string,
-): Promise<{ executable: Uint8Array; license: Uint8Array }> {
+async function build(filename: string): Promise<{ executable: Uint8Array; license: Uint8Array }> {
     const directory = join(root, "target");
 
     await $`cargo build --locked --release -p instar-cli --target ${target} --target-dir ${directory}`.cwd(
@@ -98,20 +105,14 @@ async function build(
     };
 }
 
-export async function bundle(release = false): Promise<string> {
-    const target = Object.hasOwn(targets, platform) ? targets[platform] : undefined;
-
-    if (target === undefined) {
-        throw new Error(`Unsupported Instar platform: ${platform}.`);
-    }
-
-    const filename = process.platform === "win32" ? "instar.exe" : "instar";
-    const suffix = process.platform === "win32" ? "zip" : "tar.xz";
+export async function bundle(release = false): Promise<void> {
+    const filename = platform.startsWith("win32") ? "instar.exe" : "instar";
+    const suffix = platform.startsWith("win32") ? "zip" : "tar.xz";
     const archive = join(root, "target", "distrib", `instar-cli-${target}.${suffix}`);
 
     const contents = release
         ? await extract(await readFile(archive), basename(archive), filename)
-        : await build(target, filename);
+        : await build(filename);
 
     const destination = resolve(import.meta.dir, "../server");
     await mkdir(destination, { recursive: true });
@@ -133,8 +134,6 @@ export async function bundle(release = false): Promise<string> {
     } finally {
         await rm(temporary, { recursive: true, force: true });
     }
-
-    return join(destination, filename);
 }
 
 if (import.meta.main) {

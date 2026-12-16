@@ -2,9 +2,15 @@ name: release
 
 on:
   pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - dist-workspace.toml
+      - editors/vscode/scripts/**
+      - scripts/release.nu
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,7 +55,7 @@ jobs:
   build:
     name: build release
     needs: plan
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -104,6 +110,7 @@ jobs:
   publish:
     name: publish release
     needs: build
+    if: github.ref_type == 'tag'
     environment: release
     runs-on: ubuntu-26.04
     timeout-minutes: 15

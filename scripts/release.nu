@@ -21,10 +21,10 @@ def "main plan" []: nothing -> string {
     let matrix = {
         include: ($configuration.targets | each {|target|
             let runner = match $target {
-                aarch64-apple-darwin => "macos-26"
-                x86_64-apple-darwin => "macos-26-intel"
+                aarch64-apple-darwin | x86_64-apple-darwin => "macos-26"
+                aarch64-unknown-linux-gnu => "ubuntu-26.04-arm"
                 x86_64-unknown-linux-gnu => "ubuntu-26.04"
-                x86_64-pc-windows-msvc => "windows-2025"
+                aarch64-pc-windows-msvc | x86_64-pc-windows-msvc => "windows-2025"
 
                 _ => {
                     error make {
@@ -46,17 +46,20 @@ def "main plan" []: nothing -> string {
 
     $"matrix=($matrix | to json --raw)\n" | save --append $env.GITHUB_OUTPUT
 
-    let arguments = if $env.GITHUB_EVENT_NAME == push {
+    dist plan ...(tag) --output-format json
+}
+
+def tag []: nothing -> list<string> {
+    if $env.GITHUB_REF_TYPE == tag {
         [--tag $env.GITHUB_REF_NAME]
     } else {
         []
     }
-
-    dist plan ...$arguments --output-format json
 }
 
 def "main archive" []: nothing -> nothing {
-    let manifest = dist build --artifacts local --target $env.TARGET --tag $env.GITHUB_REF_NAME --output-format json | from json
+    rustup target add $env.TARGET
+    let manifest = dist build --artifacts local --target $env.TARGET ...(tag) --output-format json | from json
     let destination = $"target/distrib/($env.TARGET)-dist-manifest.json"
     $manifest | save --force $destination
     let paths = $manifest.upload_files | append $destination | str join (char newline)
@@ -64,8 +67,8 @@ def "main archive" []: nothing -> nothing {
 }
 
 def "main package" []: nothing -> nothing {
-    dist build --artifacts global --tag $env.GITHUB_REF_NAME
-    let manifest = dist manifest --artifacts all --tag $env.GITHUB_REF_NAME --output-format json | from json
+    dist build --artifacts global ...(tag)
+    let manifest = dist manifest --artifacts all ...(tag) --output-format json | from json
 
     let archives = glob --no-dir 'target/distrib/instar-cli-*.tar.xz'
 

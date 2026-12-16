@@ -5,8 +5,8 @@ import { bundle, platform } from "./server.ts";
 await $`bun run check`;
 await $`bun test`;
 await $`bun run build`;
-const executable = await bundle(process.argv[2] === "--release");
-const version = /^instar (\S+)$/u.exec((await $`${executable} --version`.text()).trim())?.[1];
+await bundle(process.argv[2] === "--release");
+const version = /@(\S+)$/u.exec((await $`cargo pkgid --locked -p instar-cli`.text()).trim())?.[1];
 
 if (version === undefined) {
     throw new Error("Could not determine the bundled Instar version.");

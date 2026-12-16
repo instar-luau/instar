@@ -43,9 +43,19 @@ Live diagnostics, cross-file navigation and rename, completion, and Roblox docum
 
 ## Install
 
-Download an archive from [Releases](https://github.com/instar-luau/instar/releases), extract it, and put `instar` on your `PATH`.
+```sh
+curl -LsSf https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.sh | sh
+```
 
-Builds target macOS on Apple silicon and Intel, Linux x86-64 with glibc, and Windows x86-64.
+```powershell
+irm https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.ps1 | iex
+```
+
+```sh
+mise use github:instar-luau/instar
+```
+
+Or download an archive from [Releases](https://github.com/instar-luau/instar/releases). Builds cover macOS, Linux (glibc), and Windows on x86-64 and ARM64.
 
 ## Usage
 

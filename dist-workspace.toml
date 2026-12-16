@@ -4,9 +4,13 @@ members = ["cargo:."]
 [dist]
 cargo-dist-version = "0.34.0"
 hosting = ["github"]
+installers = ["shell", "powershell"]
+install-path = ["$XDG_BIN_HOME/", "$XDG_DATA_HOME/../bin", "~/.local/bin"]
 targets = [
   "aarch64-apple-darwin",
+  "aarch64-pc-windows-msvc",
+  "aarch64-unknown-linux-gnu",
   "x86_64-apple-darwin",
-  "x86_64-unknown-linux-gnu",
   "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
 ]
