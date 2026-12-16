@@ -161,6 +161,31 @@ fn required() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn warnings() -> Result<(), Box<dyn Error>> {
+    let directory = tempfile::tempdir()?;
+    fs::write(directory.path().join("source.luau"), "local unused = 1\n")?;
+
+    for (flags, status) in [
+        (Vec::new(), 0),
+        (vec!["--warning-limit", "1"], 0),
+        (vec!["--warning-limit", "0"], 1),
+    ] {
+        let output = Command::new(EXECUTABLE)
+            .args(["--color", "never", "lint", "--rule", "LocalUnused"])
+            .args(&flags)
+            .arg("--root")
+            .arg(directory.path())
+            .output()?;
+
+        let stderr = String::from_utf8(output.stderr)?;
+        assert_eq!(output.status.code(), Some(status), "{flags:?}: {stderr}");
+        assert!(stderr.contains("warning:"), "{flags:?}: {stderr}");
+    }
+
+    Ok(())
+}
+
+#[test]
 fn highlighting() -> Result<(), Box<dyn Error>> {
     for ending in ["\n", "\r\n"] {
         let source = [

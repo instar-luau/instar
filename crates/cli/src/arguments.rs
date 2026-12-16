@@ -335,6 +335,13 @@ pub(super) struct Lint {
     )]
     pub(super) should_print_json: bool,
 
+    #[arg(
+        long,
+        value_name = "COUNT",
+        help = "Exit with failure when more than COUNT warnings are reported"
+    )]
+    pub(super) warning_limit: Option<usize>,
+
     #[arg(id = "corrections", long = "fix", help = "Apply safe fixes")]
     pub(super) should_fix: bool,
 

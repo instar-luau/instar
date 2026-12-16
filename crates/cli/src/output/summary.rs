@@ -28,6 +28,7 @@ impl Summary {
         } else {
             u8::from(
                 self.errors != 0
+                    || matches!(operation, Operation::Lint(lint) if lint.warning_limit.is_some_and(|limit| self.warnings > limit))
                     || matches!(operation, Operation::Format(format) if format.should_check && self.changed != 0),
             )
         }
