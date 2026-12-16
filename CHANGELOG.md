@@ -1,5 +1,59 @@
 # Changelog
 
+## [0.3.0](https://github.com/instar-luau/instar/compare/v0.2.8...v0.3.0) - 2026-12-16
+
+### Added
+
+- **cli:** print check and lint findings as JSON with --json
+- **release:** build arm64 Linux and Windows and add installers
+- **server:** add call and type hierarchy
+- **lint:** add FormatString, TableOperations, and DeprecatedApi
+- **lsp:** classify library globals as namespaces
+- update Luau to 0.750
+- **lsp:** mark builtin references with the defaultLibrary token modifier
+
+### Fixed
+
+- **lint:** keep checking globals after writes to _G fields
+- **assets:** authenticate Creator Docs requests with GITHUB_TOKEN
+- recognize Roblox instance paths once for lint and analysis
+- read string constants the way Luau does
+- **lint:** match Luau's linter for Luau-named rules
+- **lint:** bind classes the way Luau 0.748 declares them
+- **lsp:** mark sourcemap-bound Roblox globals as builtin
+- **lsp:** keep fold headers visible
+- **lsp:** emit semantic tokens only for identifiers
+
+### Other
+
+- write predicates, conversions, and name matches one way
+- **cli:** separate watch imports
+- **deps:** update Rust dependencies
+- **cli:** reuse one stderr terminal for progress updates
+- **cli:** check terminal interactivity once per run
+- **lint:** drop unused serialization from symbols
+- **core:** share the byte-order mark offset
+- cover guarded writes and rename with fixtures
+- **server:** share reload dependencies across observations
+- **server:** outline modules for workspace symbols without full analysis
+- **server:** merge analysis observations without recomputing or cloning them
+- **workspace:** reuse the canonical Rojo project path
+- **lint:** validate restricted globals with the shared identifier check
+- **lint:** name the unbound global check once
+- **assets:** share the filesystem error constructor
+- **lint:** drop the unreachable bare call argument case
+- **workspace:** canonicalize existing paths without a prior stat
+- **workspace:** read sources before checking their metadata
+- **deps:** update vermis to 0.10.0
+- compare Luau-named lints against luau-oracle
+- **lint:** drop the retired integer literal suffix from IntegerParsing
+- name predicates and read files one way outside Rust
+- **bridge:** keep checked modules when analysis is interrupted
+- **server:** limit workspace symbol results
+- **lsp:** leave unset folding range fields to defaults
+- **server:** reuse sources the analysis already read
+- **server:** skip tearing down analysis state at shutdown
+
 ## [0.2.8](https://github.com/instar-luau/instar/compare/v0.2.7...v0.2.8) - 2026-12-08
 
 ### Added
