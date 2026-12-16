@@ -2,6 +2,10 @@ use std::ops::Range;
 
 use vermis::tree::{NodeKind, Tree};
 
+pub(crate) fn prefix(source: &str) -> usize {
+    usize::from(source.starts_with('\u{feff}')) * 3
+}
+
 pub(crate) fn parse<Failure>(
     source: &[u8],
     invalid: impl FnOnce(Range<usize>, Option<&'static str>) -> Failure,

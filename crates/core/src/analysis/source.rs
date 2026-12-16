@@ -15,6 +15,7 @@ use crate::{
         model::{Identity, Resolution},
     },
     syntax::{
+        self,
         bindings::{Bindings, Category, text},
         expression::unwrap,
         literal,
@@ -73,7 +74,7 @@ impl Resolution {
 }
 
 pub(super) fn parse(source: &str) -> (Tree<'_>, usize) {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
 
     (vermis::parse(&source.as_bytes()[prefix..]), prefix)
 }

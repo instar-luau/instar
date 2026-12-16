@@ -2,6 +2,7 @@ use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Value, json};
 
 use super::{Analysis, Symbol, TokenKind};
+use crate::syntax::prefix;
 
 impl Analysis {
     /// Returns leading declaration comments in the documentation catalog schema.
@@ -27,9 +28,7 @@ impl Analysis {
 
             let start = source[..token.range.start]
                 .rfind('\n')
-                .map_or(usize::from(source.starts_with('\u{feff}')) * 3, |index| {
-                    index + 1
-                });
+                .map_or(prefix(source), |index| index + 1);
 
             if !gap.trim().is_empty()
                 || gap.bytes().filter(|byte| *byte == b'\n').count() != 1

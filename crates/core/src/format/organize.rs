@@ -1,11 +1,14 @@
 use vermis::tree::{ListEntry, NodeKind, Tree};
 
-use crate::format::{
-    Edit, Error, Prepared,
-    directives::{self, Directives},
-    engine,
-    imports::{self, Import, Imports},
-    statements,
+use crate::{
+    format::{
+        Edit, Error, Prepared,
+        directives::{self, Directives},
+        engine,
+        imports::{self, Import, Imports},
+        statements,
+    },
+    syntax,
 };
 
 /// Reorder recognized imports without formatting other source text.
@@ -13,7 +16,7 @@ use crate::format::{
 /// # Errors
 /// Returns malformed syntax or directives, or a failed preservation check.
 pub fn organize(source: &str, configuration: &Prepared) -> Result<Vec<Edit>, Error> {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
     let result = organized(&source[prefix..], configuration);
 
     match result {

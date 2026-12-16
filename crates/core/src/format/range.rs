@@ -2,10 +2,13 @@ use std::ops::Range;
 
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
-use crate::format::{
-    Edit, Error, Prepared,
-    directives::{self, Kind},
-    engine, statements,
+use crate::{
+    format::{
+        Edit, Error, Prepared,
+        directives::{self, Kind},
+        engine, statements,
+    },
+    syntax,
 };
 
 struct Selection {
@@ -26,7 +29,7 @@ pub fn range(
         return Err(Error::input(range, "Invalid formatting range."));
     }
 
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
     let requested = range.start.saturating_sub(prefix)..range.end.saturating_sub(prefix);
 
     let result = selected(&source[prefix..], configuration, &requested);

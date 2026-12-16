@@ -11,7 +11,7 @@ use crate::{
         statements,
     },
     settings::format::LineEnding,
-    syntax::bindings::Bindings,
+    syntax::{self, bindings::Bindings},
 };
 
 /// An import block that can be extended without changing the rest of a document.
@@ -143,7 +143,7 @@ pub fn insertion(source: &str, before: usize) -> Result<Option<Insertion<'_>>, E
         return Err(Error::input(before..before, "Invalid completion offset."));
     }
 
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
     let tree = vermis::parse(&source.as_bytes()[prefix..]);
 
     let Ok(directives) = directives::collect(&tree) else {

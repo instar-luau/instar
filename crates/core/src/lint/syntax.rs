@@ -14,7 +14,7 @@ use crate::{
 };
 
 pub(crate) fn parse(source: &str) -> Result<Tree<'_>, Error> {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
 
     syntax::parse(&source.as_bytes()[prefix..], |range, message| Error {
         range: range.start + prefix..range.end + prefix,

@@ -2,9 +2,12 @@ use std::cell::OnceCell;
 
 use vermis::tree::{NodeIndex, NodeKind};
 
-use crate::lint::{
-    Failure, Finding, Prepared, Symbols, bindings, calls, context::Context, control, directives,
-    expression, layout, library, syntax,
+use crate::{
+    lint::{
+        Failure, Finding, Prepared, Symbols, bindings, calls, context::Context, control,
+        directives, expression, layout, library, syntax,
+    },
+    syntax::prefix,
 };
 
 /// Run configured rules and validate suppression directives against one strict parse.
@@ -12,7 +15,7 @@ use crate::lint::{
 /// # Errors
 /// Returns syntax or directive failures without findings or corrections.
 pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<Finding>, Failure> {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = prefix(source);
     let text = &source[prefix..];
     let tree = syntax::parse(source).map_err(Failure::Syntax)?;
     let bindings = OnceCell::new();

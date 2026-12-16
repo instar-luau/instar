@@ -8,4 +8,7 @@ mod parsing;
 
 pub use self::identifier::is_identifier;
 
-pub(crate) use self::{indentation::indentation, parsing::parse};
+pub(crate) use self::{
+    indentation::indentation,
+    parsing::{parse, prefix},
+};

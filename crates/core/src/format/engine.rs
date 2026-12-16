@@ -17,7 +17,7 @@ use crate::{
 /// # Errors
 /// Returns malformed syntax or directives, or a failed preservation check.
 pub fn format(source: &str, configuration: &Prepared) -> Result<String, Error> {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
+    let prefix = syntax::prefix(source);
     let result = formatted(&source[prefix..], configuration);
 
     match result {
