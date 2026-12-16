@@ -9,7 +9,7 @@ on:
       - breathers.toml
       - clippy.toml
       - crates/**
-      - editors/vscode/package.json
+      - mise.toml
   push:
     branches:
       - main
@@ -20,7 +20,7 @@ on:
       - breathers.toml
       - clippy.toml
       - crates/**
-      - editors/vscode/package.json
+      - mise.toml
 
 permissions:
   contents: read

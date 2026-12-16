@@ -46,7 +46,7 @@ jobs:
       - name: set up nushell
         uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3.30
         with:
-          check-latest: true
+          version: 0.117.0
 
       - name: plan release
         id: plan
@@ -79,7 +79,7 @@ jobs:
       - name: set up nushell
         uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3.30
         with:
-          check-latest: true
+          version: 0.117.0
 
       - name: build archive
         id: artifacts
@@ -135,7 +135,7 @@ jobs:
       - name: set up nushell
         uses: hustcer/setup-nu@1b8faed9a8ff673c8ce0beae243e0b72d0787241 # v3.30
         with:
-          check-latest: true
+          version: 0.117.0
 
       - name: install VS Code dependencies
         working-directory: editors/vscode
