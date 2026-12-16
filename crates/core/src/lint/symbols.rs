@@ -3,7 +3,6 @@ use std::{
     slice,
 };
 
-use serde::{Deserialize, Serialize};
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
 use crate::{
@@ -12,8 +11,7 @@ use crate::{
 };
 
 /// Value and type names supplied by the selected declaration environment.
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Default)]
 pub struct Symbols {
     /// Declared global values.
     pub globals: BTreeSet<String>,
@@ -26,8 +24,7 @@ pub struct Symbols {
 }
 
 /// Details from a `@deprecated` attribute.
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Default)]
 pub struct Deprecation {
     /// Suggested replacement from the `use` field.
     pub replacement: Option<String>,
