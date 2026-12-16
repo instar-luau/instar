@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -34,11 +34,11 @@ for (const filename of Object.keys(result.metafile.inputs)) {
 }
 
 const notices: string[] = [
-    `textmate-luau\n\n${readFileSync(join(grammarDirectory, "LICENSE"), "utf8")}`,
+    `textmate-luau\n\n${await Bun.file(join(grammarDirectory, "LICENSE")).text()}`,
 ];
 
 for (const directory of [...dependencies].toSorted()) {
-    const files = readdirSync(directory);
+    const files = await readdir(directory);
     const licenses = files.filter((file) => /^licen[cs]e(?:\.(?:txt|md))?$/iu.test(file));
 
     if (licenses.length === 0) {
@@ -46,7 +46,7 @@ for (const directory of [...dependencies].toSorted()) {
     }
 
     for (const license of licenses) {
-        notices.push(`${basename(directory)}\n\n${readFileSync(join(directory, license), "utf8")}`);
+        notices.push(`${basename(directory)}\n\n${await Bun.file(join(directory, license)).text()}`);
     }
 }
 

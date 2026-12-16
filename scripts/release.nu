@@ -8,7 +8,7 @@ def "main plan" []: nothing -> string {
 
     if $version != $configuration.cargo-dist-version {
         error make {
-            msg: $"dist version ($version) does not match ($configuration.cargo-dist-version)"
+            msg: $"The installed dist version ($version) does not match ($configuration.cargo-dist-version)."
             labels: [
                 {
                     text: "installed version"
@@ -28,8 +28,7 @@ def "main plan" []: nothing -> string {
 
                 _ => {
                     error make {
-                        msg: $"unsupported release target: ($target)"
-
+                        msg: $"Release target ($target) is not supported."
                         labels: [
                             {
                                 text: "unsupported target"

@@ -33,7 +33,7 @@ def "main check" []: nothing -> nothing {
     let checkout = fetch
 
     for query in ($checkout | queries) {
-        assert ((open --raw $query.path) == $query.source) $"($query.path) is stale; run `nu scripts/queries.nu sync`"
+        assert ((open --raw $query.path) == $query.source) $"($query.path) is stale. Run `nu scripts/queries.nu sync`."
     }
 
     tree-sitter build --output editors/zed/grammars/luau.so $checkout

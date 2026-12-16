@@ -6,20 +6,20 @@
 
 namespace instar::luau {
     namespace {
-        bool letter(char character) {
+        bool is_letter(char character) {
             return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
         }
 
-        bool digit(char character) {
+        bool is_digit(char character) {
             return character >= '0' && character <= '9';
         }
 
-        bool identifier_character(char character) {
-            return letter(character) || digit(character) || character == '_' || character == '-';
+        bool is_name_character(char character) {
+            return is_letter(character) || is_digit(character) || character == '_' || character == '-';
         }
 
         std::optional<double> number(std::string_view token) {
-            if (token.empty() || (!digit(token.front()) && token.front() != '-' && token.front() != '.')) {
+            if (token.empty() || (!is_digit(token.front()) && token.front() != '-' && token.front() != '.')) {
                 return std::nullopt;
             }
 
@@ -73,13 +73,13 @@ namespace instar::luau {
             }
 
             std::string_view identifier() {
-                if (!letter(front()) && front() != '_') {
+                if (!is_letter(front()) && front() != '_') {
                     return {};
                 }
 
                 const auto start = remaining;
 
-                while (identifier_character(front())) {
+                while (is_name_character(front())) {
                     remaining.remove_prefix(1);
                 }
 
@@ -89,7 +89,7 @@ namespace instar::luau {
             std::string_view value_token() {
                 const auto start = remaining;
 
-                while (identifier_character(front()) || front() == '.' || front() == '+') {
+                while (is_name_character(front()) || front() == '.' || front() == '+') {
                     remaining.remove_prefix(1);
                 }
 

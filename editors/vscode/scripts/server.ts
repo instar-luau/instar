@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { basename, join, posix, resolve } from "node:path";
 
 import { $ } from "bun";
@@ -100,8 +100,8 @@ async function build(filename: string): Promise<{ executable: Uint8Array; licens
     );
 
     return {
-        executable: await readFile(join(directory, target, "release", filename)),
-        license: await readFile(join(root, "LICENSE")),
+        executable: await Bun.file(join(directory, target, "release", filename)).bytes(),
+        license: await Bun.file(join(root, "LICENSE")).bytes(),
     };
 }
 
@@ -111,7 +111,7 @@ export async function bundle(release = false): Promise<void> {
     const archive = join(root, "target", "distrib", `instar-cli-${target}.${suffix}`);
 
     const contents = release
-        ? await extract(await readFile(archive), basename(archive), filename)
+        ? await extract(await Bun.file(archive).bytes(), basename(archive), filename)
         : await build(filename);
 
     const destination = resolve(import.meta.dir, "../server");
