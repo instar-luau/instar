@@ -36,5 +36,12 @@ tracing.workspace = true
 tracing-error.workspace = true
 tracing-subscriber.workspace = true
 
+[dev-dependencies]
+datatest-stable.workspace = true
+
+[[test]]
+name = "server"
+harness = false
+
 [lints]
 workspace = true

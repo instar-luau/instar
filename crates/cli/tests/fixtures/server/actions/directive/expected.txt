@@ -1,0 +1,23 @@
+* Remove unused variable `unused`
+local function main()
+	-- instar-lint ignore prefer_const
+end
+
+main()
+---
+Prefix `unused` with `_`
+local function main()
+	-- instar-lint ignore prefer_const
+	local _unused = 1
+end
+
+main()
+---
+Disable `unused_variable` for this statement
+local function main()
+	-- instar-lint ignore prefer_const unused_variable
+	local unused = 1
+end
+
+main()
+---

@@ -1,0 +1,7 @@
+````luau
+local function add(a: number): number
+````
+
+---
+
+Adds numbers.

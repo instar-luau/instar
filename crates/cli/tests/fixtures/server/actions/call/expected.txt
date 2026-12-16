@@ -1,0 +1,34 @@
+* Remove `result` and keep the call
+local function compute()
+	return 1
+end
+
+local function main()
+	compute()
+end
+
+main()
+---
+Prefix `result` with `_`
+local function compute()
+	return 1
+end
+
+local function main()
+	local _result = compute()
+end
+
+main()
+---
+Disable `unused_variable` for this statement
+local function compute()
+	return 1
+end
+
+local function main()
+	-- instar-lint ignore unused_variable
+	local result = compute()
+end
+
+main()
+---
