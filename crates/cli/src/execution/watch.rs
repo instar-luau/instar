@@ -15,6 +15,7 @@ use eyre::{Result, WrapErr as _, eyre};
 use instar_core::workspace::{Generators, Workspace, configuration_files, is_configuration};
 
 use notify::{ErrorKind as WatchErrorKind, Event, EventKind, RecursiveMode, event::ModifyKind};
+
 use notify_debouncer_full::{
     Config, DebounceEventResult, Debouncer, RecommendedCache, new_debouncer_opt,
 };
