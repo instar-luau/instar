@@ -93,9 +93,8 @@ impl Workspace {
     /// Returns inaccessible configuration or invalid selection rules.
     pub fn is_excluded(&self, module: &str, purpose: Purpose) -> Result<bool, Error> {
         let path = Path::new(module);
-        let scope = self.scope(path)?;
 
-        Ok(Selection::new(&scope.configuration, purpose).is_excluded(path))
+        Ok(Selection::new(&self.filter(path)?.configuration, purpose).is_excluded(path))
     }
 }
 
@@ -153,10 +152,7 @@ pub(super) fn select(
                 let module = workspace.module(&path)?;
                 let input = PathBuf::from(&module);
 
-                if !matches!(purpose, Purpose::Index)
-                    || Selection::new(&workspace.scope(&input)?.configuration, purpose)
-                        .is_match(&input)
-                {
+                if !matches!(purpose, Purpose::Index) || is_selected(workspace, &input, purpose)? {
                     selected.entry(module).or_insert(input);
                 }
             }
@@ -168,9 +164,7 @@ pub(super) fn select(
                     if workspace.sources.borrow().contains_key(&module) {
                         let input = PathBuf::from(&module);
 
-                        if Selection::new(&workspace.scope(&input)?.configuration, purpose)
-                            .is_match(&input)
-                        {
+                        if is_selected(workspace, &input, purpose)? {
                             selected.entry(module).or_insert(input);
                         }
 
@@ -231,7 +225,7 @@ fn walk(
         if entry.file_type().is_some_and(|kind| kind.is_file())
             && paths::is_source(path)
             && pattern.is_none_or(|pattern| pattern.is_match(path))
-            && Selection::new(&workspace.scope(path)?.configuration, purpose).is_match(path)
+            && is_selected(workspace, path, purpose)?
         {
             selected
                 .entry(workspace.module(path)?)
@@ -246,7 +240,7 @@ fn walk(
 
             if path.starts_with(root)
                 && pattern.is_none_or(|pattern| pattern.is_match(path))
-                && Selection::new(&workspace.scope(path)?.configuration, purpose).is_match(path)
+                && is_selected(workspace, path, purpose)?
             {
                 selected
                     .entry(module.clone())
@@ -256,6 +250,10 @@ fn walk(
     }
 
     Ok(())
+}
+
+fn is_selected(workspace: &Workspace, path: &Path, purpose: Purpose) -> Result<bool, Error> {
+    Ok(Selection::new(&workspace.filter(path)?.configuration, purpose).is_match(path))
 }
 
 fn pattern(base: &Path, input: &str) -> Result<Glob, Error> {

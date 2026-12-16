@@ -27,6 +27,7 @@ pub struct Workspace {
     pub(super) files: Vec<PathBuf>,
     pub(super) overrides: Vec<String>,
     pub(super) scopes: RefCell<BTreeMap<PathBuf, Rc<Scope>>>,
+    pub(super) filters: RefCell<BTreeMap<PathBuf, Rc<Filter>>>,
     pub(super) configuration_paths: RefCell<BTreeSet<PathBuf>>,
     pub(super) instances: RefCell<instances::Registry>,
     pub(super) sources: RefCell<BTreeMap<String, Arc<str>>>,
@@ -57,6 +58,7 @@ impl Workspace {
             files: files.to_owned(),
             overrides: overrides.to_owned(),
             scopes: RefCell::new(BTreeMap::new()),
+            filters: RefCell::new(BTreeMap::new()),
             configuration_paths: RefCell::new(BTreeSet::new()),
             instances: RefCell::new(instances::Registry::default()),
             sources: RefCell::new(BTreeMap::new()),
@@ -110,7 +112,14 @@ impl Workspace {
     /// Returns configuration, filesystem, or pattern failures.
     pub fn reload(&mut self) -> Result<(), Error> {
         let scope = discovery::root(self)?;
+
+        let filter = Filter {
+            layers: scope.layers.clone(),
+            configuration: scope.configuration.clone(),
+        };
+
         *self.scopes.get_mut() = BTreeMap::from([(self.root.clone(), Rc::new(scope))]);
+        *self.filters.get_mut() = BTreeMap::from([(self.root.clone(), Rc::new(filter))]);
         self.configuration_paths.get_mut().clear();
         *self.instances.get_mut() = instances::Registry::default();
         *self.environments.get_mut() = Registry::default();
@@ -238,9 +247,18 @@ impl Workspace {
         discovery::directory(self, module.parent().unwrap_or(&self.root))
     }
 
+    pub(super) fn filter(&self, module: &Path) -> Result<Rc<Filter>, Error> {
+        discovery::filter(self, module.parent().unwrap_or(&self.root))
+    }
+
     pub(super) fn root(&self) -> Rc<Scope> {
         Rc::clone(&self.scopes.borrow()[&self.root])
     }
+}
+
+pub(super) struct Filter {
+    pub(super) layers: Figment,
+    pub(super) configuration: Configuration,
 }
 
 pub(super) struct Scope {
