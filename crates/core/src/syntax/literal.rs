@@ -5,7 +5,9 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tree},
 };
 
-pub(crate) fn quoted(text: &str) -> String {
+/// Quote text as a Luau string literal.
+#[must_use]
+pub fn quoted(text: &str) -> String {
     let mut quoted = "\"".to_owned();
 
     for character in text.chars() {

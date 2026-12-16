@@ -2,7 +2,11 @@ use std::{collections::BTreeSet, ops::Range};
 
 use instar_bridge::{Completion, CompletionContext, CompletionKind, Frontend, Parentheses};
 
-use instar_core::{format, workspace::SymbolOutcome};
+use instar_core::{
+    analysis::{is_identifier, quoted},
+    format,
+    workspace::SymbolOutcome,
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -372,16 +376,7 @@ fn semantic(
     let should_use_snippets = project.configuration.should_use_completion_snippets
         && project.has_capability("/textDocument/completion/completionItem/snippetSupport");
 
-    let mut insertion = candidate.insert_text.clone();
-
-    insertion.push_str(match candidate.parentheses {
-        Parentheses::CursorAfter if should_use_snippets => "()$0",
-        Parentheses::CursorInside if should_use_snippets => "($0)",
-        Parentheses::CursorAfter | Parentheses::CursorInside => "()",
-        _ => "",
-    });
-
-    let replacement = document.native_range(candidate.replacement.range, project.encoding)?;
+    let mut replacement = document.native_range(candidate.replacement.range, project.encoding)?;
 
     if replacement.start.line != replacement.end.line
         || position < replacement.start
@@ -389,6 +384,29 @@ fn semantic(
     {
         return Ok(None);
     }
+
+    let mut insertion = candidate.insert_text.clone();
+    let mut filter_text = None;
+
+    if candidate.kind == CompletionKind::Property
+        && !is_identifier(&candidate.label)
+        && let Some(dot) = document
+            .native_bytes(candidate.replacement.range)?
+            .start
+            .checked_sub(1)
+            .filter(|dot| document.text.as_bytes()[*dot] == b'.')
+    {
+        replacement.start = document.position(dot, project.encoding)?;
+        insertion = format!("[{}]", quoted(&candidate.label));
+        filter_text = Some(format!(".{}", candidate.label));
+    }
+
+    insertion.push_str(match candidate.parentheses {
+        Parentheses::CursorAfter if should_use_snippets => "()$0",
+        Parentheses::CursorInside if should_use_snippets => "($0)",
+        Parentheses::CursorAfter | Parentheses::CursorInside => "()",
+        _ => "",
+    });
 
     let mut additional = Vec::new();
 
@@ -399,22 +417,15 @@ fn semantic(
         });
     }
 
-    let sort_text = if matches!(
-        candidate.kind,
-        CompletionKind::Binding | CompletionKind::Module
-    ) {
-        let offset = document.offset(position, project.encoding)?;
-        let prefix = &document.text[word(&document.text, offset).start..offset];
-        let quality = matching(&candidate.label, prefix, false).unwrap_or(3);
-
-        Some(format!("0{quality}:{}", candidate.label))
-    } else {
-        None
-    };
+    let offset = document.offset(position, project.encoding)?;
+    let prefix = &document.text[word(&document.text, offset).start..offset];
+    let quality = matching(&candidate.label, prefix, false).unwrap_or(3);
+    let tier = u8::from(candidate.kind != CompletionKind::Keyword);
 
     Ok(Some(CompletionItem {
         label: candidate.label.clone(),
-        sort_text,
+        sort_text: Some(format!("0{quality}{tier}:{}", candidate.label)),
+        filter_text,
         kind: Some(match candidate.kind {
             CompletionKind::Property if candidate.is_function => {
                 if candidate.has_receiver {

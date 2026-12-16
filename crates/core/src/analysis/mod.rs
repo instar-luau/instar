@@ -22,4 +22,4 @@ pub use self::{
     validation::validate,
 };
 
-pub use crate::syntax::is_identifier;
+pub use crate::syntax::{is_identifier, quoted};
