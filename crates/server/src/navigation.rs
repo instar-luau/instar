@@ -24,6 +24,8 @@ use super::{
     project::Project,
 };
 
+const LIMIT: usize = 1000;
+
 pub(super) fn goto_definition(
     project: &mut Project,
     frontend: &mut Frontend<'_>,
@@ -336,6 +338,10 @@ pub(super) fn symbol(
     let query = parameters.query.to_lowercase();
     let mut information = Vec::new();
 
+    if query.is_empty() {
+        return Ok(information);
+    }
+
     for module in project.index()? {
         let document = project.snapshot(&module)?;
         let mut entries = Vec::new();
@@ -361,6 +367,10 @@ pub(super) fn symbol(
                 },
                 base,
             ));
+
+            if information.len() == LIMIT {
+                return Ok(information);
+            }
         }
     }
 
