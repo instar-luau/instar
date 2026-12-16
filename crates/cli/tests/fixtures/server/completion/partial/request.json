@@ -1,0 +1,4 @@
+{
+  "method": "textDocument/completion",
+  "limit": 2
+}

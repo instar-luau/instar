@@ -378,6 +378,7 @@ fn semantic(
     let should_use_snippets = project.configuration.should_use_completion_snippets
         && project.has_capability("/textDocument/completion/completionItem/snippetSupport");
 
+    let replaced = document.native_bytes(candidate.replacement.range)?;
     let mut replacement = document.native_range(candidate.replacement.range, project.encoding)?;
 
     if replacement.start.line != replacement.end.line
@@ -392,8 +393,7 @@ fn semantic(
 
     if candidate.kind == CompletionKind::Property
         && !is_identifier(&candidate.label)
-        && let Some(dot) = document
-            .native_bytes(candidate.replacement.range)?
+        && let Some(dot) = replaced
             .start
             .checked_sub(1)
             .filter(|dot| document.text.as_bytes()[*dot] == b'.')
@@ -420,7 +420,7 @@ fn semantic(
     }
 
     let offset = document.offset(position, project.encoding)?;
-    let prefix = &document.text[word(&document.text, offset).start..offset];
+    let prefix = &document.text[replaced.start..offset];
     let quality = matching(&candidate.label, prefix, false).unwrap_or(3);
 
     let fit = match candidate.fit {
