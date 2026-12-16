@@ -759,10 +759,26 @@ fn import_folds(tree: &Tree<'_>, imports: &[Import], prefix: usize, folds: &mut 
 
 fn comments(tree: &Tree<'_>, prefix: usize, folds: &mut Vec<Fold>) {
     let mut group: Option<Range<usize>> = None;
+    let mut regions = Vec::new();
 
     for token in &tree.tokens {
         if token.kind == LexicalKind::Whitespace {
             continue;
+        }
+
+        if token.kind == LexicalKind::Comment {
+            let marker = token.bytes(tree.source)[2..].trim_ascii_start();
+
+            if marker.starts_with(b"#region") {
+                regions.push(token.span.start);
+            } else if marker.starts_with(b"#endregion")
+                && let Some(start) = regions.pop()
+            {
+                folds.push(Fold {
+                    range: start + prefix..token.span.end + prefix,
+                    kind: FoldKind::Region,
+                });
+            }
         }
 
         if token.kind == LexicalKind::Comment && !token.bytes(tree.source).starts_with(b"--!") {
