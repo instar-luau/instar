@@ -13,6 +13,8 @@ use tokio::sync;
 use tower_lsp_server::{
     Client, LanguageServer,
     gen_lsp_types::{
+        CallHierarchyIncomingCall, CallHierarchyIncomingCallsParams, CallHierarchyItem,
+        CallHierarchyOutgoingCall, CallHierarchyOutgoingCallsParams, CallHierarchyPrepareParams,
         CodeActionParams, CodeActionResponse, ColorInformation, ColorPresentation,
         ColorPresentationParams, CompletionItem, CompletionParams, CompletionResponse,
         CreateFilesParams, DefinitionParams, DefinitionResponse, DeleteFilesParams,
@@ -27,8 +29,10 @@ use tower_lsp_server::{
         SelectionRange, SelectionRangeParams, SemanticTokens, SemanticTokensDeltaParams,
         SemanticTokensDeltaResponse, SemanticTokensParams, SemanticTokensRangeParams,
         ShowDocumentParams, SignatureHelp, SignatureHelpParams, TextDocumentPositionParams,
-        TextEdit, TypeDefinitionParams, TypeDefinitionResponse, Uri, WorkDoneProgressCancelParams,
-        WorkspaceEdit, WorkspaceSymbolParams, WorkspaceSymbolResponse,
+        TextEdit, TypeDefinitionParams, TypeDefinitionResponse, TypeHierarchyItem,
+        TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams,
+        Uri, WorkDoneProgressCancelParams, WorkspaceEdit, WorkspaceSymbolParams,
+        WorkspaceSymbolResponse,
     },
     jsonrpc::{Error, Result},
 };
@@ -41,7 +45,7 @@ use crate::{
     document::{self, Encoding},
     editing,
     error::{failure, reason},
-    files, navigation,
+    files, hierarchy, navigation,
     output::{messages, progress::Registry},
     presentation,
     project::resolved_uri,
@@ -186,6 +190,7 @@ impl LanguageServer for Service {
                 "codeActionProvider":{"codeActionKinds":["quickfix","source.fixAll.instar","source.organizeImports"],"workDoneProgress":true},
                 "inlayHintProvider":{"resolveProvider":true},
                 "definitionProvider":true,"typeDefinitionProvider":true,"referencesProvider":true,
+                "callHierarchyProvider":true,"typeHierarchyProvider":true,
                 "documentHighlightProvider":true,"documentSymbolProvider":true,
                 "workspaceSymbolProvider":{"workDoneProgress":true},
                 "documentLinkProvider": (!self.has_capability("/textDocument/documentLink/dynamicRegistration")).then(|| json!({})),
@@ -670,6 +675,106 @@ impl LanguageServer for Service {
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
             |project, parameters| presentation::color_presentation(project, &parameters),
+        )
+        .await
+    }
+
+    async fn prepare_call_hierarchy(
+        &self,
+        parameters: CallHierarchyPrepareParams,
+    ) -> Result<Option<Vec<CallHierarchyItem>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters
+                .text_document_position_params
+                .text_document
+                .uri
+                .clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| {
+                hierarchy::prepare_call_hierarchy(project, frontend, &parameters)
+            },
+        )
+        .await
+    }
+
+    async fn incoming_calls(
+        &self,
+        parameters: CallHierarchyIncomingCallsParams,
+    ) -> Result<Option<Vec<CallHierarchyIncomingCall>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters.item.uri.clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| {
+                hierarchy::incoming_calls(project, frontend, &parameters)
+            },
+        )
+        .await
+    }
+
+    async fn outgoing_calls(
+        &self,
+        parameters: CallHierarchyOutgoingCallsParams,
+    ) -> Result<Option<Vec<CallHierarchyOutgoingCall>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters.item.uri.clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| {
+                hierarchy::outgoing_calls(project, frontend, &parameters)
+            },
+        )
+        .await
+    }
+
+    async fn prepare_type_hierarchy(
+        &self,
+        parameters: TypeHierarchyPrepareParams,
+    ) -> Result<Option<Vec<TypeHierarchyItem>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters
+                .text_document_position_params
+                .text_document
+                .uri
+                .clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| {
+                hierarchy::prepare_type_hierarchy(project, frontend, &parameters)
+            },
+        )
+        .await
+    }
+
+    async fn supertypes(
+        &self,
+        parameters: TypeHierarchySupertypesParams,
+    ) -> Result<Option<Vec<TypeHierarchyItem>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters.item.uri.clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| hierarchy::supertypes(project, frontend, &parameters),
+        )
+        .await
+    }
+
+    async fn subtypes(
+        &self,
+        parameters: TypeHierarchySubtypesParams,
+    ) -> Result<Option<Vec<TypeHierarchyItem>>> {
+        self.query(
+            Consistency::Snapshot,
+            parameters.item.uri.clone(),
+            parameters.work_done_progress_params.work_done_token.clone(),
+            parameters,
+            |project, frontend, parameters| hierarchy::subtypes(project, frontend, &parameters),
         )
         .await
     }

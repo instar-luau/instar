@@ -12,8 +12,8 @@ use tower_lsp_server::{
         BaseSymbolInformation, Definition, DefinitionLink, DefinitionParams, DefinitionResponse,
         DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, DocumentLink,
         DocumentLinkParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, Location,
-        ReferenceParams, SymbolInformation, SymbolKind, TextDocumentPositionParams,
-        TypeDefinitionParams, TypeDefinitionResponse, WorkspaceSymbolParams,
+        Position, ReferenceParams, SymbolInformation, SymbolKind, TextDocumentPositionParams,
+        TypeDefinitionParams, TypeDefinitionResponse, Uri, WorkspaceSymbolParams,
     },
     jsonrpc::Result,
 };
@@ -113,10 +113,45 @@ pub(super) fn references(
     parameters: ReferenceParams,
 ) -> Result<Option<Vec<Location>>> {
     let position = parameters.text_document_position_params;
-    let module = project.module(&position.text_document.uri)?;
+    let mut result = Vec::new();
+
+    for usage in usages(
+        project,
+        frontend,
+        &position.text_document.uri,
+        position.position,
+    )? {
+        if parameters.context.include_declaration || !usage.is_declaration {
+            let location = Location {
+                uri: usage.document.uri.clone(),
+                range: usage.document.range(usage.range, project.encoding)?,
+            };
+
+            if !result.contains(&location) {
+                result.push(location);
+            }
+        }
+    }
+
+    Ok(Some(result))
+}
+
+pub(super) struct Usage {
+    pub(super) document: Document,
+    pub(super) range: Range<usize>,
+    pub(super) is_declaration: bool,
+}
+
+pub(super) fn usages(
+    project: &mut Project,
+    frontend: &mut Frontend<'_>,
+    uri: &Uri,
+    position: Position,
+) -> Result<Vec<Usage>> {
+    let module = project.module(uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position.position, project.encoding)?;
-    let (line, column) = document.native(position.position, project.encoding)?;
+    let offset = document.offset(position, project.encoding)?;
+    let (line, column) = document.native(position, project.encoding)?;
     let mut modules = project.index()?;
 
     if !modules.contains(&module) {
@@ -139,45 +174,46 @@ pub(super) fn references(
                 .any(|occurrence| is_contained(&occurrence.range, offset))
         }) {
             for occurrence in &binding.occurrences {
-                if parameters.context.include_declaration || occurrence.range != binding.declaration
-                {
-                    result.push(Location {
-                        uri: document.uri.clone(),
-                        range: document.range(occurrence.range.clone(), project.encoding)?,
-                    });
-                }
-            }
-        }
-    } else {
-        if parameters.context.include_declaration {
-            for declaration in &declarations {
-                let location = location(project, &declaration.declaration)?;
-
-                if !result.contains(&location) {
-                    result.push(location);
-                }
+                result.push(Usage {
+                    document: document.clone(),
+                    range: occurrence.range.clone(),
+                    is_declaration: occurrence.range == binding.declaration,
+                });
             }
         }
 
-        for module in modules {
-            for occurrence in frontend
-                .occurrences(&module, &declarations)
-                .map_err(failure)?
-            {
-                if parameters.context.include_declaration
-                    || occurrence.role != OccurrenceRole::Declaration
-                {
-                    let location = location(project, &occurrence.location)?;
+        return Ok(result);
+    }
 
-                    if !result.contains(&location) {
-                        result.push(location);
-                    }
-                }
-            }
+    for declaration in &declarations {
+        result.push(usage(project, &declaration.declaration, true)?);
+    }
+
+    for module in modules {
+        for occurrence in frontend
+            .occurrences(&module, &declarations)
+            .map_err(failure)?
+        {
+            result.push(usage(
+                project,
+                &occurrence.location,
+                occurrence.role == OccurrenceRole::Declaration,
+            )?);
         }
     }
 
-    Ok(Some(result))
+    Ok(result)
+}
+
+fn usage(project: &mut Project, source: &SourceLocation, is_declaration: bool) -> Result<Usage> {
+    let document = project.snapshot(&source.module)?;
+    let range = document.native_bytes(source.range)?;
+
+    Ok(Usage {
+        document,
+        range,
+        is_declaration,
+    })
 }
 
 pub(super) fn document_highlight_source(
@@ -383,6 +419,43 @@ pub(super) fn document_link(
     Ok(Some(links))
 }
 
+pub(super) fn targets(
+    project: &mut Project,
+    frontend: &mut Frontend<'_>,
+    position: &TextDocumentPositionParams,
+    should_find_types: bool,
+) -> Result<Vec<(Document, Range<usize>)>> {
+    let module = project.module(&position.text_document.uri)?;
+    let document = project.snapshot(&module)?;
+    let offset = document.offset(position.position, project.encoding)?;
+    let (line, column) = document.native(position.position, project.encoding)?;
+    let mut result = Vec::new();
+
+    for declaration in frontend
+        .definitions(&module, line, column, should_find_types)
+        .map_err(failure)?
+    {
+        if let Some(target) = project.document(&declaration.module)? {
+            let range = target.native_bytes(declaration.range)?;
+            result.push((target, range));
+        }
+    }
+
+    if result.is_empty()
+        && !should_find_types
+        && let Some(binding) = document.analysis().bindings.iter().find(|binding| {
+            binding
+                .occurrences
+                .iter()
+                .any(|occurrence| is_contained(&occurrence.range, offset))
+        })
+    {
+        result.push((document.clone(), binding.declaration.clone()));
+    }
+
+    Ok(result)
+}
+
 fn definitions(
     project: &mut Project,
     frontend: &mut Frontend<'_>,
@@ -392,7 +465,6 @@ fn definitions(
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
     let offset = document.offset(position.position, project.encoding)?;
-    let (line, column) = document.native(position.position, project.encoding)?;
 
     let origin = document
         .analysis()
@@ -411,12 +483,7 @@ fn definitions(
 
     let mut result = Vec::new();
 
-    for declaration in frontend
-        .definitions(&module, line, column, should_find_types)
-        .map_err(failure)?
-    {
-        let target = project.snapshot(&declaration.module)?;
-        let bytes = target.native_bytes(declaration.range)?;
+    for (target, bytes) in targets(project, frontend, position, should_find_types)? {
         let selection = target.range(bytes.clone(), project.encoding)?;
 
         let range = enclosing(&target.analysis().symbols, &bytes)
@@ -436,30 +503,6 @@ fn definitions(
         }
     }
 
-    if result.is_empty()
-        && !should_find_types
-        && let Some(binding) = document.analysis().bindings.iter().find(|binding| {
-            binding
-                .occurrences
-                .iter()
-                .any(|occurrence| is_contained(&occurrence.range, offset))
-        })
-    {
-        let selection = document.range(binding.declaration.clone(), project.encoding)?;
-
-        let range = enclosing(&document.analysis().symbols, &binding.declaration)
-            .map(|symbol| document.range(symbol.range.clone(), project.encoding))
-            .transpose()?
-            .unwrap_or(selection);
-
-        result.push(DefinitionLink {
-            origin_selection_range: origin,
-            target_uri: document.uri.clone(),
-            target_range: range,
-            target_selection_range: selection,
-        });
-    }
-
     Ok(result)
 }
 
@@ -471,15 +514,6 @@ fn locations(links: Vec<DefinitionLink>) -> Vec<Location> {
             range: link.target_selection_range,
         })
         .collect()
-}
-
-fn location(project: &mut Project, source: &SourceLocation) -> Result<Location> {
-    let document = project.snapshot(&source.module)?;
-
-    Ok(Location {
-        uri: document.uri.clone(),
-        range: document.native_range(source.range, project.encoding)?,
-    })
 }
 
 fn declarations(
@@ -579,7 +613,7 @@ fn indexed<'source>(
     }
 }
 
-fn kind(kind: SourceSymbolKind) -> SymbolKind {
+pub(super) fn kind(kind: SourceSymbolKind) -> SymbolKind {
     match kind {
         SourceSymbolKind::Function => SymbolKind::Function,
         SourceSymbolKind::Method => SymbolKind::Method,

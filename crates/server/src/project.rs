@@ -118,31 +118,33 @@ impl Project {
     }
 
     pub(super) fn snapshot(&mut self, module: &str) -> Result<Document> {
+        self.document(module)?
+            .ok_or_else(|| Error::invalid_params(format!("Source is unavailable for `{module}`.")))
+    }
+
+    pub(super) fn document(&mut self, module: &str) -> Result<Option<Document>> {
         if let Some(document) = self
             .documents
             .get(module)
             .or_else(|| self.borrowed.get(module))
         {
-            return Ok(document.clone());
+            return Ok(Some(document.clone()));
         }
 
         let source = match self.observed.get(module) {
             Some(source) => Arc::clone(source),
 
-            None => self
-                .workspace
-                .source(module)
-                .map_err(failure)?
-                .ok_or_else(|| {
-                    Error::invalid_params(format!("Source is unavailable for `{module}`."))
-                })?,
+            None => match self.workspace.source(module).map_err(failure)? {
+                Some(source) => source,
+                None => return Ok(None),
+            },
         };
 
         let revision = self.advance()?;
         let document = Document::new(document::uri(Path::new(module))?, source, None, revision)?;
         self.documents.insert(module.to_owned(), document.clone());
 
-        Ok(document)
+        Ok(Some(document))
     }
 
     pub(super) fn adopt(&mut self, module: String, document: Document) {

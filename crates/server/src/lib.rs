@@ -9,6 +9,7 @@ mod documentation;
 mod editing;
 mod error;
 mod files;
+mod hierarchy;
 mod navigation;
 mod output;
 mod paths;

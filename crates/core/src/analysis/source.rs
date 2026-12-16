@@ -72,9 +72,14 @@ impl Resolution {
     }
 }
 
-pub(super) fn resolve(source: &str) -> Resolution {
+pub(super) fn parse(source: &str) -> (Tree<'_>, usize) {
     let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
-    let tree = vermis::parse(&source.as_bytes()[prefix..]);
+
+    (vermis::parse(&source.as_bytes()[prefix..]), prefix)
+}
+
+pub(super) fn resolve(source: &str) -> Resolution {
+    let (tree, _) = parse(source);
 
     Resolution::new(&tree, &Bindings::new(&tree))
 }
@@ -82,8 +87,7 @@ pub(super) fn resolve(source: &str) -> Resolution {
 /// Outlines complete or incomplete source, producing the same symbols as [`analyze`].
 #[must_use]
 pub fn symbols(source: &str) -> Vec<Symbol> {
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
-    let tree = vermis::parse(&source.as_bytes()[prefix..]);
+    let (tree, prefix) = parse(source);
 
     outline(&tree, tree.root, prefix)
 }
@@ -92,8 +96,7 @@ pub fn symbols(source: &str) -> Vec<Symbol> {
 #[must_use]
 pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
     let source = source.into();
-    let prefix = usize::from(source.starts_with('\u{feff}')) * 3;
-    let tree = vermis::parse(&source.as_bytes()[prefix..]);
+    let (tree, prefix) = parse(&source);
     let bindings = Bindings::new(&tree);
 
     let mut result = Analysis {
