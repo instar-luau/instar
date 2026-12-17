@@ -108,7 +108,27 @@ def "main publish" []: nothing -> string {
         []
     }
 
-    let release = gh release create $env.GITHUB_REF_NAME --verify-tag --title $env.GITHUB_REF_NAME --notes-file $notes ...$arguments ...$manifest.upload_files ...$packages
+    let tag = $env.GITHUB_REF_NAME
+    let existing = gh release view $tag --json url,assets,isDraft,isPrerelease | complete
+
+    let release = if $existing.exit_code == 0 {
+        let published = $existing.stdout | from json
+
+        if $published.isDraft or $published.isPrerelease != $manifest.announcement_is_prerelease {
+            error make {msg: $"Release ($tag) has a different publication state."}
+        }
+
+        let assets = $published.assets | get name
+        let missing = $manifest.upload_files | append $packages | where ($it | path basename) not-in $assets
+
+        if ($missing | is-not-empty) {
+            gh release upload $tag ...$missing
+        }
+
+        $published.url
+    } else {
+        gh release create $tag --verify-tag --title $tag --notes-file $notes ...$arguments ...$manifest.upload_files ...$packages
+    }
 
     if not $manifest.announcement_is_prerelease {
         let paths = $packages | path expand
