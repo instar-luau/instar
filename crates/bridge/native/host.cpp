@@ -129,7 +129,7 @@ namespace instar::luau {
 
             bool is_requirable(std::size_t &budget) const {
                 if (budget == 0) {
-                    return true;
+                    return false;
                 }
 
                 --budget;
