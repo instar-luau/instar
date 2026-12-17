@@ -218,7 +218,17 @@ pub(super) fn root(workspace: &Workspace, missing: &mut HashSet<PathBuf>) -> Res
     }
 
     for file in &workspace.files {
-        layers = layer(layers, &workspace.root.join(file));
+        let path = workspace.root.join(file);
+
+        let path = match (path.parent(), path.file_name()) {
+            (Some(parent), Some(name)) if parent != workspace.root => {
+                paths::canonical(parent)?.join(name)
+            }
+
+            _ => path,
+        };
+
+        layers = layer(layers, &path);
     }
 
     Scope::new(&workspace.root, layers, language, &workspace.overrides)
