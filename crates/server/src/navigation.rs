@@ -7,8 +7,9 @@ use std::{
     thread,
 };
 
-use instar_bridge::{Frontend, Occurrence, OccurrenceRole, SourceLocation};
-use instar_core::analysis::{Binding, BindingKind, Symbol, SymbolKind as SourceSymbolKind};
+use instar_bridge::{Frontend, OccurrenceRole, SourceLocation};
+use instar_core::analysis::{Binding, Symbol, SymbolKind as SourceSymbolKind};
+use tokio::{sync::Mutex, task};
 
 use tower_lsp_server::{
     gen_lsp_types::{
@@ -16,18 +17,20 @@ use tower_lsp_server::{
         DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, DocumentLink,
         DocumentLinkParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, Location,
         Position, ReferenceParams, SymbolInformation, SymbolKind, TextDocumentPositionParams,
-        TypeDefinitionParams, TypeDefinitionResponse, Uri, WorkspaceSymbolParams,
+        TypeDefinitionParams, TypeDefinitionResponse, Uri,
     },
-    jsonrpc::Result,
+    jsonrpc::{Error, Result},
 };
 
 use super::{
+    connection::{Connection, Operation},
     document::{self, Document, Encoding},
     error::failure,
     project::Project,
 };
 
 const LIMIT: usize = 1000;
+const PARALLEL_BYTES: usize = 32 * 1024;
 
 pub(super) fn goto_definition(
     project: &mut Project,
@@ -105,12 +108,7 @@ pub(super) fn references_source(
 pub(super) fn local(document: &Document, offset: usize) -> Option<&Binding> {
     let (binding, _) = document.analysis().binding(offset)?;
 
-    (!binding.is_exported
-        && matches!(
-            binding.kind,
-            BindingKind::Local | BindingKind::Parameter | BindingKind::Loop
-        ))
-    .then_some(binding)
+    (!binding.is_exported).then_some(binding)
 }
 
 pub(super) fn references(
@@ -163,8 +161,11 @@ pub(super) fn usages(
     }
 
     let (line, column) = document.native_offset(offset)?;
-    let occurrences = frontend.occurrences(&module).map_err(failure)?;
-    let declarations = declarations(&occurrences, &module, line, column);
+
+    let declarations = frontend
+        .occurrences(&module, line, column, false)
+        .map_err(failure)?;
+
     let mut result = Vec::new();
 
     if declarations.is_empty() {
@@ -186,7 +187,7 @@ pub(super) fn usages(
 
     let mut modules = project.index()?;
 
-    if !modules.contains(&module) {
+    if modules.binary_search(&module).is_err() {
         Arc::make_mut(&mut modules).push(module);
     }
 
@@ -272,20 +273,14 @@ pub(super) fn document_highlight(
     let document = project.snapshot(&module)?;
 
     let (line, column) = document.native(position.position, project.encoding)?;
-    let occurrences = frontend.occurrences(&module).map_err(failure)?;
-    let declarations = declarations(&occurrences, &module, line, column);
+
+    let occurrences = frontend
+        .occurrences(&module, line, column, true)
+        .map_err(failure)?;
+
     let mut result = Vec::new();
 
     for occurrence in occurrences {
-        if occurrence.location.module != module
-            || !declarations.iter().any(|declaration| {
-                declaration.declaration == occurrence.declaration
-                    && declaration.is_type_namespace == occurrence.is_type_namespace
-            })
-        {
-            continue;
-        }
-
         let highlight = DocumentHighlight {
             range: document.native_range(occurrence.location.range, project.encoding)?,
             kind: Some(match occurrence.role {
@@ -339,66 +334,127 @@ pub(super) fn document_symbol(
     ))
 }
 
-pub(super) fn symbol(
-    project: &mut Project,
-    parameters: &WorkspaceSymbolParams,
+pub(super) async fn symbol(
+    connection: &Connection,
+    operation: &Arc<Operation>,
+    root: &Uri,
+    query: String,
 ) -> Result<Vec<SymbolInformation>> {
-    let query = parameters.query.to_lowercase();
-    let mut information = Vec::new();
+    static PREPARATION: Mutex<()> = Mutex::const_new(());
 
-    if query.is_empty() {
-        return Ok(information);
-    }
+    let mut search = Search {
+        query,
+        information: Vec::new(),
+        offset: 0,
+        generation: None,
+    };
 
-    for modules in project.index()?.chunks(LIMIT) {
-        let mut errors = project
-            .workspace
-            .prefetch(modules.iter().map(String::as_str).filter(|module| {
-                project.documents.get(module).is_none() && !project.observed.contains_key(*module)
-            }));
+    loop {
+        let result = connection
+            .source(root.clone(), Arc::clone(operation), move |project| {
+                let pending = search.collect(project)?;
 
-        let documents: Vec<_> = modules
-            .iter()
-            .map(|module| match errors.remove(module.as_str()) {
-                Some(error) => Err(failure(error)),
-                None => project.snapshot(module),
+                Ok((search, pending))
             })
-            .collect();
+            .await?;
 
-        prepare(&documents);
+        let (next, pending) = result;
 
-        for document in documents {
-            let document = document?;
-
-            indexed(
-                &document,
-                document.symbols(),
-                None,
-                &query,
-                project.encoding,
-                &mut information,
-            )?;
-
-            if information.len() == LIMIT {
-                return Ok(information);
-            }
+        if pending.is_empty() {
+            return Ok(next.information);
         }
-    }
 
-    Ok(information)
+        let guard = PREPARATION.lock().await;
+        let operation = Arc::clone(operation);
+
+        task::spawn_blocking(move || {
+            prepare(pending, &operation);
+            drop(guard);
+        })
+        .await
+        .map_err(failure)?;
+
+        search = next;
+    }
 }
 
-fn prepare(documents: &[Result<Document>]) {
-    let mut pending: Vec<_> = documents
-        .iter()
-        .flatten()
-        .filter(|document| !document.has_outline())
-        .collect();
+struct Search {
+    query: String,
+    information: Vec<SymbolInformation>,
+    offset: usize,
+    generation: Option<u64>,
+}
 
-    if pending.len() < 2 {
-        return;
+impl Search {
+    fn collect(&mut self, project: &mut Project) -> Result<Vec<Document>> {
+        if self.query.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        if *self.generation.get_or_insert(project.generation) != project.generation {
+            return Err(Error::content_modified());
+        }
+
+        let modules = project.index()?;
+
+        for chunk in modules.get(self.offset..).unwrap_or_default().chunks(LIMIT) {
+            let mut errors = project
+                .workspace
+                .prefetch(chunk.iter().map(String::as_str).filter(|module| {
+                    project.documents.get(module).is_none()
+                        && !project.observed.contains_key(*module)
+                }));
+
+            let documents: Vec<_> = chunk
+                .iter()
+                .map(|module| match errors.remove(module.as_str()) {
+                    Some(error) => Err(failure(error)),
+                    None => project.snapshot(module),
+                })
+                .collect();
+
+            let pending: Vec<_> = documents
+                .iter()
+                .flatten()
+                .filter(|document| !document.has_outline())
+                .cloned()
+                .collect();
+
+            if pending.len() > 1
+                && pending
+                    .iter()
+                    .map(|document| document.text.len())
+                    .sum::<usize>()
+                    >= PARALLEL_BYTES
+            {
+                return Ok(pending);
+            }
+
+            for document in documents {
+                let document = document?;
+
+                indexed(
+                    &document,
+                    document.symbols(),
+                    None,
+                    &self.query,
+                    project.encoding,
+                    &mut self.information,
+                )?;
+
+                if self.information.len() == LIMIT {
+                    return Ok(Vec::new());
+                }
+            }
+
+            self.offset += chunk.len();
+        }
+
+        Ok(Vec::new())
     }
+}
 
+fn prepare(mut pending: Vec<Document>, operation: &Operation) {
     let workers = thread::available_parallelism()
         .map_or(1, usize::from)
         .min(pending.len());
@@ -408,6 +464,10 @@ fn prepare(documents: &[Result<Document>]) {
     thread::scope(|scope| {
         let load = |offset| {
             for document in pending.iter().skip(offset).step_by(workers) {
+                if operation.is_cancelled() {
+                    break;
+                }
+
                 document.outline();
             }
         };
@@ -566,25 +626,6 @@ fn locations(links: Vec<DefinitionLink>) -> Vec<Location> {
             uri: link.target_uri,
             range: link.target_selection_range,
         })
-        .collect()
-}
-
-fn declarations(
-    occurrences: &[Occurrence],
-    module: &str,
-    line: u32,
-    column: u32,
-) -> Vec<Occurrence> {
-    occurrences
-        .iter()
-        .filter(|occurrence| {
-            let range = occurrence.location.range;
-
-            occurrence.location.module == module
-                && (range.start.line, range.start.column) <= (line, column)
-                && (line, column) <= (range.end.line, range.end.column)
-        })
-        .cloned()
         .collect()
 }
 

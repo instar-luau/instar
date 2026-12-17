@@ -219,10 +219,7 @@ pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
             declaration: range(&tree, binding.declaration, prefix),
             occurrences: Vec::new(),
             can_rename: true,
-            is_exported: bindings.is_exported(&tree, binding.statement)
-                && (matches!(tree.node(binding.statement).kind, NodeKind::TypeAlias { .. })
-                    || matches!(tree.node(binding.statement).kind, NodeKind::Function { prefix: Some(prefix), .. }
-                        if tree.token(prefix).bytes(tree.source) == b"type")),
+            is_exported: bindings.is_exported(&tree, binding.statement),
         });
     }
 

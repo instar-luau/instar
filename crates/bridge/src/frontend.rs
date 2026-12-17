@@ -222,12 +222,21 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Find all occurrences in `module`.
+    /// Find occurrences at the cursor and optionally all uses of the same declarations in `module`.
     ///
     /// # Errors
     /// Missing retained types, failed analysis or unavailable reference index.
-    pub fn occurrences(&mut self, module: &str) -> Result<Vec<Occurrence>, Error> {
-        let result = self.native.pin_mut().occurrences(module);
+    pub fn occurrences(
+        &mut self,
+        module: &str,
+        line: u32,
+        column: u32,
+        include_related: bool,
+    ) -> Result<Vec<Occurrence>, Error> {
+        let result = self
+            .native
+            .pin_mut()
+            .occurrences(module, line, column, include_related);
 
         self.context.complete(result)
     }

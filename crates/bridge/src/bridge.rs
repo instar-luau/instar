@@ -626,7 +626,13 @@ pub(crate) mod bindings {
             should_resolve_types: bool,
         ) -> Result<Vec<SourceLocation>>;
 
-        fn occurrences(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<Occurrence>>;
+        fn occurrences(
+            self: Pin<&mut Frontend<'_>>,
+            module: &str,
+            line: u32,
+            column: u32,
+            include_related: bool,
+        ) -> Result<Vec<Occurrence>>;
 
         fn callers(
             self: Pin<&mut Frontend<'_>>,

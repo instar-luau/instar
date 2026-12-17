@@ -856,17 +856,13 @@ impl LanguageServer for Service {
                 let roots = self.connection.control(|state| state.roots()).await?;
                 let mut information = Vec::new();
 
+                let query = parameters.query.to_lowercase();
+
                 for root in roots {
-                    let parameters = parameters.clone();
-
-                    let result = self
-                        .connection
-                        .source(root, Arc::clone(&operation), move |project| {
-                            navigation::symbol(project, &parameters)
-                        })
-                        .await?;
-
-                    information.extend(result);
+                    information.extend(
+                        navigation::symbol(&self.connection, &operation, &root, query.clone())
+                            .await?,
+                    );
                 }
 
                 Ok(Some(WorkspaceSymbolResponse::SymbolInformationList(

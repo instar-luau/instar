@@ -293,7 +293,7 @@ pub struct Binding {
     /// True for explicit names eligible for rename.
     pub can_rename: bool,
 
-    /// Exported type alias or type function.
+    /// Whether the declaration is exported.
     pub is_exported: bool,
 }
 

@@ -486,16 +486,56 @@ namespace instar::luau {
         return std::nullopt;
     }
 
-    rust::Vec<Occurrence> Frontend::occurrences(rust::Str module) {
+    rust::Vec<Occurrence>
+    Frontend::occurrences(rust::Str module, std::uint32_t line, std::uint32_t column, bool include_related) {
         rust::Vec<Occurrence> result;
+        const std::string source(module);
+        const auto names = host.contexts(source);
+        std::vector<Entry> targets;
 
-        for (const auto &name : host.contexts(std::string(module))) {
+        for (const auto &name : names) {
             if (options.cancellationToken->requested()) {
                 throw Interrupted();
             }
 
+            const auto &entries = indexed(name).entries;
+
+            if (host.getHumanReadableModuleName(name) != source) {
+                continue;
+            }
+
+            for (const auto &entry : entries) {
+                if (entry.location.containsClosed({line, column})) {
+                    if (include_related) {
+                        targets.push_back(entry);
+                    } else {
+                        result.push_back(query::occurrence(host, name, entry));
+                    }
+                }
+            }
+        }
+
+        if (targets.empty()) {
+            return result;
+        }
+
+        for (const auto &name : names) {
+            if (options.cancellationToken->requested()) {
+                throw Interrupted();
+            }
+
+            if (host.getHumanReadableModuleName(name) != source) {
+                continue;
+            }
+
             for (const auto &entry : indexed(name).entries) {
-                result.push_back(query::occurrence(host, name, entry));
+                if (std::any_of(targets.begin(), targets.end(), [&](const Entry &target) {
+                        return entry.is_type_namespace == target.is_type_namespace &&
+                               entry.declaration.location == target.declaration.location &&
+                               entry.declaration.identity == target.declaration.identity;
+                    })) {
+                    result.push_back(query::occurrence(host, name, entry));
+                }
             }
         }
 
