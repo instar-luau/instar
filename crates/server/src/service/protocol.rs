@@ -447,9 +447,8 @@ impl Service {
         .await;
     }
 
-    async fn hover(&self, parameters: HoverParams) -> Result<Option<Hover>> {
-        self.query(
-            Consistency::Snapshot,
+    async fn hover(&self, parameters: HoverParams) -> Result<Arc<Option<Hover>>> {
+        self.inspect(
             parameters
                 .text_document_position_params
                 .text_document
@@ -457,25 +456,33 @@ impl Service {
                 .clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.hover,
             suggestions::hover,
         )
         .await
     }
 
-    async fn completion(&self, parameters: CompletionParams) -> Result<Option<CompletionResponse>> {
+    async fn completion(
+        &self,
+        parameters: CompletionParams,
+    ) -> Result<Arc<Option<CompletionResponse>>> {
         let sequence = self.configuration_sequence.load(Ordering::Acquire);
         let is_ready = self.is_configuration_ready();
 
         let result = self
-            .query(
-                Consistency::Snapshot,
-                parameters
-                    .text_document_position_params
-                    .text_document
-                    .uri
-                    .clone(),
-                parameters.work_done_progress_params.work_done_token.clone(),
+            .read(
+                (
+                    Consistency::Snapshot,
+                    parameters
+                        .text_document_position_params
+                        .text_document
+                        .uri
+                        .clone(),
+                    parameters.work_done_progress_params.work_done_token.clone(),
+                ),
                 parameters,
+                |queries| &mut queries.completion,
+                None,
                 move |project, frontend, parameters| {
                     suggestions::completion(project, frontend, parameters, is_ready)
                 },
@@ -636,13 +643,13 @@ impl Service {
     async fn document_symbol(
         &self,
         parameters: DocumentSymbolParams,
-    ) -> Result<Option<DocumentSymbolResponse>> {
-        self.source(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<DocumentSymbolResponse>>> {
+        self.syntax(
             parameters.text_document.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
-            |project, parameters| navigation::document_symbol(project, &parameters),
+            |queries| &mut queries.document_symbol,
+            navigation::document_symbol,
         )
         .await
     }
@@ -650,12 +657,12 @@ impl Service {
     async fn document_link(
         &self,
         parameters: DocumentLinkParams,
-    ) -> Result<Option<Vec<DocumentLink>>> {
-        self.query(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<Vec<DocumentLink>>>> {
+        self.inspect(
             parameters.text_document.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.document_link,
             |project, frontend, parameters| {
                 navigation::document_link(project, frontend, &parameters)
             },
@@ -678,17 +685,20 @@ impl Service {
         .await
     }
 
-    async fn rename(&self, parameters: RenameParams) -> Result<Option<WorkspaceEdit>> {
-        self.source_or_query(
-            Consistency::Current,
-            parameters
-                .text_document_position_params
-                .text_document
-                .uri
-                .clone(),
-            parameters.work_done_progress_params.work_done_token.clone(),
+    async fn rename(&self, parameters: RenameParams) -> Result<Arc<Option<WorkspaceEdit>>> {
+        self.read(
+            (
+                Consistency::Current,
+                parameters
+                    .text_document_position_params
+                    .text_document
+                    .uri
+                    .clone(),
+                parameters.work_done_progress_params.work_done_token.clone(),
+            ),
             parameters,
-            editing::rename_source,
+            |queries| &mut queries.rename,
+            Some(editing::rename_source),
             editing::rename,
         )
         .await
@@ -735,12 +745,12 @@ impl Service {
     async fn semantic_tokens_full(
         &self,
         parameters: SemanticTokensParams,
-    ) -> Result<Option<SemanticTokens>> {
-        self.query(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<SemanticTokens>>> {
+        self.inspect(
             parameters.text_document.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.semantic_tokens_full,
             |project, frontend, parameters| {
                 presentation::semantic_tokens_full(project, frontend, &parameters)
             },
@@ -783,13 +793,13 @@ impl Service {
     async fn folding_range(
         &self,
         parameters: FoldingRangeParams,
-    ) -> Result<Option<Vec<FoldingRange>>> {
-        self.source(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<Vec<FoldingRange>>>> {
+        self.syntax(
             parameters.text_document.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
-            |project, parameters| presentation::folding_range(project, &parameters),
+            |queries| &mut queries.folding_range,
+            presentation::folding_range,
         )
         .await
     }
@@ -811,13 +821,13 @@ impl Service {
     async fn document_color(
         &self,
         parameters: DocumentColorParams,
-    ) -> Result<Vec<ColorInformation>> {
-        self.source(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Vec<ColorInformation>>> {
+        self.syntax(
             parameters.text_document.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
-            |project, parameters| presentation::document_color(project, &parameters),
+            |queries| &mut queries.document_color,
+            presentation::document_color,
         )
         .await
     }
@@ -839,9 +849,8 @@ impl Service {
     async fn prepare_call_hierarchy(
         &self,
         parameters: CallHierarchyPrepareParams,
-    ) -> Result<Option<Vec<CallHierarchyItem>>> {
-        self.query(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<Vec<CallHierarchyItem>>>> {
+        self.inspect(
             parameters
                 .text_document_position_params
                 .text_document
@@ -849,6 +858,7 @@ impl Service {
                 .clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.prepare_call_hierarchy,
             |project, frontend, parameters| {
                 hierarchy::prepare_call_hierarchy(project, frontend, &parameters)
             },
@@ -859,12 +869,12 @@ impl Service {
     async fn incoming_calls(
         &self,
         parameters: CallHierarchyIncomingCallsParams,
-    ) -> Result<Option<Vec<CallHierarchyIncomingCall>>> {
-        self.query(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<Vec<CallHierarchyIncomingCall>>>> {
+        self.inspect(
             parameters.item.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.incoming_calls,
             |project, frontend, parameters| {
                 hierarchy::incoming_calls(project, frontend, &parameters)
             },
@@ -875,12 +885,12 @@ impl Service {
     async fn outgoing_calls(
         &self,
         parameters: CallHierarchyOutgoingCallsParams,
-    ) -> Result<Option<Vec<CallHierarchyOutgoingCall>>> {
-        self.query(
-            Consistency::Snapshot,
+    ) -> Result<Arc<Option<Vec<CallHierarchyOutgoingCall>>>> {
+        self.inspect(
             parameters.item.uri.clone(),
             parameters.work_done_progress_params.work_done_token.clone(),
             parameters,
+            |queries| &mut queries.outgoing_calls,
             |project, frontend, parameters| {
                 hierarchy::outgoing_calls(project, frontend, &parameters)
             },
@@ -936,18 +946,23 @@ impl Service {
         .await
     }
 
-    async fn references(&self, parameters: ReferenceParams) -> Result<Option<Vec<Location>>> {
-        self.source_or_query(
-            Consistency::Snapshot,
-            parameters
-                .text_document_position_params
-                .text_document
-                .uri
-                .clone(),
-            parameters.work_done_progress_params.work_done_token.clone(),
+    async fn references(&self, parameters: ReferenceParams) -> Result<Arc<Option<Vec<Location>>>> {
+        self.read(
+            (
+                Consistency::Snapshot,
+                parameters
+                    .text_document_position_params
+                    .text_document
+                    .uri
+                    .clone(),
+                parameters.work_done_progress_params.work_done_token.clone(),
+            ),
             parameters,
-            navigation::references_source,
-            navigation::references,
+            |queries| &mut queries.references,
+            Some(navigation::references_source),
+            |project, frontend, parameters| {
+                navigation::references(project, frontend, parameters).map(|value| (value, true))
+            },
         )
         .await
     }

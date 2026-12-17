@@ -228,6 +228,10 @@ impl Project {
         Ok(document.findings(settings, symbols))
     }
 
+    pub(super) fn can_reuse(&self, uri: &Uri) -> bool {
+        self.documents.module(uri).is_some() && self.workspace.generators().is_empty()
+    }
+
     pub(super) fn has_capability(&self, pointer: &str) -> bool {
         self.capabilities.pointer(pointer).and_then(Value::as_bool) == Some(true)
     }

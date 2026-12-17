@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, ops::Range};
 
 use instar_bridge::{
-    Completion, CompletionContext, CompletionKind, Fit, Frontend, Origin, Parentheses,
+    Completion, CompletionContext, CompletionKind, Fit, Frontend, Host as _, Origin, Parentheses,
 };
 
 use instar_core::{
@@ -49,7 +49,7 @@ pub(crate) fn completion(
     frontend: &mut Frontend<'_>,
     parameters: CompletionParams,
     is_ready: bool,
-) -> Result<Option<CompletionResponse>> {
+) -> Result<(Option<CompletionResponse>, bool)> {
     let position = parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
@@ -264,11 +264,31 @@ pub(crate) fn completion(
             .cmp(right.sort_text.as_deref().unwrap_or(&right.label))
     });
 
-    Ok(Some(CompletionResponse::CompletionList(CompletionList {
-        is_incomplete: true,
-        items,
-        ..CompletionList::default()
-    })))
+    let is_stable = !candidates.is_empty()
+        && candidates.iter().all(|candidate| {
+            matches!(
+                candidate.context,
+                CompletionContext::Property | CompletionContext::String
+            )
+        })
+        && (!candidates
+            .iter()
+            .any(|candidate| candidate.kind == CompletionKind::RequirePath)
+            || !project
+                .workspace
+                .configuration(&module)
+                .map_err(failure)?
+                .locations
+                .is_empty());
+
+    Ok((
+        Some(CompletionResponse::CompletionList(CompletionList {
+            is_incomplete: true,
+            items,
+            ..CompletionList::default()
+        })),
+        is_stable,
+    ))
 }
 
 pub(crate) fn completion_resolve(

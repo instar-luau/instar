@@ -338,7 +338,7 @@ pub(super) fn rename(
     project: &mut Project,
     frontend: &mut Frontend<'_>,
     parameters: RenameParams,
-) -> Result<Option<WorkspaceEdit>> {
+) -> Result<(Option<WorkspaceEdit>, bool)> {
     let position = parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
@@ -370,7 +370,14 @@ pub(super) fn rename(
         edits.dedup();
     }
 
-    project.edits(changes).map(Some)
+    let is_open = changes.keys().all(|module| {
+        project
+            .documents
+            .get(module)
+            .is_some_and(|document| document.version.is_some())
+    });
+
+    project.edits(changes).map(|edit| (Some(edit), is_open))
 }
 
 pub(super) fn format(
