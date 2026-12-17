@@ -492,10 +492,7 @@ fn semantic(
 }
 
 fn matching(name: &str, prefix: &str, is_service: bool) -> Option<u8> {
-    let prefix = prefix.to_ascii_lowercase();
-    let lowercase = name.to_ascii_lowercase();
-
-    if lowercase == prefix {
+    if name.eq_ignore_ascii_case(prefix) {
         return Some(0);
     }
 
@@ -518,7 +515,10 @@ fn matching(name: &str, prefix: &str, is_service: bool) -> Option<u8> {
         return Some(1);
     }
 
-    if lowercase.starts_with(&prefix) {
+    if name
+        .get(..prefix.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+    {
         return Some(1 + u8::from(is_service));
     }
 
