@@ -27,7 +27,7 @@ struct Server {
 }
 
 impl Server {
-    fn start(root: &Path, options: &Value) -> Result<Self> {
+    fn start(root: &Path, options: &Value, watches_files: bool) -> Result<Self> {
         let mut child = Command::new(EXECUTABLE)
             .arg("server")
             .current_dir(root)
@@ -97,7 +97,11 @@ impl Server {
                 "initializationOptions": options,
                 "workspaceFolders": [{ "uri": uri, "name": "fixture" }],
                 "capabilities": {
-                    "workspace": { "configuration": true, "workspaceFolders": true },
+                    "workspace": {
+                        "configuration": true,
+                        "workspaceFolders": true,
+                        "didChangeWatchedFiles": { "dynamicRegistration": watches_files }
+                    },
                     "textDocument": {
                         "completion": { "completionItem": { "labelDetailsSupport": true } },
                         "hover": { "contentFormat": ["markdown"] },
@@ -113,6 +117,24 @@ impl Server {
         )?;
 
         server.notify("initialized", &json!({}))?;
+
+        if watches_files {
+            loop {
+                let message = server.receive()?;
+
+                if message["method"] == "client/registerCapability"
+                    && message["params"]["registrations"]
+                        .as_array()
+                        .is_some_and(|entries| {
+                            entries
+                                .iter()
+                                .any(|entry| entry["method"] == "workspace/didChangeWatchedFiles")
+                        })
+                {
+                    break;
+                }
+            }
+        }
 
         Ok(server)
     }
@@ -130,39 +152,38 @@ impl Server {
         self.send(&json!({ "jsonrpc": "2.0", "method": method, "params": params }))
     }
 
+    fn receive(&mut self) -> Result<Value> {
+        let message = self.messages.recv_timeout(TIMEOUT)?;
+
+        if let (Some(id), Some(method)) = (message.get("id"), message.get("method")) {
+            let result = if method == "workspace/configuration" {
+                let count = message["params"]["items"].as_array().map_or(0, Vec::len);
+
+                Value::Array(vec![json!({}); count])
+            } else {
+                Value::Null
+            };
+
+            self.send(&json!({ "jsonrpc": "2.0", "id": id, "result": result }))?;
+        }
+
+        Ok(message)
+    }
+
     fn request(&mut self, method: &str, params: &Value) -> Result<Value> {
         self.next += 1;
         let id = self.next;
         self.send(&json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }))?;
 
         loop {
-            let message = self.messages.recv_timeout(TIMEOUT)?;
+            let mut message = self.receive()?;
 
-            match (message.get("id"), message.get("method")) {
-                (Some(_), Some(method)) => {
-                    let result = if method == "workspace/configuration" {
-                        let count = message["params"]["items"].as_array().map_or(0, Vec::len);
-
-                        Value::Array(vec![json!({}); count])
-                    } else {
-                        Value::Null
-                    };
-
-                    let response =
-                        json!({ "jsonrpc": "2.0", "id": message["id"], "result": result });
-
-                    self.send(&response)?;
+            if message.get("method").is_none() && message["id"] == id {
+                if let Some(error) = message.get("error") {
+                    return Ok(json!({ "error": error["message"] }));
                 }
 
-                (Some(found), None) if *found == json!(id) => {
-                    if let Some(error) = message.get("error") {
-                        return Ok(json!({ "error": error["message"] }));
-                    }
-
-                    return Ok(message["result"].clone());
-                }
-
-                _ => {}
+                return Ok(message["result"].take());
             }
         }
     }
@@ -479,7 +500,13 @@ fn fixtures(input: &Path) -> Result<()> {
     fs::write(&path, &text)?;
 
     let address = uri(&path)?;
-    let mut server = Server::start(directory.path(), &request["initializationOptions"])?;
+    let changes = request["changes"].as_array();
+
+    let mut server = Server::start(
+        directory.path(),
+        &request["initializationOptions"],
+        changes.is_some(),
+    )?;
 
     server.notify(
         "textDocument/didOpen",
@@ -566,7 +593,7 @@ fn fixtures(input: &Path) -> Result<()> {
         actual = render(method, &response, &text, &address, &request);
     }
 
-    for change in request["changes"].as_array().into_iter().flatten() {
+    for change in changes.into_iter().flatten() {
         let file = directory
             .path()
             .join(change["file"].as_str().ok_or("changed file")?);
@@ -642,7 +669,7 @@ fn settings(path: &Path) -> Result<()> {
             break;
         }
 
-        let mut server = Server::start(directory.path(), &settings)?;
+        let mut server = Server::start(directory.path(), &settings, false)?;
 
         loop {
             let message = server.messages.recv_timeout(TIMEOUT)?;
