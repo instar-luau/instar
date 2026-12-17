@@ -1,10 +1,6 @@
 # Instar
 
-Luau language support for VS Code.
-
-Open a `.luau` file in a trusted workspace to start the server.
-
-For `.lua` files, select **Luau** as the language mode or add this workspace setting:
+Open a `.luau` file in a trusted workspace to start Instar. For `.lua`, select **Luau** as the language mode or set:
 
 ```json
 {
@@ -14,14 +10,9 @@ For `.lua` files, select **Luau** as the language mode or add this workspace set
 }
 ```
 
-Configure projects in `instar.toml` and editor preferences under **Instar** in
-VS Code settings. You can override preferences per workspace folder.
+Use `instar.toml` for project settings and **Instar** in VS Code settings for folder preferences. To override the bundled server, set `instar.executable` to an absolute path in user settings and reload the window.
 
-Commands: **Instar: Show Output**, **Instar: Restart Language Server**,
-**Instar: Stop Language Server**.
-
-To use another executable, set `instar.executable` to its absolute path in user
-settings and reload the window.
+In the Command Palette, search **Instar:** to view logs, restart, or stop the server.
 
 ## License
 

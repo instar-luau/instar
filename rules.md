@@ -1,8 +1,10 @@
 # Lint rules
 
-Rules in **PascalCase** follow Luau's linter of the same name. Rules marked **fix** have safe fixes applied by `instar lint --fix`. See [configuration](configuration.md#linting) to select rules.
+[Configure rules](configuration.md#linting) by exact name. `recommended` includes correctness rules; `all` includes both groups. **fix** marks automatic corrections (`instar lint --fix --preview` to inspect).
 
-Silence rules in source with comments. Omit the rule names to silence every rule:
+PascalCase rules follow Luau. `DeprecatedApi`, `FormatString`, and `TableOperations` cover only cases detectable without type inference.
+
+Suppress the next statement, a region, or the whole file. Separate names with commas or spaces; omit them for all rules.
 
 ```luau
 -- instar-lint ignore unused_variable
@@ -15,89 +17,85 @@ math.floor(1)
 -- instar-lint ignore all global_usage
 ```
 
-`ignore` covers the next statement, `off` and `on` cover a region, and `ignore all` covers the file.
-
 ## Correctness
 
 Enabled by default.
 
-| Rule                                    | Reports                                                                                                         |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `bad_string_escape`                     | Unrecognized escape sequences in strings.                                                                       |
-| `compare_nan`                           | Comparisons with NaN, which have a fixed result.                                                                |
-| `constant_condition`                    | Conditions with a fixed truth value.                                                                            |
-| `constant_table_comparison`             | Comparisons against fresh tables, which compare by identity.                                                    |
-| `length_as_condition`                   | `#t` used as a condition; zero is truthy.                                                                       |
-| `zero_step_loop`                        | Numeric loops with a zero step.                                                                                 |
-| `divide_by_zero`                        | Division or modulo by a literal zero.                                                                           |
-| `empty_if`                              | Empty conditional branches.                                                                                     |
-| `empty_loop`                            | Empty loop bodies.                                                                                              |
-| `if_same_then_else`                     | Conditional branches with identical bodies.                                                                     |
-| `mixed_table`                           | Tables mixing positional and keyed entries.                                                                     |
-| `almost_swapped`                        | `a = b; b = a`, which overwrites instead of swapping.                                                           |
-| `must_use`                              | Discarded results of pure library calls such as `math.floor`.                                                   |
-| `self_assignment`                       | Assignments that leave a value unchanged. **fix**                                                               |
-| `ignored_pcall_result`                  | Discarded `pcall`/`xpcall` results.                                                                             |
-| `unscoped_variables`                    | Assignments to undeclared globals.                                                                              |
-| `roblox_incorrect_color3_new_bounds`    | `Color3.new` arguments outside 0 to 1.                                                                          |
-| `roblox_manual_fromscale_or_fromoffset` | `UDim2.new` calls that should be `fromScale` or `fromOffset`.                                                   |
-| `roblox_prefer_get_players`             | `GetChildren` on the `Players` service.                                                                         |
-| `roblox_suspicious_udim2_new`           | `UDim2.new` with two arguments.                                                                                 |
-| `unused_variable`                       | Bindings that are never read. Parameters and loop variables are opt-in.                                         |
-| `restricted_globals`                    | Globals you configure as restricted.                                                                            |
-| `restricted_module_paths`               | `require` paths you configure as restricted.                                                                    |
-| `UnknownGlobal`                         | Reads of globals that are neither declared nor assigned.                                                        |
-| `GlobalUsedAsLocal`                     | Globals used only inside one function.                                                                          |
-| `LocalShadow`                           | Bindings that shadow a local or a referenced global.                                                            |
-| `SameLineStatement`                     | Statements that start on the same line as the previous one.                                                     |
-| `MultiLineStatement`                    | Statement continuations not indented past the statement start.                                                  |
-| `BuiltinGlobalWrite`                    | Assignments to declared globals.                                                                                |
-| `PlaceholderRead`                       | Reads of the `_` placeholder.                                                                                   |
-| `UnreachableCode`                       | Statements after `return`, `break`, `continue`, or `error`.                                                     |
-| `UnknownType`                           | Unknown type names compared with `type` or `typeof`.                                                            |
-| `ForRange`                              | Numeric loops whose bounds never iterate or miss the end value.                                                 |
-| `UnbalancedAssignment`                  | Assignments with different numbers of values and bindings.                                                      |
-| `ImplicitReturn`                        | Functions that can fall off the end after returning a value. Strict mode only.                                  |
-| `TableLiteral`                          | Duplicate table fields and indices.                                                                             |
-| `UninitializedLocal`                    | Locals that are read but never assigned.                                                                        |
-| `DuplicateFunction`                     | Functions defined twice in one block.                                                                           |
-| `DuplicateCondition`                    | Conditions repeated in an `if` chain or `and`/`or` chain.                                                       |
-| `DuplicateLocal`                        | Names declared twice in one statement.                                                                          |
-| `MisleadingAndOr`                       | `a and b or c` where `b` is `nil` or `false`.                                                                   |
-| `IntegerParsing`                        | Number literals that exceed their precision or range.                                                           |
-| `ComparisonPrecedence`                  | Comparisons whose precedence may mislead, such as `not a == b`.                                                 |
-| `CommentDirective`                      | Unknown, duplicated, or misplaced `--!` directives.                                                             |
-| `RedundantNativeAttribute`              | `@native` in a module with `--!native`.                                                                         |
-| `FormatString`                          | Invalid literal formats in `string.format`, `string.pack`, string patterns, and `os.date`.                      |
-| `TableOperations`                       | Off-by-one `table.insert`, `table.remove`, and `table.move` positions, and `table.create` with a table literal. |
-| `DeprecatedApi`                         | `table.getn`, `table.foreach`, `getfenv`/`setfenv` with a level, and functions marked `@deprecated`.            |
+| Rule                                    | Reports                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `bad_string_escape`                     | Unknown string escapes.                                                     |
+| `compare_nan`                           | `==` or `~=` with NaN, even against itself.                                 |
+| `constant_condition`                    | Conditions that always succeed or always fail.                              |
+| `constant_table_comparison`             | `t == {}` tests identity, not emptiness.                                    |
+| `length_as_condition`                   | `#t` as a condition; zero is truthy.                                        |
+| `zero_step_loop`                        | Numeric `for` with a zero step.                                             |
+| `divide_by_zero`                        | Division or modulo by literal zero.                                         |
+| `empty_if`                              | Empty conditional branches.                                                 |
+| `empty_loop`                            | Empty loop bodies.                                                          |
+| `if_same_then_else`                     | Identical branch bodies.                                                    |
+| `mixed_table`                           | Mixed list entries and keyed fields.                                        |
+| `almost_swapped`                        | `a = b; b = a` instead of a swap.                                           |
+| `must_use`                              | Discarded results of pure calls like `math.floor`.                          |
+| `self_assignment`                       | Redundant assignments like `x = x`. **fix**                                 |
+| `ignored_pcall_result`                  | Unchecked `pcall` or `xpcall` success flags.                                |
+| `unscoped_variables`                    | Assignments to undeclared globals.                                          |
+| `roblox_incorrect_color3_new_bounds`    | `Color3.new` components outside 0–1.                                        |
+| `roblox_manual_fromscale_or_fromoffset` | Zero offsets (`fromScale`) or zero scales (`fromOffset`).                   |
+| `roblox_prefer_get_players`             | `Players:GetChildren()` can include non-players.                            |
+| `roblox_suspicious_udim2_new`           | Two numbers set X scale and offset, not X and Y.                            |
+| `unused_variable`                       | Unread, unexported bindings outside `ignore_pattern`.                       |
+| `restricted_globals`                    | Access to globals listed in `names`.                                        |
+| `restricted_module_paths`               | String imports listed in `paths`.                                           |
+| `UnknownGlobal`                         | Reads of undeclared, unassigned globals.                                    |
+| `GlobalUsedAsLocal`                     | Globals confined to one function.                                           |
+| `LocalShadow`                           | Names hiding locals or referenced globals.                                  |
+| `SameLineStatement`                     | Consecutive statements starting on one line.                                |
+| `MultiLineStatement`                    | Continuations not indented past the statement start.                        |
+| `BuiltinGlobalWrite`                    | Writes to declared globals.                                                 |
+| `PlaceholderRead`                       | Reads of the `_` placeholder.                                               |
+| `UnreachableCode`                       | Statements after `return`, `break`, `continue`, or `error`.                 |
+| `UnknownType`                           | Unknown names compared with `type` or `typeof`.                             |
+| `ForRange`                              | Suspicious loop bounds, direction, or indexing.                             |
+| `UnbalancedAssignment`                  | Mismatched value and binding counts.                                        |
+| `ImplicitReturn`                        | Mixed explicit and implicit returns in strict mode.                         |
+| `TableLiteral`                          | Duplicate table keys or indices.                                            |
+| `UninitializedLocal`                    | Locals read but never assigned.                                             |
+| `DuplicateFunction`                     | Duplicate function definitions in one block.                                |
+| `DuplicateCondition`                    | Repeated conditions in `if`, `and`, or `or` chains.                         |
+| `DuplicateLocal`                        | Names repeated in one declaration.                                          |
+| `MisleadingAndOr`                       | `a and b or c` with `b` equal to `nil` or `false`.                          |
+| `IntegerParsing`                        | Numeric literals outside representable precision or range.                  |
+| `ComparisonPrecedence`                  | `not a == b` and other misleading comparisons.                              |
+| `CommentDirective`                      | Invalid, repeated, or misplaced `--!` directives.                           |
+| `RedundantNativeAttribute`              | `@native` in a `--!native` module.                                          |
+| `FormatString`                          | Invalid format, pack, pattern, replacement, or date strings.                |
+| `TableOperations`                       | Off-by-one positions or a shared table in `table.create`.                   |
+| `DeprecatedApi`                         | Deprecated table APIs, numeric `getfenv`/`setfenv`, or `@deprecated` calls. |
 
 ## Recommended
 
-Added by the `"recommended"` preset.
-
 | Rule                     | Reports                                                 |
 | ------------------------ | ------------------------------------------------------- |
-| `non_const_require`      | `require` calls whose argument is not statically known. |
-| `type_check_inside_call` | Comparisons passed to `type` or `typeof`.               |
-| `prefer_const`           | Locals never reassigned that could be `const`.          |
+| `non_const_require`      | `require` without one known path or instance.           |
+| `type_check_inside_call` | `type(x == 'number')` instead of `type(x) == 'number'`. |
+| `prefer_const`           | Locals never reassigned, even if their contents change. |
 
 ## All
 
-Added by the `"all"` preset.
+The three Luau unused-name rules skip `_` prefixes. `unused_variable` offers a configurable ignore pattern and optional parameter and loop checks.
 
-| Rule                       | Reports                                           |
-| -------------------------- | ------------------------------------------------- |
-| `and_or_conditional`       | `and`/`or` expressions used as conditionals.      |
-| `collapsible_if`           | Nested single-branch conditionals that can merge. |
-| `else_after_return`        | `else` branches after branches that return.       |
-| `negated_condition`        | Negated conditions with an `else` branch.         |
-| `parenthesized_conditions` | Unneeded parentheses around conditions. **fix**   |
-| `if_expression_assignment` | Branches that assign the same binding.            |
-| `global_usage`             | Every global access.                              |
-| `loop_invariant_call`      | Numeric calls with loop-invariant arguments.      |
-| `manual_table_clone`       | Loops that copy a table.                          |
-| `string_concat_in_loop`    | String concatenation inside loops.                |
-| `LocalUnused`              | Local bindings that are never used.               |
-| `FunctionUnused`           | Functions that are never used.                    |
-| `ImportUnused`             | `require` bindings that are never used.           |
+| Rule                       | Reports                                                     |
+| -------------------------- | ----------------------------------------------------------- |
+| `and_or_conditional`       | `and`/`or` in place of an `if` expression.                  |
+| `collapsible_if`           | Nested branches that can share one condition.               |
+| `else_after_return`        | `else` after all earlier branches return.                   |
+| `negated_condition`        | Negated conditions with swappable branches.                 |
+| `parenthesized_conditions` | Unnecessary parentheses around conditions. **fix**          |
+| `if_expression_assignment` | Branches assigning the same local.                          |
+| `global_usage`             | All global reads and writes.                                |
+| `loop_invariant_call`      | Repeated math calls with fixed inputs, like `math.sqrt(2)`. |
+| `manual_table_clone`       | Entry-copying loops replaceable by `table.clone`.           |
+| `string_concat_in_loop`    | Repeated copying of a growing string.                       |
+| `LocalUnused`              | Unused locals other than functions and imports.             |
+| `FunctionUnused`           | Functions never referenced in their module.                 |
+| `ImportUnused`             | Unused bindings from a single `require`.                    |

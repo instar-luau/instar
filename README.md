@@ -16,26 +16,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/instar-luau/instar" alt="MIT license"></a>
 </p>
 
-## Why Instar?
-
-**One Luau toolchain. Less setup.**
-
-- **Check, lint, format, and edit with one executable.** Use the same tool locally, in CI, and through your editor's language-server client.
-- **Your Roblox project is already configuration.** With Rojo on `PATH`, Instar discovers `*.project.json`, generates sourcemaps, and enables Roblox types automatically.
-- **One project configuration for terminal and editor.** Share checking, linting, formatting, and module-resolution settings through `instar.toml`. Existing `.luaurc` and `.config.luau` settings work too.
-- **Understand changes before applying them.** Get source-highlighted diagnostics, formatting previews, and explicit lint fixes.
-- **Navigate the whole project.** Cross-module definitions and rename, automatic imports, type hints, and Roblox API documentation are available through the language server.
-
-### See it work
-
-Project-wide checking, Roblox linting, and formatting across a ten-module example:
+With Rojo on `PATH`, Instar generates sourcemaps from `*.project.json` and loads Roblox types automatically.
 
 ![Instar checking, linting, and formatting a Roblox project](media/terminal.gif)
 
 <details>
-<summary>Editor workflow in Mitos</summary>
-
-Live diagnostics, cross-file navigation and rename, completion, and Roblox documentation:
+<summary>Editor demo in Mitos</summary>
 
 ![Instar language-server features in Mitos](media/editor.gif)
 
@@ -43,45 +29,42 @@ Live diagnostics, cross-file navigation and rename, completion, and Roblox docum
 
 ## Install
 
+**macOS or Linux**
+
 ```sh
 curl -LsSf https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.sh | sh
 ```
+
+**Windows (PowerShell)**
 
 ```powershell
 irm https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.ps1 | iex
 ```
 
+**mise**
+
 ```sh
 mise use github:instar-luau/instar
 ```
 
-Or download an archive from [Releases](https://github.com/instar-luau/instar/releases). Builds cover macOS, Linux (glibc), and Windows on x86-64 and ARM64.
+[Archives](https://github.com/instar-luau/instar/releases): macOS, Linux (glibc), and Windows on x86-64 and ARM64.
 
 ## Usage
 
-Run from your project directory, or pass a file or directory:
+Pass files, directories, globs, or `-` for stdin. The default is the current directory.
 
 ```sh
 instar check
 instar check src --watch
-instar format --check
-instar lint
 instar lint --json
+instar format --check
 ```
 
-`instar format` writes changes. Use `--preview` to see a diff first. Lint fixes require `--fix`:
-
-```sh
-instar format --preview
-instar format
-instar lint --fix
-```
-
-See `instar --help` or `instar <command> --help` for more options.
+`format --check` fails on unformatted files. `format` and `lint --fix` write changes unless you add `--preview`.
 
 ## Configuration
 
-Add an `instar.toml` to your project. For example:
+The CLI and editor share [`instar.toml`](configuration.md), `.luaurc`, and `.config.luau`.
 
 ```toml
 exclude = ["Packages/**"]
@@ -94,11 +77,65 @@ indent_style = "spaces"
 width = 100
 ```
 
-Instar also reads `.luaurc` and `.config.luau`. See the [configuration manual](configuration.md) for all project and LSP settings.
+[Lint rules and automatic fixes](rules.md)
 
 ## Editor
 
-Configure your editor's LSP client to run `instar server` for Luau files over standard input and output. Use your project root as the workspace directory.
+| Editor        | Setup                                           |
+| ------------- | ----------------------------------------------- |
+| VS Code       | [Marketplace] · [Open VSX] · [Configuration]    |
+| Zed           | [Development extension](editors/zed)            |
+| Neovim 0.11+  | [Native LSP][neovim] in `init.lua`              |
+| Helix         | [`languages.toml`][helix]                       |
+| Mitos         | [`languages.toml`][mitos]                       |
+| Other editors | Run `instar server` over stdio at project root. |
+
+[Marketplace]: https://marketplace.visualstudio.com/items?itemName=Instar.instar
+[Open VSX]: https://open-vsx.org/extension/Instar/instar
+[Configuration]: editors/vscode/README.md
+[neovim]: https://neovim.io/doc/user/lsp.html
+[helix]: https://docs.helix-editor.com/languages.html
+[mitos]: https://mitos.computer/docs/configuration#languagestoml-reference
+
+<details>
+<summary>Zed</summary>
+
+1. [Install Rust via rustup](https://zed.dev/docs/extensions/developing-extensions) and clone this repository.
+2. Run **zed: install dev extension** from the command palette and select `editors/zed`.
+
+Zed uses `instar` from `PATH` or downloads it automatically.
+
+</details>
+
+<details>
+<summary>Neovim 0.11+</summary>
+
+[Install Instar](#install) on `PATH` and add this to `init.lua`:
+
+```lua
+vim.lsp.config("instar", {
+    cmd = { "instar", "server" },
+    filetypes = { "luau" },
+    root_markers = { "instar.toml", "default.project.json", ".git" },
+})
+
+vim.lsp.enable("instar")
+```
+
+</details>
+
+<details>
+<summary>Helix and Mitos</summary>
+
+[Install Instar](#install) on `PATH` and override the built-in Luau server in `languages.toml`:
+
+```toml
+[language-server.luau]
+command = "instar"
+args = ["server"]
+```
+
+</details>
 
 ## Acknowledgments
 

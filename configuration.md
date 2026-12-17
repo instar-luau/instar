@@ -1,126 +1,119 @@
 # Configuration
 
-`instar.toml` holds project settings shared by the terminal commands and language server. [LSP settings](#lsp-settings) control editor behavior.
-
-Fields are optional unless marked required. Unknown fields are errors.
-
-## Contents
-
-- [Loading and precedence](#loading-and-precedence)
-- [File selection](#file-selection)
-- [Type checking](#type-checking)
-- [Formatting](#formatting)
-- [Linting](#linting)
-- [Module resolution](#module-resolution)
-- [Environments](#environments)
-- [Luau flags](#luau-flags)
-- [Configuration schema](#configuration-schema)
-- [LSP settings](#lsp-settings)
+`instar.toml` applies to the CLI and language server. [LSP settings](#lsp-settings) apply only to the editor. Unknown fields are errors.
 
 ## Loading and precedence
 
-Instar loads ancestor and nested `instar.toml` files. Precedence, lowest first:
+Later settings win. Tables merge by key; arrays replace. Relative paths and patterns start at the defining file's directory.
 
 1. Defaults.
-2. `.luaurc` or `.config.luau`: checking mode, globals, and aliases.
-3. `instar.toml`, outermost to innermost.
+2. `.luaurc` or `.config.luau` (mode, globals, aliases). Use only one per directory.
+3. `instar.toml` files, outermost first.
 4. Command-line overrides.
 
-Tables merge; arrays replace. Relative paths and patterns use the defining file's directory.
-
-The language server reports invalid settings on the affected `instar.toml`. It keeps the last valid version of that file or inherits settings from the parent directory and defaults. Saving a correction clears the error and reapplies the settings. Terminal commands reject invalid configuration.
-
-A directory cannot contain both `.luaurc` and `.config.luau`. Source checking directives override `check.mode`.
+Invalid `instar.toml` stops the CLI. The server reports errors on that file and keeps its last valid settings, falling back to inherited settings until you save a correction.
 
 ### Command-line overrides
 
-`--configuration PATH` loads the named files instead of discovering `instar.toml`. Repeat it to load files in order. Instar still discovers `.luaurc` and `.config.luau`.
-
-`--set FIELD=JSON` applies after files, in argument order. Relative paths use the project root, set with `--root`.
+- Repeat `--configuration PATH` to replace `instar.toml` discovery with ordered files. Native Luau settings still load.
+- Repeat `--set FIELD=JSON` to override individual fields in order. Paths use the project root (`--root`).
+- `--include`, `--exclude`, `check --mode`, and `lint --rule` override `--set` for that command. `--rule` runs only the named rules.
 
 ```sh
 instar format --set format.width=100 --preview
 ```
 
-`--include` and `--exclude` replace selection patterns for the command's operation. `check --mode` overrides `check.mode`. `lint --rule` enables only the named rules. These command-specific overrides apply after `--set` assignments.
-
 ## File selection
 
-| Field     | Type             | Default | Meaning                                                                  |
-| --------- | ---------------- | ------- | ------------------------------------------------------------------------ |
-| `include` | Array of strings | Omitted | Shared inclusion patterns. Omission includes all supported source files. |
-| `exclude` | Array of strings | Omitted | Shared exclusion patterns. Omission excludes nothing.                    |
+| Field     | Type         | Default | Meaning                                                  |
+| --------- | ------------ | ------- | -------------------------------------------------------- |
+| `include` | String array | Omitted | Select all sources if omitted. `[]` selects none.        |
+| `exclude` | String array | Omitted | Remove matching paths. `[]` clears inherited exclusions. |
 
-`[check]`, `[index]`, `[format]`, and `[lint]` also accept these fields, each replacing its shared counterpart independently. `[index]` controls the workspace index used for symbols and automatic imports.
+`[check]`, `[format]`, `[lint]`, and `[index]` can override either field independently. The index supplies workspace symbols and automatic imports.
 
-- Patterns use gitignore syntax. Command-line input globs are applied before these patterns.
-- Negation removes paths from `include` and restores them in `exclude`. Excluded parents stay excluded. An include list with only negations starts with all paths included.
-- `include = []` selects nothing; `exclude = []` clears inherited exclusions.
-- Traversal includes hidden and gitignored `.luau` and `.lua` files, without following directory symlinks.
-- Explicit files bypass selection for check, format, and lint. Index selection always applies.
+- Patterns use gitignore syntax. `!` removes matches from `include` and restores them in `exclude` unless a parent remains excluded. An all-negative `include` starts with every file.
+- Traversal includes hidden and gitignored `.luau` and `.lua` files and skips directory symlinks.
+- CLI globs narrow the search first. Explicit files bypass selection except for indexing.
 
 ## Automatic imports
 
 `[import]`
 
-| Field     | Type             | Default | Meaning                                                          |
-| --------- | ---------------- | ------- | ---------------------------------------------------------------- |
-| `roots`   | Array of strings | `[]`    | Dependency directory globs. Empty leaves discovery unrestricted. |
-| `include` | Array of strings | `[]`    | Allow modules matching any pattern. Empty allows all.            |
-| `exclude` | Array of strings | `[]`    | Exclude modules matching any pattern.                            |
+| Field     | Type                       | Default | Meaning                                                       |
+| --------- | -------------------------- | ------- | ------------------------------------------------------------- |
+| `roots`   | String array               | `[]`    | Dependency directory globs for [member suggestions](#import). |
+| `include` | Array of strings or tables | `[]`    | Allow only matching suggestions. `[]` allows all.             |
+| `exclude` | Array of strings or tables | `[]`    | Hide matches even when explicitly included.                   |
+
+Each `include` or `exclude` entry is a module path glob or a table with one or more selectors. All supplied selectors must match.
+
+| Selector | Matches                              |
+| -------- | ------------------------------------ |
+| `module` | Module path glob.                    |
+| `name`   | Exact, case-sensitive name.          |
+| `kind`   | `"module"`, `"member"`, or `"type"`. |
 
 ```toml
 [import]
 roots = ["places/*/packages"]
-exclude = ["src/internal/**"]
+exclude = ["src/internal/**", { module = "src/log.luau", name = "debug", kind = "member" }]
 ```
 
-- Within dependency roots, `.`/`_`-prefixed directories are private, and `init.luau` or `init.lua` defines a module boundary.
+Within dependency roots, `.` and `_` prefixes mark private directories. A directory with `init.luau` or `init.lua` exposes only that entry point to outside callers.
 
 ## Type checking
 
 `[check]`
 
-| Field  | Type   | Default       | Meaning                                                    |
-| ------ | ------ | ------------- | ---------------------------------------------------------- |
-| `mode` | String | `"nonstrict"` | Checking mode for sources without an overriding directive. |
+| Field  | Type   | Default       | Meaning                                                |
+| ------ | ------ | ------------- | ------------------------------------------------------ |
+| `mode` | String | `"nonstrict"` | A file directive such as `--!strict` takes precedence. |
 
-Modes are `"strict"`, `"nonstrict"`, and `"nocheck"`. `"nocheck"` disables ordinary type diagnostics.
+| Mode          | Behavior                             |
+| ------------- | ------------------------------------ |
+| `"nonstrict"` | Allows `any` for unannotated values. |
+| `"strict"`    | Checks uses against inferred types.  |
+| `"nocheck"`   | Reports syntax errors only.          |
 
 ## Formatting
 
 `[format]`
 
-| Field           | Type             | Default           | Accepted values or meaning                            |
-| --------------- | ---------------- | ----------------- | ----------------------------------------------------- |
-| `width`         | Positive integer | `120`             | Target line width.                                    |
-| `indent_style`  | String           | `"tabs"`          | `"tabs"` or `"spaces"`.                               |
-| `indent_width`  | Positive integer | `4`               | Indentation width.                                    |
-| `line_ending`   | String           | `"lf"`            | `"lf"` or `"crlf"`.                                   |
-| `quote_style`   | String           | `"prefer_double"` | Quoting policy, listed below.                         |
-| `final_newline` | Boolean          | `true`            | Emit a final line ending for whole-source formatting. |
+| Field           | Type             | Default           | Meaning                                                     |
+| --------------- | ---------------- | ----------------- | ----------------------------------------------------------- |
+| `width`         | Positive integer | `120`             | Target line length in columns.                              |
+| `indent_style`  | String           | `"tabs"`          | `"tabs"` or `"spaces"`.                                     |
+| `indent_width`  | Positive integer | `4`               | Columns per tab or spaces per indentation level.            |
+| `line_ending`   | String           | `"lf"`            | `"lf"` or `"crlf"`.                                         |
+| `quote_style`   | String           | `"prefer_double"` | Delimiters for quoted strings; see below.                   |
+| `final_newline` | Boolean          | `true`            | End the file with a newline when formatting the whole file. |
 
-| Value             | Meaning                                                   |
-| ----------------- | --------------------------------------------------------- |
-| `"prefer_double"` | Prefer double quotes unless single quotes avoid escaping. |
-| `"prefer_single"` | Prefer single quotes unless double quotes avoid escaping. |
-| `"double"`        | Always use double quotes.                                 |
-| `"single"`        | Always use single quotes.                                 |
-| `"preserve"`      | Keep existing quotes.                                     |
+| Quote style       | Behavior                                              |
+| ----------------- | ----------------------------------------------------- |
+| `"prefer_double"` | Use double quotes unless single quotes avoid escapes. |
+| `"prefer_single"` | Use single quotes unless double quotes avoid escapes. |
+| `"double"`        | Force double quotes.                                  |
+| `"single"`        | Force single quotes.                                  |
+| `"preserve"`      | Keep existing delimiters.                             |
 
 ### `[format.require]`
 
-| Field         | Type                       | Default                          | Accepted values or meaning                          |
-| ------------- | -------------------------- | -------------------------------- | --------------------------------------------------- |
-| `order`       | String                     | `"preserve"`                     | `"preserve"`, `"alphabetical"`, or `"grouped"`.     |
-| `groups`      | Array of strings or tables | `["alias", "relative", "other"]` | Require groups, checked in order. First match wins. |
-| `blank_lines` | String                     | `"between_groups"`               | `"between_groups"` or `"none"`.                     |
+| Field         | Type                       | Default                          | Meaning                                         |
+| ------------- | -------------------------- | -------------------------------- | ----------------------------------------------- |
+| `order`       | String                     | `"preserve"`                     | `"preserve"`, `"alphabetical"`, or `"grouped"`. |
+| `groups`      | Array of strings or tables | `["alias", "relative", "other"]` | First match wins. Unmatched paths go last.      |
+| `blank_lines` | String                     | `"between_groups"`               | `"between_groups"` or `"none"`.                 |
 
-Imports form service, module, and member blocks. `"preserve"` retains order within each block; `"alphabetical"` sorts by path; `"grouped"` sorts by configured group, then path. Member paths come from their originating modules.
+Services, modules, and members form separate blocks. `"preserve"` keeps order within each block. `"alphabetical"` sorts by path; `"grouped"` sorts by group, then path. Members use their module's path.
 
-Standard groups are `"alias"` for paths starting with `@`, `"relative"` for paths starting with `./` or `../`, and `"other"` for any remaining path. Unmatched requires form a trailing group.
+| Group        | Matches                            |
+| ------------ | ---------------------------------- |
+| `"alias"`    | Paths starting with `@`.           |
+| `"relative"` | Paths starting with `./` or `../`. |
+| `"other"`    | All remaining paths.               |
 
-A custom group requires `name` and `patterns`. Names must contain non-whitespace text and be unique across all groups. The names `alias`, `relative`, and `other` are reserved. `patterns` must contain at least one non-whitespace glob pattern. Globs match module paths.
+Custom groups need a unique nonblank name outside these reserved names and at least one nonblank path glob.
 
 ```toml
 [format.require]
@@ -132,29 +125,27 @@ groups = [{ name = "packages", patterns = ["@packages/**"] }, "alias", "relative
 
 `[lint]`
 
-| Field     | Type             | Default | Meaning                                       |
-| --------- | ---------------- | ------- | --------------------------------------------- |
-| `presets` | Array of strings | `[]`    | Presets applied in order.                     |
-| `rules`   | Table            | `{}`    | Overrides by exact, case-sensitive rule name. |
+| Field     | Type         | Default | Meaning                                                   |
+| --------- | ------------ | ------- | --------------------------------------------------------- |
+| `presets` | String array | `[]`    | Last preset wins. `[]` selects correctness rules.         |
+| `rules`   | Table        | `{}`    | Overrides by exact, case-sensitive [rule name](rules.md). |
 
-By default, correctness rules are enabled at `"warn"` severity. Each preset replaces the previous rule selection:
+| Preset          | Enabled rules                  |
+| --------------- | ------------------------------ |
+| `"correctness"` | Correctness only.              |
+| `"recommended"` | Correctness and recommended.   |
+| `"all"`         | Every rule.                    |
+| `"none"`        | Only explicitly enabled rules. |
 
-| Preset          | Selection                          |
-| --------------- | ---------------------------------- |
-| `"correctness"` | Correctness rules.                 |
-| `"recommended"` | Correctness and recommended rules. |
-| `"all"`         | Every rule.                        |
-| `"none"`        | No rules.                          |
+### `[lint.rules.NAME]`
 
-`[lint.rules.NAME]` overrides presets:
+| Field      | Type    | Default          | Meaning                                     |
+| ---------- | ------- | ---------------- | ------------------------------------------- |
+| `enabled`  | Boolean | Preset selection | Override the preset for this rule.          |
+| `severity` | String  | `"warn"`         | `"error"`, `"warn"`, `"info"`, or `"hint"`. |
+| `settings` | Table   | Rule defaults    | [Rule parameters](#rule-parameters).        |
 
-| Field      | Type    | Default          | Meaning                                                                                |
-| ---------- | ------- | ---------------- | -------------------------------------------------------------------------------------- |
-| `enabled`  | Boolean | Preset selection | Enable or disable the rule.                                                            |
-| `severity` | String  | `"warn"`         | `"error"`, `"warn"`, `"info"`, or `"hint"`. Does not enable a disabled rule by itself. |
-| `settings` | Table   | Rule defaults    | Rule-specific configuration, described below.                                          |
-
-A severity string is shorthand that also enables the rule:
+A severity string enables the rule. Setting only `severity` in a table leaves `enabled` unchanged.
 
 ```toml
 [lint]
@@ -165,96 +156,71 @@ unused_variable = "error"
 LocalShadow = { enabled = false }
 ```
 
-### Rule catalog
-
-[Lint rules](rules.md) lists every rule, its preset, and what it reports.
-
 ### Rule parameters
 
-Only `unused_variable`, `prefer_const`, `restricted_globals`, and `restricted_module_paths` accept parameters. Other rules reject nonempty parameter tables.
+`[lint.rules.NAME.settings]`
 
-For a rule named `NAME`, `[lint.rules.NAME.settings]` has these fields:
+| Field        | Type   | Default  | Meaning                              |
+| ------------ | ------ | -------- | ------------------------------------ |
+| `rule`       | String | Required | Must match `NAME` exactly.           |
+| `parameters` | Table  | `{}`     | Only the options below are accepted. |
 
-| Field        | Type   | Default  | Meaning                                                       |
-| ------------ | ------ | -------- | ------------------------------------------------------------- |
-| `rule`       | String | Required | Must equal `NAME`.                                            |
-| `parameters` | Table  | `{}`     | Parameters for this rule. Unknown parameter names are errors. |
-
-#### `unused_variable`
-
-Under `[lint.rules.unused_variable.settings.parameters]`:
-
-| Field            | Type    | Default | Meaning                                                                        |
-| ---------------- | ------- | ------- | ------------------------------------------------------------------------------ |
-| `parameters`     | Boolean | `false` | Check unused function parameters.                                              |
-| `loop_variables` | Boolean | `false` | Check unused loop variables.                                                   |
-| `ignore_pattern` | String  | `"^_"`  | Regular expression for ignored variable names. Invalid expressions are errors. |
-
-#### `prefer_const`
-
-Under `[lint.rules.prefer_const.settings.parameters]`:
-
-| Field                       | Type    | Default | Meaning                                     |
-| --------------------------- | ------- | ------- | ------------------------------------------- |
-| `mutated_tables_stay_local` | Boolean | `false` | Keep bindings to mutated tables as `local`. |
-
-#### `restricted_globals`
-
-`[lint.rules.restricted_globals.settings.parameters.names]` maps global names to reasons shown in diagnostics. It defaults to an empty table.
-
-Names must be Luau identifiers: an ASCII letter or underscore followed by ASCII letters, digits, or underscores, and not a reserved word. Reasons must contain non-whitespace text. Neither names nor reasons can contain NUL characters.
+| Rule                      | Parameter                   | Type    | Default | Meaning                                          |
+| ------------------------- | --------------------------- | ------- | ------- | ------------------------------------------------ |
+| `unused_variable`         | `parameters`                | Boolean | `false` | Check unused function parameters.                |
+| `unused_variable`         | `loop_variables`            | Boolean | `false` | Check unused loop variables.                     |
+| `unused_variable`         | `ignore_pattern`            | String  | `"^_"`  | Regular expression for names to skip.            |
+| `prefer_const`            | `mutated_tables_stay_local` | Boolean | `false` | Keep mutated tables `local`.                     |
+| `restricted_globals`      | `names`                     | Table   | `{}`    | Global names mapped to diagnostic reasons.       |
+| `restricted_module_paths` | `paths`                     | Table   | `{}`    | Exact import paths mapped to diagnostic reasons. |
 
 ```toml
+[lint.rules.unused_variable.settings]
+rule = "unused_variable"
+
+[lint.rules.unused_variable.settings.parameters]
+parameters = true
+loop_variables = true
+ignore_pattern = "^(_|ignored)"
+
 [lint.rules.restricted_globals.settings]
 rule = "restricted_globals"
+parameters.names.print = "Use the project logger."
 
-[lint.rules.restricted_globals.settings.parameters.names]
-print = "Use the project logger."
-```
-
-#### `restricted_module_paths`
-
-`[lint.rules.restricted_module_paths.settings.parameters.paths]` maps module paths to reasons shown in diagnostics. It defaults to an empty table.
-
-Paths must be nonempty, have no surrounding whitespace, and contain no NUL characters. Reasons must contain non-whitespace text and no NUL characters.
-
-```toml
 [lint.rules.restricted_module_paths.settings]
 rule = "restricted_module_paths"
-
-[lint.rules.restricted_module_paths.settings.parameters.paths]
-"../internal" = "Use the public module."
+parameters.paths."../internal" = "Use the public module."
 ```
+
+Globals must match `[A-Za-z_][A-Za-z0-9_]*` and cannot be keywords. Paths must be nonempty and trimmed. Reasons cannot be blank. NUL is forbidden in all three.
 
 ## Module resolution
 
 `[resolve]`
 
-| Field        | Type             | Default | Meaning                                                               |
-| ------------ | ---------------- | ------- | --------------------------------------------------------------------- |
-| `aliases`    | Table of strings | `{}`    | Alias names mapped to directories, merged with native Luau aliases.   |
-| `sourcemaps` | Array of paths   | Omitted | Explicit Roblox sourcemaps. Omission allows automatic discovery.      |
-| `generator`  | Table            | Omitted | Explicit sourcemap command. Omission allows automatic Rojo discovery. |
+| Field        | Type             | Default | Meaning                                                          |
+| ------------ | ---------------- | ------- | ---------------------------------------------------------------- |
+| `aliases`    | Table of strings | `{}`    | Names mapped to directories, merged with Luau aliases.           |
+| `sourcemaps` | Path array       | Omitted | Replace discovery with explicit maps. `[]` loads none from disk. |
+| `generator`  | Table            | Omitted | Replace Rojo discovery; can supplement explicit maps.            |
 
-Alias names are case-insensitive; duplicates differing only in case are errors.
+Alias names are case-insensitive. Duplicates are errors.
 
 ### Sourcemap discovery
 
-- By default, Instar runs `rojo sourcemap` for each `*.project.json`. It skips hidden paths, ignored paths, and projects matched by shared `exclude` patterns.
-- Without a generator, it searches for the nearest ancestor `sourcemap.json`. Paths inside that map use the map's directory.
-- Setting `sourcemaps` disables automatic discovery. `[]` disables it entirely. Paths inside explicit maps use the workspace root.
-- An explicit generator replaces Rojo discovery and can run alongside explicit maps. An empty command still allows ancestor map discovery when `sourcemaps` is omitted.
+1. Instar runs `rojo sourcemap` for each `*.project.json`, skipping hidden, ignored, and globally excluded paths.
+2. Without a generator, it looks for the nearest ancestor `sourcemap.json`. Paths in that map use its directory.
+
+Paths inside explicit maps use the workspace root.
 
 ### `[resolve.generator]`
 
-| Field     | Type             | Default | Meaning                                             |
-| --------- | ---------------- | ------- | --------------------------------------------------- |
-| `command` | String           | `""`    | Executable name or path. Empty disables generation. |
-| `args`    | Array of strings | `[]`    | Arguments passed in both modes.                     |
+| Field     | Type         | Default | Meaning                                             |
+| --------- | ------------ | ------- | --------------------------------------------------- |
+| `command` | String       | `""`    | Executable name or path. Empty disables generation. |
+| `args`    | String array | `[]`    | Arguments for both batch and watch modes.           |
 
-Instar runs the command from the configuration file's directory, or the project root for command-line overrides. The CLI reads the first sourcemap from stdout. The server and `--watch` keep reading updates, one JSON map per line.
-
-To include non-script instances for a Rojo project:
+An empty `command` still allows ancestor lookup when `sourcemaps` is omitted.
 
 ```toml
 [resolve.generator]
@@ -262,33 +228,34 @@ command = "rojo"
 args = ["sourcemap", "default.project.json", "--include-non-scripts", "--watch"]
 ```
 
-Generators execute local programs. Use configuration from sources you trust.
+Only use trusted configurations. Instar runs `command` from the defining directory or, for CLI overrides, the project root. Emit one JSON map per line on stdout. The CLI reads the first; `--watch` and the server keep reading updates.
 
 ## Environments
 
 `[environment]`
 
-| Field          | Type             | Default  | Meaning                                                                        |
-| -------------- | ---------------- | -------- | ------------------------------------------------------------------------------ |
-| `roblox`       | Boolean          | Omitted  | Automatic Roblox selection. `true` enables it explicitly. `false` disables it. |
-| `security`     | String           | `"none"` | Roblox capability profile.                                                     |
-| `globals`      | Array of strings | `[]`     | Additional declared global names, replacing inherited globals.                 |
-| `capabilities` | Path             | Omitted  | JSON file supplying custom class capabilities.                                 |
-| `groups`       | Array of tables  | `[]`     | Ordered custom declaration and documentation groups.                           |
+| Field          | Type            | Default  | Meaning                                                                             |
+| -------------- | --------------- | -------- | ----------------------------------------------------------------------------------- |
+| `roblox`       | Boolean         | Omitted  | Infer from maps. `true` loads declarations without a map; `false` disables support. |
+| `security`     | String          | `"none"` | Roblox API access by script type.                                                   |
+| `globals`      | String array    | `[]`     | Extra declared names, replacing inherited globals.                                  |
+| `capabilities` | Path            | Omitted  | JSON file replacing [class permissions](#custom-capabilities).                      |
+| `groups`       | Array of tables | `[]`     | Custom declarations and documentation in load order.                                |
 
-Roblox is enabled automatically when sourcemaps or generators are present. `true` enables declarations without a sourcemap; `false` disables Roblox support.
-
-Security profiles are `"none"` for standard scripts, `"local"` for local scripts, `"plugin"` for plugins, and `"roblox"` for Roblox-internal capabilities.
+| Security profile | API access            |
+| ---------------- | --------------------- |
+| `"none"`         | Standard scripts.     |
+| `"local"`        | Local scripts.        |
+| `"plugin"`       | Studio plugins.       |
+| `"roblox"`       | Roblox-internal APIs. |
 
 ### `[[environment.groups]]`
 
-| Field           | Type           | Default  | Meaning                                                                |
-| --------------- | -------------- | -------- | ---------------------------------------------------------------------- |
-| `namespace`     | String         | Required | Custom documentation namespace beginning with `@`, such as `@project`. |
-| `definitions`   | Array of paths | `[]`     | Ordered Luau declaration files.                                        |
-| `documentation` | Array of paths | `[]`     | Ordered JSON documentation files with prepared Markdown.               |
-
-Namespace schema: `@[A-Za-z0-9_-]+`. Documentation JSON maps symbols to values; the last file wins for duplicate symbols.
+| Field           | Type       | Default  | Meaning                                      |
+| --------------- | ---------- | -------- | -------------------------------------------- |
+| `namespace`     | String     | Required | Symbol prefix matching `@[A-Za-z0-9_-]+`.    |
+| `definitions`   | Path array | `[]`     | Luau declaration files in load order.        |
+| `documentation` | Path array | `[]`     | JSON catalogs in load order. Later keys win. |
 
 ```toml
 [[environment.groups]]
@@ -297,9 +264,18 @@ definitions = ["types/project.d.luau"]
 documentation = ["types/documentation.json"]
 ```
 
+Use `/global/` for values and `/globaltype/` for types:
+
+```json
+{
+  "@project/global/log": "Write a message to the project log.",
+  "@project/globaltype/Level": { "documentation": "Minimum severity to log." }
+}
+```
+
 ### Custom capabilities
 
-`environment.capabilities` replaces the class capability list. All fields shown below are required except `properties`, which defaults to `[]`.
+In the `environment.capabilities` file, only `properties` is optional (default `[]`).
 
 ```json
 {
@@ -316,71 +292,57 @@ documentation = ["types/documentation.json"]
 
 ## Luau flags
 
-`[flags]` maps bundled Luau flag names to booleans or signed 32-bit integers. Default: `{}`, keeping upstream defaults. Use registered names without `FFlag` or `FInt` prefixes; names and types must match.
-
-All modules and concurrent frontends must use the same effective flags, including across nested configurations and LSP workspaces.
+`[flags]` overrides bundled Luau defaults. Use registered names without `FFlag` or `FInt` prefixes and matching boolean or signed 32-bit integer values. All modules and workspaces in one process must agree.
 
 ## Configuration schema
 
-Generate `assets/schema.json` for a TOML language server:
-
-```sh
-instar assets --generate schema --output assets
-```
+Run `instar assets --associate tombi` or `instar assets --associate taplo` for the published schema. Generate the installed version's schema locally with `instar assets --generate schema --output assets`.
 
 ## LSP settings
-
-Send LSP settings in your client's `instar` section:
 
 ```json
 {
   "instar": {
     "diagnostic_scope": "workspace",
-    "hints": {
-      "parameter_names": false
-    }
+    "hints": { "parameter_names": false }
   }
 }
 ```
 
-### Delivery and precedence
+- `initializationOptions` takes the inner object. `workspace/didChangeConfiguration` accepts either form.
+- `workspace/configuration` requests `instar` per folder. Folder settings override notifications. A null response falls back to notifications; without either, existing settings remain.
+- Each update replaces the object. Omitted fields reset to defaults. Invalid settings trigger a notification and leave the last valid settings or defaults in effect.
 
-- `initializationOptions` takes the settings directly, without an `instar` wrapper.
-- `workspace/configuration` requests the `instar` section per workspace folder.
-- `workspace/didChangeConfiguration` accepts wrapped or unwrapped settings. Folder responses override notifications; null responses fall back to notifications. If both are absent, existing settings remain.
-- Settings replace the previous object. Omitted fields reset to defaults.
-- Invalid settings trigger an editor notification. Each workspace keeps its last valid settings or starts with defaults. Corrected settings take effect without restarting the server.
-
-### Editor fields
-
-| Field                 | Type               | Default        | Meaning                                                                       |
-| --------------------- | ------------------ | -------------- | ----------------------------------------------------------------------------- |
-| `diagnostic_scope`    | String             | `"open_files"` | `"open_files"` or `"workspace"`. Controls type-checking and lint diagnostics. |
-| `completion_snippets` | Boolean            | `true`         | Allow completion snippets when the client supports them.                      |
-| `import`              | Object             | Defaults below | Automatic import completion settings.                                         |
-| `hints`               | Object of booleans | All enabled    | Inlay hint settings.                                                          |
-
-`"workspace"` adds project-selected files to open-document checking and linting when a workspace directory is available.
+| Field                 | Type    | Default        | Meaning                                                          |
+| --------------------- | ------- | -------------- | ---------------------------------------------------------------- |
+| `diagnostic_scope`    | String  | `"open_files"` | `"workspace"` adds selected project files when a folder is open. |
+| `completion_snippets` | Boolean | `true`         | Use snippets when supported by the client.                       |
+| `import`              | Object  | See below      | [Automatic import suggestions](#import).                         |
+| `hints`               | Object  | All enabled    | [Inline type and parameter hints](#hints).                       |
 
 ### `import`
 
-| Field     | Type    | Default    | Meaning                                                                              |
-| --------- | ------- | ---------- | ------------------------------------------------------------------------------------ |
-| `enabled` | Boolean | `true`     | Offer automatic imports.                                                             |
-| `require` | String  | `"string"` | `"string"` for module-path requires or `"instance"` for Roblox instance expressions. |
-| `binding` | String  | `"local"`  | `"local"` or `"const"` for inserted bindings.                                        |
-| `members` | String  | `"all"`    | Member suggestions, defined below.                                                   |
+| Field     | Type    | Default    | Meaning                                                      |
+| --------- | ------- | ---------- | ------------------------------------------------------------ |
+| `enabled` | Boolean | `true`     | Suggest missing imports in completions.                      |
+| `require` | String  | `"string"` | `"string"` for paths or `"instance"` for Roblox expressions. |
+| `binding` | String  | `"local"`  | Declare imported values with `"local"` or `"const"`.         |
+| `members` | String  | `"all"`    | Which modules supply member suggestions.                     |
 
-- `"all"`: members from every eligible module.
-- `"project"`: members outside [dependency roots](#automatic-imports), plus members of modules imported in the current file.
-- `"imported"`: members of modules imported in the current file.
-- `"none"`: disable member auto-imports.
+| `members`    | Eligible modules                                                   |
+| ------------ | ------------------------------------------------------------------ |
+| `"all"`      | All modules allowed by [import filters](#automatic-imports).       |
+| `"project"`  | Modules outside dependency roots plus those already imported here. |
+| `"imported"` | Only modules already imported in this file.                        |
+| `"none"`     | No member suggestions.                                             |
 
 ### `hints`
 
-| Field             | Type    | Default | Meaning                                                        |
-| ----------------- | ------- | ------- | -------------------------------------------------------------- |
-| `variable_types`  | Boolean | `true`  | Show inferred variable type hints.                             |
-| `parameter_names` | Boolean | `true`  | Show parameter name hints.                                     |
-| `return_types`    | Boolean | `true`  | Show inferred return type hints.                               |
-| `hide_obvious`    | Boolean | `true`  | Hide hints classified as obvious. Set to `false` to show them. |
+| Field             | Type    | Default | Meaning                                                                 |
+| ----------------- | ------- | ------- | ----------------------------------------------------------------------- |
+| `variable_types`  | Boolean | `true`  | Show inferred types beside locals and parameters.                       |
+| `parameter_names` | Boolean | `true`  | Label arguments at call sites.                                          |
+| `return_types`    | Boolean | `true`  | Show inferred returns after parameter lists.                            |
+| `hide_obvious`    | Boolean | `true`  | Skip types for literal initializers and labels matching argument names. |
+
+Literal initializers: `nil`, booleans, numbers, and strings.
