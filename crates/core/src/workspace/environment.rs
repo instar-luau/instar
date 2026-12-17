@@ -47,7 +47,23 @@ impl Workspace {
             return Ok(None);
         };
 
-        Ok(registry.document(self, namespace)?.get(symbol).cloned())
+        self.assets
+            .documentation(namespace, symbol, &self.cancellation.borrow())
+            .map_err(Error::from)
+    }
+
+    /// Index installed documentation for inline editor tooltips.
+    ///
+    /// # Errors
+    /// Unreadable or malformed cached documentation.
+    pub fn index_documentation(&self, is_roblox: bool) -> Result<(), Error> {
+        self.assets.index(assets::Namespace::Luau)?;
+
+        if is_roblox {
+            self.assets.index(assets::Namespace::Roblox)?;
+        }
+
+        Ok(())
     }
 
     /// List `GetService` classes, empty when Roblox support is disabled.
@@ -79,7 +95,6 @@ impl Workspace {
 
 #[derive(Default)]
 pub(super) struct Registry {
-    bundled_documentation: BTreeMap<assets::Namespace, (Arc<str>, Documentation)>,
     inputs: BTreeMap<Inputs, usize>,
     prepared: Vec<Prepared>,
     documentation: BTreeMap<Vec<PathBuf>, Vec<Documentation>>,
@@ -195,37 +210,12 @@ impl Registry {
                 let mut documents = Vec::new();
 
                 for path in entry.key() {
-                    documents.push(Documentation::new(path, &paths::read(path)?)?);
+                    documents.push(parse(path, &paths::read(path)?)?);
                 }
 
                 Ok(entry.insert(documents))
             }
         }
-    }
-
-    pub(super) fn document(
-        &mut self,
-        workspace: &Workspace,
-        namespace: assets::Namespace,
-    ) -> Result<&Documentation, Error> {
-        let (path, source) = workspace.assets.load(
-            namespace,
-            "documentation.json",
-            &workspace.cancellation.borrow(),
-        )?;
-
-        if self
-            .bundled_documentation
-            .get(&namespace)
-            .is_none_or(|(cached, _)| !Arc::ptr_eq(cached, &source))
-        {
-            let document = Documentation::new(&path, &source)?;
-
-            self.bundled_documentation
-                .insert(namespace, (source, document));
-        }
-
-        Ok(&self.bundled_documentation[&namespace].1)
     }
 
     fn identity(
@@ -323,21 +313,7 @@ impl Profile {
     }
 }
 
-pub(super) struct Documentation {
-    index: BTreeMap<String, Arc<Value>>,
-}
-
-impl Documentation {
-    fn new(path: &Path, source: &str) -> Result<Self, Error> {
-        let index: BTreeMap<String, Arc<Value>> = parse(path, source)?;
-
-        Ok(Self { index })
-    }
-
-    pub(super) fn get(&self, symbol: &str) -> Option<&Arc<Value>> {
-        self.index.get(symbol)
-    }
-}
+type Documentation = BTreeMap<String, Arc<Value>>;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

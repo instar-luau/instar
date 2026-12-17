@@ -1,15 +1,17 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     fs::{self, File},
     io::{self, Write as _},
+    ops::Range,
     path::{Path, PathBuf},
     slice,
-    sync::{Arc, Mutex, Weak},
+    sync::{Arc, Mutex, OnceLock, Weak},
     thread,
     time::{Duration, SystemTime},
 };
 
 use reqwest::Client;
+use serde_json::{Value, value::RawValue};
 use tokio::{runtime::Builder, sync::oneshot};
 use tokio_util::sync::CancellationToken;
 
@@ -39,6 +41,46 @@ struct Shared {
 struct Cached {
     sources: BTreeMap<&'static str, Arc<str>>,
     checked: SystemTime,
+    catalog: OnceLock<HashMap<String, Article>>,
+}
+
+struct Article {
+    range: Range<usize>,
+    value: OnceLock<Arc<Value>>,
+}
+
+impl Cached {
+    fn catalog(&self, path: &Path) -> Result<&HashMap<String, Article>, Error> {
+        if let Some(catalog) = self.catalog.get() {
+            return Ok(catalog);
+        }
+
+        let source = &self.sources["documentation.json"];
+
+        let entries: HashMap<String, &RawValue> =
+            serde_json::from_str(source).map_err(|source| Error::Data {
+                input: path.display().to_string(),
+                source,
+            })?;
+
+        Ok(self.catalog.get_or_init(|| {
+            entries
+                .into_iter()
+                .map(|(name, raw)| {
+                    let text = raw.get();
+                    let start = text.as_ptr().addr() - source.as_ptr().addr();
+
+                    (
+                        name,
+                        Article {
+                            range: start..start + text.len(),
+                            value: OnceLock::new(),
+                        },
+                    )
+                })
+                .collect()
+        }))
+    }
 }
 
 impl Default for Cache {
@@ -63,19 +105,51 @@ impl Default for Cache {
 }
 
 impl Cache {
-    pub(crate) fn load(
+    pub(crate) fn documentation(
         &self,
         namespace: Namespace,
-        filename: &'static str,
+        symbol: &str,
         cancellation: &CancellationToken,
-    ) -> Result<(PathBuf, Arc<str>), Error> {
+    ) -> Result<Option<Arc<Value>>, Error> {
         let directory = directory()?.join(namespace.name());
-        let cached = acquire(&directory, (namespace, filename), &self.0, cancellation)?;
 
-        Ok((
-            directory.join(filename),
-            Arc::clone(&cached.sources[filename]),
-        ))
+        let cached = acquire(
+            &directory,
+            (namespace, "documentation.json"),
+            &self.0,
+            cancellation,
+        )?;
+
+        let path = directory.join("documentation.json");
+
+        let Some(article) = cached.catalog(&path)?.get(symbol) else {
+            return Ok(None);
+        };
+
+        if let Some(value) = article.value.get() {
+            return Ok(Some(Arc::clone(value)));
+        }
+
+        let raw = &cached.sources["documentation.json"][article.range.clone()];
+
+        let value = serde_json::from_str(raw).map_err(|source| Error::Data {
+            input: path.display().to_string(),
+            source,
+        })?;
+
+        Ok(Some(Arc::clone(
+            article.value.get_or_init(|| Arc::new(value)),
+        )))
+    }
+
+    pub(crate) fn index(&self, namespace: Namespace) -> Result<(), Error> {
+        let directory = directory()?.join(namespace.name());
+
+        if let Some(cached) = local(&directory, (namespace, "documentation.json"), &self.0)? {
+            cached.catalog(&directory.join("documentation.json"))?;
+        }
+
+        Ok(())
     }
 
     pub(crate) fn environment(
@@ -183,16 +257,11 @@ fn directory() -> Result<PathBuf, Error> {
         })
 }
 
-fn acquire(
+fn local(
     directory: &Path,
     key: (Namespace, &'static str),
     shared: &Shared,
-    cancellation: &CancellationToken,
-) -> Result<Arc<Cached>, Error> {
-    if cancellation.is_cancelled() {
-        return Err(Error::Cancelled);
-    }
-
+) -> Result<Option<Arc<Cached>>, Error> {
     let mut files = shared
         .files
         .lock()
@@ -227,15 +296,24 @@ fn acquire(
         }
     }
 
-    if let Some(cached) = files.get(&key) {
-        let cached = Arc::clone(cached);
+    Ok(files.get(&key).cloned())
+}
 
+fn acquire(
+    directory: &Path,
+    key: (Namespace, &'static str),
+    shared: &Shared,
+    cancellation: &CancellationToken,
+) -> Result<Arc<Cached>, Error> {
+    if cancellation.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+
+    if let Some(cached) = local(directory, key, shared)? {
         let expired = cached
             .checked
             .elapsed()
             .map_or(true, |age| age >= Duration::from_hours(12));
-
-        drop(files);
 
         if expired {
             let mut refreshes = shared
@@ -261,8 +339,6 @@ fn acquire(
 
         return Ok(cached);
     }
-
-    drop(files);
 
     let runtime = Builder::new_current_thread()
         .enable_all()
@@ -411,7 +487,12 @@ async fn download(
         }
     }
 
-    let cached = Arc::new(Cached { sources, checked });
+    let cached = Arc::new(Cached {
+        sources,
+        checked,
+        catalog: OnceLock::new(),
+    });
+
     files.insert(key, Arc::clone(&cached));
 
     Ok(cached)
@@ -516,6 +597,7 @@ fn read(directory: &Path, key: (Namespace, &'static str)) -> Result<Option<Cache
 
     Ok(Some(Cached {
         sources,
+        catalog: OnceLock::new(),
         checked: checked.expect("Internal error: asset group is empty."),
     }))
 }
