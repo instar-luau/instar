@@ -9,6 +9,7 @@ on:
       - breathers.toml
       - clippy.toml
       - crates/**
+      - editors/vscode/package.json
       - mise.toml
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - breathers.toml
       - clippy.toml
       - crates/**
+      - editors/vscode/package.json
       - mise.toml
 
 permissions:
@@ -32,7 +34,10 @@ concurrency:
 jobs:
   check:
     name: check Rust
-    runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        runner: [ubuntu-26.04, windows-2025, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       CMAKE_C_COMPILER_LAUNCHER: sccache
@@ -68,3 +73,18 @@ jobs:
 
       - name: test
         run: cargo test --locked
+
+      - name: check native formatting
+        if: runner.os == 'Linux'
+        working-directory: crates/bridge/native
+        run: clang-format --dry-run --Werror ./*.cpp ./*.hpp
+
+      - name: lint native code
+        if: runner.os == 'Linux'
+        working-directory: crates/bridge/native
+        run: >-
+          clang-tidy ./*.cpp --quiet -- -std=c++17 -I..
+          -I../vendor/luau/Analysis/include -I../vendor/luau/Ast/include
+          -I../vendor/luau/CLI/include -I../vendor/luau/Common/include
+          -I../vendor/luau/Config/include -I../vendor/luau/Require/include
+          -I../vendor/luau/VM/include -I../../../target/cxxbridge
