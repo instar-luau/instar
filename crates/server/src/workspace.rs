@@ -18,7 +18,9 @@ use super::{
     configuration::Configuration,
     document::{self, Encoding},
     error::failure,
+    files,
     project::Project,
+    watch::Watch,
 };
 
 pub(super) type Documents = BTreeMap<PathBuf, BTreeMap<String, Stamp>>;
@@ -35,6 +37,7 @@ pub(super) struct State {
     pub(super) report: Option<GeneratorReporter>,
     documents: Arc<Documents>,
     topology: BTreeMap<PathBuf, bool>,
+    watch: Watch,
 }
 
 impl State {
@@ -51,6 +54,7 @@ impl State {
             report: None,
             documents: Arc::default(),
             topology: BTreeMap::new(),
+            watch: Watch::default(),
         }
     }
 
@@ -387,6 +391,8 @@ impl State {
             .map(|(root, _)| root.clone())
             .collect();
 
+        self.watch.retain(&roots);
+
         for (root, project) in &mut self.projects {
             project.nested = roots
                 .iter()
@@ -413,10 +419,26 @@ impl State {
     }
 
     pub(super) fn synchronize(&mut self, root: &Path) -> Result<()> {
-        self.projects
+        let paths = self.watch.take();
+
+        if !paths.is_empty() {
+            files::changed(self, &paths)?;
+        }
+
+        let project = self
+            .projects
             .get_mut(root)
-            .expect("Internal error: synchronized project is missing.")
-            .advance_generators()?;
+            .expect("Internal error: synchronized project is missing.");
+
+        project.advance_generators()?;
+
+        if project.should_index
+            && project.discovery.index.is_none()
+            && (project.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
+                || self.watch.start(root))
+        {
+            project.discovery.index = Some(Arc::default());
+        }
 
         let mut borrowed = BTreeMap::new();
 

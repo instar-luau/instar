@@ -3,6 +3,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ops::{ControlFlow, Range},
     path::Path,
+    sync::Arc,
     thread,
 };
 
@@ -186,7 +187,7 @@ pub(super) fn usages(
     let mut modules = project.index()?;
 
     if !modules.contains(&module) {
-        modules.push(module);
+        Arc::make_mut(&mut modules).push(module);
     }
 
     for occurrence in frontend

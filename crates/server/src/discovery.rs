@@ -4,7 +4,7 @@ use std::{
     io::ErrorKind,
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, OnceLock,
         mpsc::{self, Receiver, Sender},
     },
 };
@@ -21,11 +21,13 @@ use crate::{
     project::{Project, Snapshot},
 };
 
+pub(super) type Index = Arc<OnceLock<Arc<Vec<String>>>>;
+
 pub(super) type Modules = Arc<BTreeMap<String, Option<PathBuf>>>;
 
 #[derive(Default)]
 pub(super) struct Discovery {
-    pub(super) index: Option<Vec<String>>,
+    pub(super) index: Option<Index>,
     pub(super) modules: Option<Modules>,
     pub(super) imports: BTreeMap<(String, String, bool), Option<String>>,
     exports: BTreeMap<String, Exports>,
@@ -270,9 +272,7 @@ fn eligible(project: &Project, module: &str, is_imported: bool) -> Result<bool> 
 }
 
 fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
-    if project.discovery.modules.is_some()
-        && project.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
-    {
+    if project.discovery.modules.is_some() && project.discovery.index.is_some() {
         return Ok(());
     }
 
@@ -280,17 +280,17 @@ fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
     let mut directories = BTreeMap::new();
     let mut discovery = BTreeMap::new();
 
-    for module in modules {
+    for module in modules.iter() {
         if operation.is_cancelled() {
             return Err(Error::request_cancelled());
         }
 
-        let path = Path::new(&module);
+        let path = Path::new(module);
         let mut boundary = None;
 
         if let Some(root) = project
             .workspace
-            .imports(&module)
+            .imports(module)
             .map_err(failure)?
             .dependency_root(path)
         {
@@ -367,7 +367,7 @@ fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
             }
         }
 
-        discovery.insert(module, boundary);
+        discovery.insert(module.clone(), boundary);
     }
 
     project.discovery.modules = Some(Arc::new(discovery));

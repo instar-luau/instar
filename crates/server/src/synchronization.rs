@@ -67,7 +67,7 @@ pub(super) fn change(project: &mut Project, parameters: DidChangeTextDocumentPar
 
     project.documents.insert(module, document);
 
-    project.changed()
+    project.edited()
 }
 
 pub(super) fn save(project: &mut Project, parameters: DidSaveTextDocumentParams) -> Result<()> {
@@ -98,7 +98,7 @@ pub(super) fn save(project: &mut Project, parameters: DidSaveTextDocumentParams)
 
     project.documents.insert(module, document);
 
-    project.changed()
+    project.edited()
 }
 
 pub(super) fn close(project: &mut Project, parameters: &DidCloseTextDocumentParams) -> Result<()> {

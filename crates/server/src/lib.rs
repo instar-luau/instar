@@ -19,6 +19,7 @@ mod runtime;
 mod service;
 mod suggestions;
 mod synchronization;
+mod watch;
 mod workspace;
 
 pub use self::runtime::run;

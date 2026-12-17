@@ -404,19 +404,19 @@ pub(super) fn will_rename(
 
     let modules = project.index()?;
 
-    for module in &modules {
+    for module in modules.iter() {
         frontend.imports(module).map_err(failure)?;
     }
 
-    for module in modules {
-        let document = project.snapshot(&module)?;
-        let future_module = relocated(Path::new(&module), &mappings);
-        let is_moved = future_module != Path::new(&module);
+    for module in modules.iter() {
+        let document = project.snapshot(module)?;
+        let future_module = relocated(Path::new(module), &mappings);
+        let is_moved = future_module != Path::new(module);
 
         let mut imports = BTreeMap::new();
 
-        for import in frontend.imports(&module).map_err(failure)? {
-            if import.location.module != module || !Path::new(&import.target).is_absolute() {
+        for import in frontend.imports(module).map_err(failure)? {
+            if import.location.module != *module || !Path::new(&import.target).is_absolute() {
                 return Err(Error::content_modified());
             }
 
@@ -428,7 +428,7 @@ pub(super) fn will_rename(
                 .insert((import.target, import.identity, import.is_instance));
         }
 
-        if project.workspace.snapshot(&module).as_deref() != Some(document.text.as_ref()) {
+        if project.workspace.snapshot(module).as_deref() != Some(document.text.as_ref()) {
             return Err(Error::content_modified());
         }
 
@@ -557,7 +557,7 @@ pub(super) fn will_rename(
         }
 
         analysis::validate(&proposed).map_err(failure)?;
-        changes.insert(module, edits);
+        changes.insert(module.clone(), edits);
     }
 
     if changes.is_empty() {
@@ -575,6 +575,17 @@ fn is_affected(project: &Project, paths: &[PathBuf]) -> Result<bool> {
                 .is_some_and(|extension| extension == "luau" || extension == "lua")
                 || is_configuration(path)
                 || path.is_dir()
+                || !path.exists()
+                    && project
+                        .discovery
+                        .index
+                        .as_ref()
+                        .and_then(|index| index.get())
+                        .is_some_and(|modules| {
+                            modules
+                                .iter()
+                                .any(|module| Path::new(module).starts_with(path))
+                        })
                 || project.workspace.directory().starts_with(path))
     }) {
         return Ok(true);

@@ -35,7 +35,7 @@ use tower_lsp_server::{
 
 use super::{
     configuration::Configuration,
-    discovery::Discovery,
+    discovery::{Discovery, Index},
     document::{self, Document, Encoding, Store},
     editing::Plan,
     error::{failure, reason},
@@ -163,9 +163,9 @@ impl Project {
                     .is_some_and(|document| document.version.is_some()))
     }
 
-    pub(super) fn index(&mut self) -> Result<Vec<String>> {
-        if let Some(modules) = &self.discovery.index {
-            return Ok(modules.clone());
+    pub(super) fn index(&self) -> Result<Arc<Vec<String>>> {
+        if let Some(modules) = self.discovery.index.as_ref().and_then(|index| index.get()) {
+            return Ok(Arc::clone(modules));
         }
 
         let mut modules: BTreeSet<_> =
@@ -192,8 +192,10 @@ impl Project {
             .filter(|module| self.is_owner(module))
             .collect();
 
-        if self.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration") {
-            self.discovery.index = Some(modules.clone());
+        let modules = Arc::new(modules);
+
+        if let Some(index) = &self.discovery.index {
+            return Ok(Arc::clone(index.get_or_init(|| modules)));
         }
 
         Ok(modules)
@@ -423,6 +425,7 @@ impl Project {
             generation: self.generation,
             invalidation: self.invalidation,
             published: self.published.clone(),
+            index: self.discovery.index.clone(),
             should_index: self.should_index,
             nested: self.nested.clone(),
         }
@@ -500,6 +503,8 @@ impl Project {
             frontend.refresh().map_err(failure)?;
         }
 
+        self.discovery.index = snapshot.index;
+
         Ok(())
     }
 
@@ -560,6 +565,7 @@ impl Project {
 
 pub(super) struct Snapshot {
     pub(super) root: PathBuf,
+    index: Option<Index>,
     pub(super) layers: Option<Layers>,
     pub(super) generators: Generators,
     pub(super) generated: BTreeMap<Generator, Arc<Sourcemap>>,

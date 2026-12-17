@@ -1181,6 +1181,7 @@ dependencies = [
  "instar-bridge",
  "instar-core",
  "line-index",
+ "notify",
  "pulldown-cmark",
  "pulldown-cmark-to-cmark",
  "serde",

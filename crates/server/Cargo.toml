@@ -16,6 +16,7 @@ instar-core.workspace = true
 eyre.workspace = true
 globset.workspace = true
 line-index.workspace = true
+notify.workspace = true
 pulldown-cmark.workspace = true
 pulldown-cmark-to-cmark.workspace = true
 serde.workspace = true

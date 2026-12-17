@@ -227,7 +227,7 @@ fn walk(
             && is_selected(workspace, path, purpose)?
         {
             selected
-                .entry(workspace.module(path)?)
+                .entry(paths::text(path)?)
                 .or_insert_with(|| root.to_owned());
         }
     }
