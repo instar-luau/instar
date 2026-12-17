@@ -87,7 +87,17 @@ fn installed(filename: &str) -> Option<String> {
         .ok()?
         .flatten()
         .map(|entry| entry.path().join(filename))
-        .find(|path| path.is_file())
+        .filter(|path| path.is_file())
+        .map(|path| {
+            (
+                fs::metadata(&path)
+                    .and_then(|metadata| metadata.modified())
+                    .ok(),
+                path,
+            )
+        })
+        .max()
+        .map(|(_, path)| path)
         .and_then(|path| path.to_str().map(str::to_owned))
 }
 
