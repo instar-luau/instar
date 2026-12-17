@@ -1,8 +1,10 @@
 use std::{
+    collections::BTreeMap,
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
     sync::Arc,
+    thread,
 };
 
 use super::{Error, Workspace, data, paths};
@@ -25,40 +27,7 @@ impl Workspace {
         let source = if let Some(source) = self.sources.borrow().get(module) {
             Some(Arc::clone(source))
         } else {
-            let path = Path::new(module);
-            let is_data = data::is_data(path);
-
-            if paths::is_source(path) || is_data {
-                match fs::read_to_string(path) {
-                    Ok(source) if is_data => Some(Arc::from(
-                        data::convert(path, &source).map_err(|reason| Error::Module {
-                            path: path.to_owned(),
-                            reason,
-                        })?,
-                    )),
-
-                    Ok(source) => Some(Arc::from(source)),
-
-                    Err(error)
-                        if matches!(
-                            error.kind(),
-                            ErrorKind::NotFound | ErrorKind::NotADirectory
-                        ) || !paths::metadata(path)?
-                            .is_some_and(|metadata| metadata.is_file()) =>
-                    {
-                        None
-                    }
-
-                    Err(source) => {
-                        return Err(Error::Filesystem {
-                            path: path.to_owned(),
-                            source,
-                        });
-                    }
-                }
-            } else {
-                None
-            }
+            read(Path::new(module))?
         };
 
         self.snapshots
@@ -66,6 +35,55 @@ impl Workspace {
             .insert(module.to_owned(), source.clone());
 
         Ok(source)
+    }
+
+    /// Read uncached files concurrently and return errors for their individual modules.
+    #[must_use]
+    pub fn prefetch<'module>(
+        &self,
+        modules: impl Iterator<Item = &'module str>,
+    ) -> BTreeMap<&'module str, Error> {
+        let mut snapshots = self.snapshots.borrow_mut();
+        let overlays = self.sources.borrow();
+
+        let mut pending: Vec<_> = modules
+            .filter(|module| !snapshots.contains_key(*module) && !overlays.contains_key(*module))
+            .map(|module| (module, Ok(None)))
+            .collect();
+
+        let mut errors = BTreeMap::new();
+
+        if pending.len() < 2 {
+            return errors;
+        }
+
+        self.observations.borrow_mut().take();
+        let workers = thread::available_parallelism().map_or(1, usize::from);
+        let size = pending.len().div_ceil(workers);
+
+        thread::scope(|scope| {
+            for group in pending.chunks_mut(size) {
+                scope.spawn(|| {
+                    for (module, result) in group {
+                        *result = read(Path::new(module));
+                    }
+                });
+            }
+        });
+
+        for (module, result) in pending {
+            match result {
+                Ok(source) => {
+                    snapshots.insert(module.to_owned(), source);
+                }
+
+                Err(error) => {
+                    errors.insert(module, error);
+                }
+            }
+        }
+
+        errors
     }
 
     /// Get previously read text without disk access.
@@ -124,4 +142,37 @@ impl Workspace {
 
         self.sources.borrow_mut().remove(module).is_some()
     }
+}
+
+fn read(path: &Path) -> Result<Option<Arc<str>>, Error> {
+    let is_data = data::is_data(path);
+
+    Ok(if paths::is_source(path) || is_data {
+        match fs::read_to_string(path) {
+            Ok(source) if is_data => Some(Arc::from(data::convert(path, &source).map_err(
+                |reason| Error::Module {
+                    path: path.to_owned(),
+                    reason,
+                },
+            )?)),
+
+            Ok(source) => Some(Arc::from(source)),
+
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
+                    || !paths::metadata(path)?.is_some_and(|metadata| metadata.is_file()) =>
+            {
+                None
+            }
+
+            Err(source) => {
+                return Err(Error::Filesystem {
+                    path: path.to_owned(),
+                    source,
+                });
+            }
+        }
+    } else {
+        None
+    })
 }

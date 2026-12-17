@@ -163,6 +163,10 @@ impl Document {
         &self.outline().symbols
     }
 
+    pub(super) fn has_outline(&self) -> bool {
+        self.analysis.get().is_some() || self.outline.get().is_some()
+    }
+
     pub(super) fn findings(
         &self,
         settings: Arc<lint::Prepared>,

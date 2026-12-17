@@ -1,7 +1,9 @@
 use std::{
+    cmp::Reverse,
     collections::{BTreeMap, BTreeSet},
     ops::{ControlFlow, Range},
     path::Path,
+    thread,
 };
 
 use instar_bridge::{Frontend, Occurrence, OccurrenceRole, SourceLocation};
@@ -342,31 +344,34 @@ pub(super) fn symbol(
         return Ok(information);
     }
 
-    for module in project.index()? {
-        let document = project.snapshot(&module)?;
-        let mut entries = Vec::new();
-        indexed(document.symbols(), None, &mut entries);
+    for modules in project.index()?.chunks(LIMIT) {
+        let mut errors = project
+            .workspace
+            .prefetch(modules.iter().map(String::as_str).filter(|module| {
+                project.documents.get(module).is_none() && !project.observed.contains_key(*module)
+            }));
 
-        for (symbol, container) in entries {
-            if !is_match(&symbol.name, &query) {
-                continue;
-            }
+        let documents: Vec<_> = modules
+            .iter()
+            .map(|module| match errors.remove(module.as_str()) {
+                Some(error) => Err(failure(error)),
+                None => project.snapshot(module),
+            })
+            .collect();
 
-            let base = BaseSymbolInformation {
-                name: symbol.name.clone(),
-                kind: kind(symbol.kind),
-                tags: None,
-                container_name: container,
-            };
+        prepare(&documents);
 
-            information.push(SymbolInformation::new(
+        for document in documents {
+            let document = document?;
+
+            indexed(
+                &document,
+                document.symbols(),
                 None,
-                Location {
-                    uri: document.uri.clone(),
-                    range: document.range(symbol.range.clone(), project.encoding)?,
-                },
-                base,
-            ));
+                &query,
+                project.encoding,
+                &mut information,
+            )?;
 
             if information.len() == LIMIT {
                 return Ok(information);
@@ -375,6 +380,38 @@ pub(super) fn symbol(
     }
 
     Ok(information)
+}
+
+fn prepare(documents: &[Result<Document>]) {
+    let mut pending: Vec<_> = documents
+        .iter()
+        .flatten()
+        .filter(|document| !document.has_outline())
+        .collect();
+
+    if pending.len() < 2 {
+        return;
+    }
+
+    let workers = thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(pending.len());
+
+    pending.sort_unstable_by_key(|document| Reverse(document.text.len()));
+
+    thread::scope(|scope| {
+        let load = |offset| {
+            for document in pending.iter().skip(offset).step_by(workers) {
+                document.outline();
+            }
+        };
+
+        for offset in 1..workers {
+            scope.spawn(move || load(offset));
+        }
+
+        load(0);
+    });
 }
 
 pub(super) fn document_link(
@@ -578,6 +615,27 @@ fn outline(document: &Document, symbol: &Symbol, encoding: Encoding) -> Result<D
     ))
 }
 
+fn information(
+    document: &Document,
+    symbol: &Symbol,
+    container: Option<&str>,
+    encoding: Encoding,
+) -> Result<SymbolInformation> {
+    Ok(SymbolInformation::new(
+        None,
+        Location {
+            uri: document.uri.clone(),
+            range: document.range(symbol.range.clone(), encoding)?,
+        },
+        BaseSymbolInformation {
+            name: symbol.name.clone(),
+            kind: kind(symbol.kind),
+            tags: None,
+            container_name: container.map(str::to_owned),
+        },
+    ))
+}
+
 fn flatten(
     document: &Document,
     symbols: &[Symbol],
@@ -586,19 +644,7 @@ fn flatten(
     result: &mut Vec<SymbolInformation>,
 ) -> Result<()> {
     for symbol in symbols {
-        result.push(SymbolInformation::new(
-            None,
-            Location {
-                uri: document.uri.clone(),
-                range: document.range(symbol.range.clone(), encoding)?,
-            },
-            BaseSymbolInformation {
-                name: symbol.name.clone(),
-                kind: kind(symbol.kind),
-                tags: None,
-                container_name: container.map(str::to_owned),
-            },
-        ));
+        result.push(information(document, symbol, container, encoding)?);
 
         flatten(
             document,
@@ -612,15 +658,38 @@ fn flatten(
     Ok(())
 }
 
-fn indexed<'source>(
-    symbols: &'source [Symbol],
+fn indexed(
+    document: &Document,
+    symbols: &[Symbol],
     container: Option<&str>,
-    result: &mut Vec<(&'source Symbol, Option<String>)>,
-) {
+    query: &str,
+    encoding: Encoding,
+    result: &mut Vec<SymbolInformation>,
+) -> Result<()> {
     for symbol in symbols {
-        indexed(&symbol.children, Some(&symbol.name), result);
-        result.push((symbol, container.map(str::to_owned)));
+        indexed(
+            document,
+            &symbol.children,
+            Some(&symbol.name),
+            query,
+            encoding,
+            result,
+        )?;
+
+        if result.len() == LIMIT {
+            break;
+        }
+
+        if is_match(&symbol.name, query) {
+            result.push(information(document, symbol, container, encoding)?);
+
+            if result.len() == LIMIT {
+                break;
+            }
+        }
     }
+
+    Ok(())
 }
 
 pub(super) fn kind(kind: SourceSymbolKind) -> SymbolKind {
@@ -636,6 +705,16 @@ pub(super) fn kind(kind: SourceSymbolKind) -> SymbolKind {
 }
 
 fn is_match(name: &str, query: &str) -> bool {
+    if name.is_ascii() {
+        let mut bytes = name.bytes();
+
+        return query.bytes().all(|expected| {
+            bytes
+                .by_ref()
+                .any(|byte| byte.to_ascii_lowercase() == expected)
+        });
+    }
+
     let name = name.to_lowercase();
     let mut characters = name.chars();
 
