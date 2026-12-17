@@ -1,11 +1,15 @@
 use std::sync::{Arc, Mutex};
 
 use instar_bridge::{Cancellation, Progress};
-use tokio::runtime::Handle;
+use tokio::sync::mpsc::WeakSender;
 use tokio_util::sync::CancellationToken;
-use tower_lsp_server::{Client, gen_lsp_types::ProgressToken};
 
-use crate::output::progress;
+use tower_lsp_server::{
+    gen_lsp_types::ProgressToken,
+    jsonrpc::{Error, Result},
+};
+
+use crate::{output::progress, transport::Frame};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Consistency {
@@ -24,26 +28,34 @@ pub(crate) struct Operation {
     pub(super) priority: Priority,
     pub(super) cancellation: CancellationToken,
     native: Mutex<Option<Cancellation>>,
-    progress: Option<(Client, ProgressToken, Handle)>,
+    progress: Option<(WeakSender<Frame>, ProgressToken)>,
 }
 
 impl Operation {
     pub(crate) fn new(
         consistency: Consistency,
         priority: Priority,
-        progress: Option<(Client, ProgressToken)>,
+        progress: Option<(WeakSender<Frame>, ProgressToken)>,
     ) -> Self {
         Self {
             consistency,
             priority,
             cancellation: CancellationToken::new(),
             native: Mutex::new(None),
-            progress: progress.map(|(client, token)| (client, token, Handle::current())),
+            progress,
         }
     }
 
     pub(crate) fn is_cancelled(&self) -> bool {
         self.cancellation.is_cancelled()
+    }
+
+    pub(crate) fn check(&self) -> Result<()> {
+        if self.is_cancelled() {
+            Err(Error::request_cancelled())
+        } else {
+            Ok(())
+        }
     }
 
     pub(crate) fn cancel(&self) {
@@ -84,11 +96,13 @@ impl Operation {
             return false;
         }
 
-        if let Some((client, token, handle)) = &self.progress {
-            progress::report(client, token, handle, stage);
-        }
+        let Some((output, token)) = &self.progress else {
+            return true;
+        };
 
-        true
+        output
+            .upgrade()
+            .is_some_and(|output| progress::report(&output, token, stage))
     }
 }
 

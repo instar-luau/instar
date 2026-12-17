@@ -4,7 +4,7 @@ use std::{
 };
 
 use tower_lsp_server::{
-    gen_lsp_types::{ProgressToken, Uri},
+    gen_lsp_types::{ProgressToken, PublishDiagnosticsParams, Uri},
     jsonrpc::Result,
 };
 
@@ -15,6 +15,7 @@ use crate::{
     connection::{Consistency, Priority, Target},
     discovery, files,
     output::messages,
+    transport::Frame,
 };
 
 impl Service {
@@ -37,37 +38,31 @@ impl Service {
             Priority::Background,
             token,
             |operation| async move {
-                let (batch, publications, snapshot) = self
-                    .connection
-                    .query(
-                        Target::Uri(uri),
-                        Arc::clone(&operation),
-                        move |project, _| {
-                            let (batch, publications) = analysis::prepare(project)?;
+                let mut target = Target::Uri(uri);
+                let mut pending = None;
 
-                            Ok((batch, publications, Box::new(project.capture())))
-                        },
-                    )
-                    .await?;
+                let discovery = loop {
+                    let is_ready = self.is_configuration_ready();
 
-                for publication in publications {
-                    self.client
-                        .publish_diagnostics(
-                            publication.uri,
-                            publication.diagnostics,
-                            publication.version,
-                        )
-                        .await;
-                }
+                    let (publications, continuation, discovery) = self
+                        .connection
+                        .query(target, Arc::clone(&operation), move |project, frontend| {
+                            let batch = if let Some(batch) = pending {
+                                batch
+                            } else {
+                                let (batch, preview) = analysis::prepare(project)?;
 
-                let is_ready = self.is_configuration_ready();
+                                if !preview.is_empty() {
+                                    return Ok((
+                                        preview,
+                                        Some((batch, Box::new(project.capture()))),
+                                        None,
+                                    ));
+                                }
 
-                let (publications, discovery) = self
-                    .connection
-                    .query(
-                        Target::Snapshot(snapshot),
-                        Arc::clone(&operation),
-                        move |project, frontend| {
+                                batch
+                            };
+
                             let publications = analysis::check(project, frontend, batch)?;
 
                             let discovery = if is_ready {
@@ -76,20 +71,21 @@ impl Service {
                                 None
                             };
 
-                            Ok((publications, discovery))
-                        },
-                    )
-                    .await?;
+                            Ok((publications, None, discovery))
+                        })
+                        .await?;
 
-                for publication in publications {
-                    self.client
-                        .publish_diagnostics(
-                            publication.uri,
-                            publication.diagnostics,
-                            publication.version,
-                        )
-                        .await;
-                }
+                    for publication in publications {
+                        Frame::publish(&self.output, publication).await?;
+                    }
+
+                    let Some((batch, snapshot)) = continuation else {
+                        break discovery;
+                    };
+
+                    pending = Some(batch);
+                    target = Target::Snapshot(snapshot);
+                };
 
                 if let Some((snapshot, job)) = discovery {
                     let indexing = Arc::clone(&operation);
@@ -129,20 +125,33 @@ impl Service {
         self.report_configurations().await
     }
 
-    pub(super) async fn refresh(&self) {
+    pub(super) async fn clear(&self, uri: Uri) -> Result<()> {
+        Frame::publish(
+            &self.output,
+            PublishDiagnosticsParams::new(uri, None, Vec::new()),
+        )
+        .await
+    }
+
+    pub(super) async fn refresh_hints(&self) {
+        if self.has_capability("/workspace/inlayHint/refreshSupport")
+            && let Err(error) = self.client.inlay_hint_refresh().await
+        {
+            messages::warning(&self.client, &error).await;
+        }
+    }
+
+    async fn refresh(&self, is_structural: bool) {
         if self.has_capability("/workspace/semanticTokens/refreshSupport")
             && let Err(error) = self.client.semantic_tokens_refresh().await
         {
             messages::warning(&self.client, &error).await;
         }
 
-        if self.has_capability("/workspace/inlayHint/refreshSupport")
-            && let Err(error) = self.client.inlay_hint_refresh().await
-        {
-            messages::warning(&self.client, &error).await;
-        }
+        self.refresh_hints().await;
 
-        if self.has_capability("/workspace/foldingRange/refreshSupport")
+        if is_structural
+            && self.has_capability("/workspace/foldingRange/refreshSupport")
             && let Err(error) = self.client.folding_range_refresh().await
         {
             messages::warning(&self.client, &error).await;
@@ -151,7 +160,7 @@ impl Service {
 
     pub(super) async fn maintain(&self, should_report_progress: bool) -> Result<()> {
         self.register(true).await?;
-        self.refresh().await;
+        self.refresh(true).await;
         self.revalidate(should_report_progress).await?;
 
         Ok(())

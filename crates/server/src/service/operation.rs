@@ -31,21 +31,18 @@ impl Service {
         let operation = Arc::new(Operation::new(
             consistency,
             priority,
-            token.clone().map(|token| (self.client.clone(), token)),
+            token.clone().map(|token| (self.output.downgrade(), token)),
         ));
 
-        let progress = Progress::new(
-            self.client.clone(),
-            token,
-            &operation,
-            Arc::clone(&self.progress),
-        );
+        let Some(token) = token else {
+            return execute(operation).await;
+        };
 
-        progress.begin().await;
-        let result = execute(operation).await;
-        progress.finish().await;
+        let progress = Progress::begin(&self.output, token, &operation, &self.progress).await?;
+        let result = execute(Arc::clone(&operation)).await;
+        progress.finish().await?;
 
-        result
+        operation.check().and(result)
     }
 
     pub(super) async fn query<Parameters, Output>(

@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    future,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use tokio::sync;
 
 use tower_lsp_server::{
-    Client, LanguageServer,
+    Client, ClientSocket, LanguageServer, LspService,
     gen_lsp_types::{
         CallHierarchyIncomingCall, CallHierarchyIncomingCallsParams, CallHierarchyItem,
         CallHierarchyOutgoingCall, CallHierarchyOutgoingCallsParams, CallHierarchyPrepareParams,
@@ -33,7 +33,7 @@ use tower_lsp_server::{
         TypeHierarchySupertypesParams, Uri, WorkDoneProgressCancelParams, WorkspaceEdit,
         WorkspaceSymbolParams, WorkspaceSymbolResponse,
     },
-    jsonrpc::{Error, Result},
+    jsonrpc::{Error, IntoResponse, Result},
 };
 
 use super::registration::Registrations;
@@ -48,11 +48,39 @@ use crate::{
     output::{messages, progress::Registry},
     presentation,
     project::resolved_uri,
-    suggestions, synchronization,
+    suggestions, synchronization, transport,
 };
+
+pub(super) type Query<Input, Output> = Option<(Input, Arc<Output>)>;
+
+#[derive(Default)]
+pub(super) struct Queries {
+    pub(super) revision: u64,
+    pub(super) document_color: Query<DocumentColorParams, Vec<ColorInformation>>,
+    pub(super) folding_range: Query<FoldingRangeParams, Option<Vec<FoldingRange>>>,
+    pub(super) document_symbol: Query<DocumentSymbolParams, Option<DocumentSymbolResponse>>,
+    pub(super) rename: Query<RenameParams, Option<WorkspaceEdit>>,
+    pub(super) completion: Query<CompletionParams, Option<CompletionResponse>>,
+    pub(super) hover: Query<HoverParams, Option<Hover>>,
+    pub(super) document_link: Query<DocumentLinkParams, Option<Vec<DocumentLink>>>,
+    pub(super) semantic_tokens_full: Query<SemanticTokensParams, Option<SemanticTokens>>,
+
+    pub(super) prepare_call_hierarchy:
+        Query<CallHierarchyPrepareParams, Option<Vec<CallHierarchyItem>>>,
+
+    pub(super) incoming_calls:
+        Query<CallHierarchyIncomingCallsParams, Option<Vec<CallHierarchyIncomingCall>>>,
+
+    pub(super) outgoing_calls:
+        Query<CallHierarchyOutgoingCallsParams, Option<Vec<CallHierarchyOutgoingCall>>>,
+
+    pub(super) references: Query<ReferenceParams, Option<Vec<Location>>>,
+}
 
 pub(crate) struct Service {
     pub(super) client: Client,
+    pub(super) queries: Mutex<Queries>,
+    pub(super) output: sync::mpsc::Sender<transport::Frame>,
     pub(super) connection: Arc<Connection>,
     pub(super) has_shutdown: Arc<AtomicBool>,
     pub(super) capabilities: Mutex<Arc<Value>>,
@@ -66,23 +94,100 @@ pub(crate) struct Service {
 }
 
 impl Service {
-    pub(crate) fn new(
-        client: Client,
+    pub(crate) fn build(
         connection: Arc<Connection>,
         has_shutdown: Arc<AtomicBool>,
-    ) -> Self {
-        Self {
+        output: sync::mpsc::Sender<transport::Frame>,
+    ) -> (LspService<Self>, ClientSocket) {
+        let builder = LspService::build_with_lifecycle_methods(move |client| Self {
             client,
+            queries: Mutex::default(),
+            output,
             connection,
             has_shutdown,
             capabilities: Mutex::new(Arc::new(Value::Null)),
             registrations: Arc::default(),
             formatting: Arc::new(sync::Semaphore::new(1)),
-            progress: Arc::new(Mutex::new(HashMap::new())),
+            progress: Mutex::default(),
             sequence: AtomicU64::new(0),
             configuration_sequence: AtomicU64::new(0),
             configuration_completed: AtomicU64::new(0),
             initialization_error: Mutex::default(),
+        })
+        .custom_method("textDocument/didOpen", Self::did_open)
+        .custom_method("textDocument/didChange", Self::did_change)
+        .custom_method("textDocument/didSave", Self::did_save)
+        .custom_method("textDocument/didClose", Self::did_close)
+        .custom_method(
+            "workspace/didChangeConfiguration",
+            Self::did_change_configuration,
+        )
+        .custom_method(
+            "workspace/didChangeWorkspaceFolders",
+            Self::did_change_workspace_folders,
+        )
+        .custom_method(
+            "workspace/didChangeWatchedFiles",
+            Self::did_change_watched_files,
+        )
+        .custom_method("workspace/didCreateFiles", Self::did_create_files)
+        .custom_method("workspace/didRenameFiles", Self::did_rename_files)
+        .custom_method("workspace/didDeleteFiles", Self::did_delete_files)
+        .custom_method(
+            "window/workDoneProgress/cancel",
+            |service: &Self, parameters| {
+                service.cancel_progress(&parameters);
+
+                future::ready(())
+            },
+        );
+
+        macro_rules! requests {
+            ($($method:literal => $handler:ident($parameters:ty)),+ $(,)?) => {
+                $(
+                    async fn $handler(service: &Service, parameters: $parameters) -> impl IntoResponse + use<> {
+                        transport::reply(&service.output, service.$handler(parameters).await).await
+                    }
+                )+
+                builder$(.custom_method($method, $handler))+.finish()
+            };
+        }
+
+        requests! {
+            "textDocument/hover" => hover(HoverParams),
+            "textDocument/completion" => completion(CompletionParams),
+            "completionItem/resolve" => completion_resolve(CompletionItem),
+            "textDocument/signatureHelp" => signature_help(SignatureHelpParams),
+            "textDocument/codeAction" => code_action(CodeActionParams),
+            "textDocument/inlayHint" => inlay_hint(InlayHintParams),
+            "inlayHint/resolve" => inlay_hint_resolve(InlayHint),
+            "textDocument/definition" => goto_definition(DefinitionParams),
+            "textDocument/typeDefinition" => goto_type_definition(TypeDefinitionParams),
+            "textDocument/documentHighlight" => document_highlight(DocumentHighlightParams),
+            "textDocument/documentSymbol" => document_symbol(DocumentSymbolParams),
+            "textDocument/documentLink" => document_link(DocumentLinkParams),
+            "textDocument/prepareRename" => prepare_rename(TextDocumentPositionParams),
+            "textDocument/rename" => rename(RenameParams),
+            "textDocument/formatting" => formatting(DocumentFormattingParams),
+            "textDocument/rangeFormatting" => range_formatting(DocumentRangeFormattingParams),
+            "textDocument/onTypeFormatting" => on_type_formatting(DocumentOnTypeFormattingParams),
+            "textDocument/semanticTokens/full" => semantic_tokens_full(SemanticTokensParams),
+            "textDocument/semanticTokens/full/delta" => semantic_tokens_full_delta(SemanticTokensDeltaParams),
+            "textDocument/semanticTokens/range" => semantic_tokens_range(SemanticTokensRangeParams),
+            "textDocument/foldingRange" => folding_range(FoldingRangeParams),
+            "textDocument/selectionRange" => selection_range(SelectionRangeParams),
+            "textDocument/documentColor" => document_color(DocumentColorParams),
+            "textDocument/colorPresentation" => color_presentation(ColorPresentationParams),
+            "textDocument/prepareCallHierarchy" => prepare_call_hierarchy(CallHierarchyPrepareParams),
+            "callHierarchy/incomingCalls" => incoming_calls(CallHierarchyIncomingCallsParams),
+            "callHierarchy/outgoingCalls" => outgoing_calls(CallHierarchyOutgoingCallsParams),
+            "textDocument/prepareTypeHierarchy" => prepare_type_hierarchy(TypeHierarchyPrepareParams),
+            "typeHierarchy/supertypes" => supertypes(TypeHierarchySupertypesParams),
+            "typeHierarchy/subtypes" => subtypes(TypeHierarchySubtypesParams),
+            "textDocument/references" => references(ReferenceParams),
+            "workspace/symbol" => symbol(WorkspaceSymbolParams),
+            "workspace/willRenameFiles" => will_rename_files(RenameFilesParams),
+            "workspace/executeCommand" => execute_command(ExecuteCommandParams),
         }
     }
 
@@ -294,7 +399,9 @@ impl LanguageServer for Service {
 
         Ok(())
     }
+}
 
+impl Service {
     async fn did_open(&self, parameters: DidOpenTextDocumentParams) {
         self.notify(
             parameters.text_document.uri.clone(),
@@ -910,7 +1017,7 @@ impl LanguageServer for Service {
                 .await?;
 
             for uri in removed {
-                self.client.publish_diagnostics(uri, Vec::new(), None).await;
+                self.clear(uri).await?;
             }
 
             if let Err(error) = self.configuration(None).await {
@@ -968,7 +1075,7 @@ impl LanguageServer for Service {
                 .await?;
 
             for uri in removed {
-                self.client.publish_diagnostics(uri, Vec::new(), None).await;
+                self.clear(uri).await?;
             }
 
             self.maintain(false).await
@@ -988,7 +1095,7 @@ impl LanguageServer for Service {
                 .await?;
 
             for uri in removed {
-                self.client.publish_diagnostics(uri, Vec::new(), None).await;
+                self.clear(uri).await?;
             }
 
             self.maintain(false).await

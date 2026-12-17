@@ -19,6 +19,7 @@ mod runtime;
 mod service;
 mod suggestions;
 mod synchronization;
+mod transport;
 mod watch;
 mod workspace;
 

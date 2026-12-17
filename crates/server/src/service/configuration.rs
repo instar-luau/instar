@@ -4,7 +4,7 @@ use instar_core::workspace::Layers;
 use serde_json::Value;
 
 use tower_lsp_server::{
-    gen_lsp_types::{ConfigurationItem, Range, Uri},
+    gen_lsp_types::{ConfigurationItem, PublishDiagnosticsParams, Range, Uri},
     jsonrpc::{Error, Result},
 };
 
@@ -14,6 +14,7 @@ use crate::{
     configuration::Configuration,
     document,
     output::{diagnostics, messages},
+    transport::Frame,
 };
 
 impl Service {
@@ -52,9 +53,11 @@ impl Service {
             .await?;
 
         for (uri, diagnostics) in changes {
-            self.client
-                .publish_diagnostics(uri, diagnostics, None)
-                .await;
+            Frame::publish(
+                &self.output,
+                PublishDiagnosticsParams::new(uri, None, diagnostics),
+            )
+            .await?;
         }
 
         Ok(())
