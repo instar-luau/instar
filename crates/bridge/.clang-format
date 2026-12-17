@@ -2,6 +2,7 @@ AccessModifierOffset: -4
 AlignAfterOpenBracket: DontAlign
 AllowAllArgumentsOnNextLine: false
 AllowShortFunctionsOnASingleLine: Empty
+BinPackArguments: false
 BreakAfterOpenBracketFunction: true
 BreakBeforeCloseBracketFunction: true
 ColumnLimit: 120
@@ -9,8 +10,6 @@ IndentExternBlock: Indent
 IndentWidth: 4
 InsertBraces: true
 NamespaceIndentation: All
-PackArguments:
-  BinPack: OnePerLine
 IncludeBlocks: Regroup
 SeparateDefinitionBlocks: Always
 FixNamespaceComments: false

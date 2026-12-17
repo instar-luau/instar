@@ -77,13 +77,13 @@ jobs:
       - name: check native formatting
         if: runner.os == 'Linux'
         working-directory: crates/bridge/native
-        run: clang-format --dry-run --Werror ./*.cpp ./*.hpp
+        run: clang-format-22 --dry-run --Werror ./*.cpp ./*.hpp
 
       - name: lint native code
         if: runner.os == 'Linux'
         working-directory: crates/bridge/native
         run: >-
-          clang-tidy ./*.cpp --quiet -- -std=c++17 -I..
+          clang-tidy-22 ./*.cpp --quiet -- -std=c++17 -I..
           -I../vendor/luau/Analysis/include -I../vendor/luau/Ast/include
           -I../vendor/luau/CLI/include -I../vendor/luau/Common/include
           -I../vendor/luau/Config/include -I../vendor/luau/Require/include
