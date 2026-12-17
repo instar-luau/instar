@@ -38,6 +38,7 @@ pub(crate) struct Batch {
 pub(crate) fn prepare(project: &mut Project) -> Result<(Batch, Vec<PublishDiagnosticsParams>)> {
     let open: BTreeSet<_> = project
         .documents
+        .owned()
         .iter()
         .filter(|(module, document)| document.version.is_some() && project.is_owner(module))
         .map(|(module, _)| module.clone())
@@ -232,13 +233,9 @@ pub(crate) fn check(
             };
 
             let is_conflicting = invalid.is_some_and(|invalid| {
-                project
-                    .documents
-                    .get(target)
-                    .or_else(|| project.borrowed.get(target))
-                    .is_some_and(|document| {
-                        document.version.is_some() && document.text != invalid.text
-                    })
+                project.documents.get(target).is_some_and(|document| {
+                    document.version.is_some() && document.text != invalid.text
+                })
             });
 
             let destination = if is_conflicting {
@@ -363,12 +360,7 @@ fn environment(
 
     let captured = target
         .to_str()
-        .and_then(|module| {
-            project
-                .documents
-                .get(module)
-                .or_else(|| project.borrowed.get(module))
-        })
+        .and_then(|module| project.documents.get(module))
         .filter(|document| document.version.is_some());
 
     let is_matching = captured.is_none_or(|document| document.text == invalid.text);

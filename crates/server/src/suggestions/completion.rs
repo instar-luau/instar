@@ -112,7 +112,7 @@ pub(crate) fn completion(
     });
 
     if is_ready
-        && project.discovery.is_some()
+        && project.discovery.modules.is_some()
         && project.configuration.imports.is_enabled
         && (is_type || is_expression)
         && let SymbolOutcome::Ready(symbols) =
@@ -128,6 +128,7 @@ pub(crate) fn completion(
 
         let modules: BTreeSet<_> = project
             .discovery
+            .modules
             .as_ref()
             .into_iter()
             .flat_map(|modules| modules.keys())
@@ -151,7 +152,12 @@ pub(crate) fn completion(
                 continue;
             }
 
-            if let Some(exports) = project.exports.get(module) {
+            if let Some(exports) = project.discovery.candidates(
+                frontend,
+                module,
+                !is_type && imports.contains_key(module),
+                |name| matching(name, &prefix, false).is_some(),
+            )? {
                 let targets =
                     exports
                         .members
@@ -330,7 +336,7 @@ pub(crate) fn completion_resolve(
                     (discovery::is_discoverable(project, &module, target)
                         || imports.contains_key(target))
                         && discovery::members(project, target, imports.contains_key(target))?
-                        && project.exports.get(target).is_some_and(|exports| {
+                        && project.discovery.exports(target).is_some_and(|exports| {
                             if is_type {
                                 exports.types.iter().any(|alias| alias.name == *name)
                             } else {

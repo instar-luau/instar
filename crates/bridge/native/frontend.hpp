@@ -73,6 +73,7 @@ namespace instar::luau {
         rust::Vec<NativeHint> hints_range(rust::Str module, Position start, Position end, bool is_expanded);
         rust::Vec<NativeHint> hint_subjects(rust::Slice<const HintSelector> selectors);
         rust::Vec<Import> imports(rust::Str module);
+        Exports discover(rust::Str module);
         Exports exports(rust::Str module);
         rust::String require_path(rust::Str module, rust::Str target);
         std::shared_ptr<Luau::FrontendCancellationToken> cancellation() const;

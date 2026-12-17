@@ -1,4 +1,6 @@
 use std::{
+    cell::OnceCell,
+    collections::{BTreeMap, HashMap},
     ops::Range,
     path::{Path, PathBuf},
     result,
@@ -18,6 +20,92 @@ use tower_lsp_server::{
     },
     jsonrpc::{Error, Result},
 };
+
+#[derive(Default)]
+pub(super) struct Store {
+    owned: BTreeMap<String, Document>,
+    borrowed: BTreeMap<String, Document>,
+    locations: OnceCell<HashMap<Uri, String>>,
+}
+
+impl Store {
+    pub(super) fn owned(&self) -> &BTreeMap<String, Document> {
+        &self.owned
+    }
+
+    pub(super) fn borrowed(&self) -> &BTreeMap<String, Document> {
+        &self.borrowed
+    }
+
+    pub(super) fn get(&self, module: &str) -> Option<&Document> {
+        self.owned.get(module).or_else(|| self.borrowed.get(module))
+    }
+
+    pub(super) fn open(&self) -> impl Iterator<Item = (&String, &Document)> {
+        self.owned
+            .iter()
+            .filter(|(_, document)| document.version.is_some())
+            .chain(&self.borrowed)
+    }
+
+    pub(super) fn module(&self, uri: &Uri) -> Option<&String> {
+        self.locations
+            .get_or_init(|| {
+                self.open()
+                    .map(|(module, document)| (document.uri.clone(), module.clone()))
+                    .collect()
+            })
+            .get(uri)
+    }
+
+    pub(super) fn insert(&mut self, module: String, document: Document) {
+        if document.version.is_some() {
+            self.locations.take();
+            self.borrowed.remove(&module);
+        }
+
+        self.owned.insert(module, document);
+    }
+
+    pub(super) fn remove(&mut self, module: &str) {
+        if self
+            .owned
+            .remove(module)
+            .is_some_and(|document| document.version.is_some())
+        {
+            self.locations.take();
+        }
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.locations.take();
+        self.owned.clear();
+    }
+
+    pub(super) fn discard_closed(&mut self) {
+        self.owned.retain(|_, document| document.version.is_some());
+    }
+
+    pub(super) fn share(&mut self, borrowed: BTreeMap<String, Document>) {
+        self.locations.take();
+
+        for module in borrowed.keys() {
+            self.owned.remove(module);
+        }
+
+        self.borrowed = borrowed;
+    }
+
+    pub(super) fn replace(
+        &mut self,
+        documents: BTreeMap<String, Document>,
+        borrowed: BTreeMap<String, Document>,
+    ) {
+        self.owned.retain(|_, document| document.version.is_none());
+        self.owned.extend(documents);
+        self.share(borrowed);
+    }
+}
 
 #[derive(Clone)]
 pub(super) struct Document {

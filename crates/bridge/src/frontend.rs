@@ -38,6 +38,16 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
+    /// Discover public names, checking modules whose return shape requires inference.
+    ///
+    /// # Errors
+    /// Returns host, analysis, or cancellation errors.
+    pub fn discover(&mut self, module: &str) -> Result<Exports, Error> {
+        let result = self.native.pin_mut().discover(module);
+
+        self.context.complete(result)
+    }
+
     /// Check a module and collect its public members and source dependencies.
     ///
     /// # Errors

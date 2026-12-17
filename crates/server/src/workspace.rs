@@ -69,7 +69,7 @@ impl State {
         let count = self
             .projects
             .values()
-            .flat_map(|project| project.documents.values())
+            .flat_map(|project| project.documents.owned().values())
             .filter(|document| document.version.is_some())
             .count();
 
@@ -79,7 +79,7 @@ impl State {
             && self.topology.len() == self.projects.len()
             && self.projects.iter().all(|(root, project)| {
                 self.topology.get(root) == Some(&project.should_index)
-                    && project.documents.iter().all(|(module, document)| {
+                    && project.documents.owned().iter().all(|(module, document)| {
                         document.version.is_none()
                             || self
                                 .documents
@@ -104,6 +104,7 @@ impl State {
                 .filter_map(|(root, project)| {
                     let documents: BTreeMap<_, _> = project
                         .documents
+                        .owned()
                         .iter()
                         .filter_map(|(module, document)| {
                             Some((
@@ -257,7 +258,7 @@ impl State {
                 self.projects
                     .iter()
                     .find(|(_, project)| {
-                        project.documents.iter().any(|(module, document)| {
+                        project.documents.owned().iter().any(|(module, document)| {
                             document.version.is_some() && Path::new(module) == path
                         })
                     })
@@ -278,7 +279,7 @@ impl State {
         let mut publications = Vec::new();
 
         for (root, project) in &self.projects {
-            for (module, document) in &project.documents {
+            for (module, document) in project.documents.owned() {
                 if document.version.is_none() {
                     continue;
                 }
@@ -292,6 +293,7 @@ impl State {
                 if !destinations.insert((destination.clone(), module.clone()))
                     || self.projects[destination]
                         .documents
+                        .owned()
                         .get(module)
                         .is_some_and(|document| document.version.is_some())
                 {
@@ -327,8 +329,8 @@ impl State {
 
                     let previous = self.projects[destination]
                         .documents
+                        .owned()
                         .get(&identity)
-                        .or_else(|| self.projects[destination].borrowed.get(&identity))
                         .map(|document| Arc::clone(&document.text));
 
                     overlays.push((destination.clone(), identity, previous));
@@ -400,6 +402,7 @@ impl State {
                 || !project.published.is_empty()
                 || project
                     .documents
+                    .owned()
                     .values()
                     .any(|document| document.version.is_some())
         });
@@ -420,7 +423,7 @@ impl State {
                 continue;
             }
 
-            for (module, document) in &project.documents {
+            for (module, document) in project.documents.owned() {
                 if document.version.is_some()
                     && borrowed.insert(module.clone(), document.clone()).is_some()
                 {
@@ -434,20 +437,25 @@ impl State {
         if borrowed.keys().any(|module| {
             project
                 .documents
+                .owned()
                 .get(module)
                 .is_some_and(|document| document.version.is_some())
         }) {
             return Err(Error::invalid_params("Open document owners collide."));
         }
 
-        let has_changed = project.borrowed.len() != borrowed.len()
+        let has_changed = project.documents.borrowed().len() != borrowed.len()
             || borrowed.iter().any(|(module, document)| {
-                project.borrowed.get(module).is_none_or(|previous| {
-                    previous.uri != document.uri
-                        || previous.version != document.version
-                        || previous.revision != document.revision
-                        || previous.text != document.text
-                })
+                project
+                    .documents
+                    .borrowed()
+                    .get(module)
+                    .is_none_or(|previous| {
+                        previous.uri != document.uri
+                            || previous.version != document.version
+                            || previous.revision != document.revision
+                            || previous.text != document.text
+                    })
             });
 
         if !has_changed {
@@ -459,7 +467,8 @@ impl State {
 
         for (module, document) in &borrowed {
             if project
-                .borrowed
+                .documents
+                .borrowed()
                 .get(module)
                 .is_some_and(|previous| previous.text == document.text)
             {
@@ -473,8 +482,8 @@ impl State {
                 .and_then(|identity| {
                     let previous = project
                         .documents
+                        .owned()
                         .get(&identity)
-                        .or_else(|| project.borrowed.get(&identity))
                         .map(|document| Arc::clone(&document.text));
 
                     let is_matching = identity == *module;
@@ -499,23 +508,19 @@ impl State {
             .get_mut(root)
             .expect("Internal error: synchronized project is missing.");
 
-        for module in project.borrowed.keys() {
+        for module in project.documents.borrowed().keys() {
             if !borrowed.contains_key(module)
                 && project
                     .documents
+                    .owned()
                     .get(module)
                     .is_none_or(|document| document.version.is_none())
             {
                 project.workspace.remove_source(module);
-                project.documents.remove(module);
             }
         }
 
-        for module in borrowed.keys() {
-            project.documents.remove(module);
-        }
-
-        project.borrowed = borrowed;
+        project.documents.share(borrowed);
         project.tokens.clear();
 
         Ok(())

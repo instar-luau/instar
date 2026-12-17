@@ -46,16 +46,24 @@ impl Connection {
 
         let native = thread::Builder::new()
             .name("native".to_owned())
-            .spawn(move || native::run(&requests, &completed, &active))?;
+            .spawn(move || native::run(&requests, &completed, &active, true))?;
+
+        let (discovery, jobs) = mpsc::channel();
+        let completed = sender.clone();
+
+        let indexer = thread::Builder::new()
+            .name("discovery".to_owned())
+            .spawn(move || native::run(&jobs, &completed, &Mutex::default(), false))?;
 
         let source = match thread::Builder::new()
             .name("source".to_owned())
-            .spawn(move || source::run(&receiver, &worker))
+            .spawn(move || source::run(&receiver, &worker, &discovery))
         {
             Ok(source) => source,
 
             Err(error) => {
                 drop(native.join());
+                drop(indexer.join());
 
                 return Err(error.into());
             }
@@ -63,7 +71,7 @@ impl Connection {
 
         Ok(Self {
             sender,
-            threads: Mutex::new(vec![source, native]),
+            threads: Mutex::new(vec![source, native, indexer]),
             current,
         })
     }

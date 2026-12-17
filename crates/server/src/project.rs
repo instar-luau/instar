@@ -10,7 +10,7 @@ use std::{
     },
 };
 
-use instar_bridge::{Exports, Frontend};
+use instar_bridge::Frontend;
 
 use instar_core::{
     analysis::Edit as SourceEdit,
@@ -35,7 +35,8 @@ use tower_lsp_server::{
 
 use super::{
     configuration::Configuration,
-    document::{self, Document, Encoding},
+    discovery::Discovery,
+    document::{self, Document, Encoding, Store},
     error::{failure, reason},
 };
 
@@ -47,12 +48,8 @@ type Tokens = VecDeque<(String, Vec<SemanticToken>)>;
 pub(super) struct Project {
     pub(super) workspace: Rc<Workspace>,
     pub(super) generators: Generators,
-    pub(super) documents: BTreeMap<String, Document>,
-    pub(super) borrowed: BTreeMap<String, Document>,
-    pub(super) modules: Option<Vec<String>>,
-    pub(super) discovery: Option<BTreeMap<String, Option<PathBuf>>>,
-    pub(super) imports: BTreeMap<(String, String, bool), Option<String>>,
-    pub(super) exports: BTreeMap<String, Exports>,
+    pub(super) documents: Store,
+    pub(super) discovery: Discovery,
     pub(super) configuration: Configuration,
     pub(super) capabilities: Arc<Value>,
     pub(super) encoding: Encoding,
@@ -87,12 +84,8 @@ impl Project {
         Ok(Self {
             workspace: Rc::new(workspace),
             generators,
-            documents: BTreeMap::new(),
-            borrowed: BTreeMap::new(),
-            modules: None,
-            discovery: None,
-            imports: BTreeMap::new(),
-            exports: BTreeMap::new(),
+            documents: Store::default(),
+            discovery: Discovery::default(),
             configuration,
             capabilities,
             encoding,
@@ -111,6 +104,10 @@ impl Project {
     }
 
     pub(super) fn module(&self, uri: &Uri) -> Result<String> {
+        if let Some(module) = self.documents.module(uri) {
+            return Ok(module.clone());
+        }
+
         let path = document::path(uri)?;
 
         if path.try_exists().map_err(failure)? {
@@ -126,11 +123,7 @@ impl Project {
     }
 
     pub(super) fn document(&mut self, module: &str) -> Result<Option<Document>> {
-        if let Some(document) = self
-            .documents
-            .get(module)
-            .or_else(|| self.borrowed.get(module))
-        {
+        if let Some(document) = self.documents.get(module) {
             return Ok(Some(document.clone()));
         }
 
@@ -152,7 +145,6 @@ impl Project {
 
     pub(super) fn adopt(&mut self, module: String, document: Document) {
         self.revision = self.revision.max(document.revision);
-        self.borrowed.remove(&module);
         self.documents.insert(module, document);
     }
 
@@ -163,12 +155,13 @@ impl Project {
             && (self.should_index && path.starts_with(self.workspace.directory())
                 || self
                     .documents
+                    .owned()
                     .get(module)
                     .is_some_and(|document| document.version.is_some()))
     }
 
     pub(super) fn index(&mut self) -> Result<Vec<String>> {
-        if let Some(modules) = &self.modules {
+        if let Some(modules) = &self.discovery.index {
             return Ok(modules.clone());
         }
 
@@ -185,6 +178,7 @@ impl Project {
 
         modules.extend(
             self.documents
+                .owned()
                 .iter()
                 .filter(|(_, document)| document.version.is_some())
                 .map(|(module, _)| module.clone()),
@@ -196,7 +190,7 @@ impl Project {
             .collect();
 
         if self.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration") {
-            self.modules = Some(modules.clone());
+            self.discovery.index = Some(modules.clone());
         }
 
         Ok(modules)
@@ -250,10 +244,7 @@ impl Project {
         let value = serde_json::from_value(resolve.value)
             .map_err(|error| Error::invalid_params(error.to_string()))?;
 
-        let document = self
-            .documents
-            .get(&resolve.module)
-            .or_else(|| self.borrowed.get(&resolve.module));
+        let document = self.documents.get(&resolve.module);
 
         if resolve.invalidation != self.invalidation
             || document.is_none_or(|document| resolve.revision != document.revision)
@@ -331,8 +322,7 @@ impl Project {
 
     pub(super) fn changed(&mut self) -> Result<()> {
         self.generation = generation()?;
-        self.modules = None;
-        self.discovery = None;
+        self.discovery.changed();
 
         Ok(())
     }
@@ -341,7 +331,7 @@ impl Project {
         self.workspace.invalidate(module);
         self.observed.remove(module);
         self.native_observations = None;
-        self.invalidate_exports(module);
+        self.discovery.invalidate(module);
 
         if self
             .documents
@@ -350,16 +340,6 @@ impl Project {
         {
             self.documents.remove(module);
         }
-    }
-
-    pub(super) fn invalidate_exports(&mut self, module: &str) {
-        self.exports.retain(|target, exports| {
-            target != module
-                && !exports
-                    .dependencies
-                    .iter()
-                    .any(|dependency| dependency == module)
-        });
     }
 
     pub(super) fn reload(&mut self) -> Result<()> {
@@ -373,13 +353,10 @@ impl Project {
 
         workspace.set_generators(self.generators.clone());
 
-        self.documents
-            .retain(|_, document| document.version.is_some());
+        self.documents.discard_closed();
 
         self.tokens.clear();
-        self.modules = None;
-        self.imports.clear();
-        self.exports.clear();
+        self.discovery = Discovery::default();
 
         self.changed()?;
         self.invalidation = self.generation;
@@ -428,11 +405,12 @@ impl Project {
             generated: self.generators.snapshots(),
             documents: self
                 .documents
+                .owned()
                 .iter()
                 .filter(|(_, document)| document.version.is_some())
                 .map(|(module, document)| (module.clone(), document.clone()))
                 .collect(),
-            borrowed: self.borrowed.clone(),
+            borrowed: self.documents.borrowed().clone(),
             configuration: self.configuration.clone(),
             capabilities: Arc::clone(&self.capabilities),
             encoding: self.encoding,
@@ -445,63 +423,60 @@ impl Project {
     }
 
     pub(super) fn apply(&mut self, snapshot: Snapshot, frontend: &mut Frontend<'_>) -> Result<()> {
-        let previous: BTreeMap<_, _> = self
-            .documents
-            .iter()
-            .filter(|(_, document)| document.version.is_some())
-            .chain(self.borrowed.iter())
-            .map(|(module, document)| (module.clone(), Arc::clone(&document.text)))
-            .collect();
+        self.discovery.apply(self.generation == snapshot.generation);
+        let mut should_refresh = false;
+        let mut should_replace = false;
 
-        let sources: BTreeMap<_, _> = snapshot
-            .documents
-            .iter()
-            .chain(snapshot.borrowed.iter())
-            .map(|(module, document)| (module.clone(), Arc::clone(&document.text)))
-            .collect();
-
-        let should_refresh = previous.keys().ne(sources.keys());
-
-        for module in previous
-            .keys()
-            .filter(|module| !sources.contains_key(*module))
-        {
-            self.workspace.remove_source(module);
-            self.documents.remove(module);
-            self.invalidate_exports(module);
-            frontend.invalidate(module).map_err(failure)?;
+        for (module, _) in self.documents.open() {
+            if !snapshot.documents.contains_key(module) && !snapshot.borrowed.contains_key(module) {
+                self.workspace.remove_source(module);
+                self.discovery.invalidate(module);
+                frontend.invalidate(module).map_err(failure)?;
+                should_refresh = true;
+            }
         }
 
-        for (module, source) in &sources {
-            if previous.get(module) == Some(source) {
-                continue;
+        for (module, document) in snapshot.documents.iter().chain(&snapshot.borrowed) {
+            if let Some(previous) = self
+                .documents
+                .get(module)
+                .filter(|document| document.version.is_some())
+            {
+                if previous.text == document.text {
+                    should_replace |= previous.revision != document.revision
+                        || previous.uri != document.uri
+                        || previous.version != document.version
+                        || self.documents.owned().contains_key(module)
+                            != snapshot.documents.contains_key(module);
+
+                    continue;
+                }
+            } else {
+                should_refresh = true;
             }
 
-            let has_changed = self.workspace.snapshot(module).as_ref() != Some(source);
+            should_replace = true;
+            let has_changed = self.workspace.snapshot(module).as_ref() != Some(&document.text);
 
             let identity = self
                 .workspace
-                .set_source(Path::new(module), Arc::clone(source))
+                .set_source(Path::new(module), Arc::clone(&document.text))
                 .map_err(failure)?;
 
             if identity != *module {
                 return Err(Error::content_modified());
             }
 
-            self.documents.remove(module);
-
             if has_changed {
-                self.invalidate_exports(module);
+                self.discovery.invalidate(module);
                 frontend.invalidate(module).map_err(failure)?;
             }
         }
 
-        self.documents.retain(|module, document| {
-            document.version.is_none() && !snapshot.borrowed.contains_key(module)
-        });
-
-        self.documents.extend(snapshot.documents);
-        self.borrowed = snapshot.borrowed;
+        if should_replace || should_refresh {
+            self.documents
+                .replace(snapshot.documents, snapshot.borrowed);
+        }
 
         self.configuration = snapshot.configuration;
         self.capabilities = snapshot.capabilities;
@@ -515,10 +490,7 @@ impl Project {
         self.nested = snapshot.nested;
 
         if should_refresh {
-            self.modules = None;
-            self.discovery = None;
-            self.imports.clear();
-            self.exports.clear();
+            self.discovery = Discovery::default();
             frontend.refresh().map_err(failure)?;
         }
 

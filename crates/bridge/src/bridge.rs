@@ -440,14 +440,27 @@ pub(crate) mod bindings {
         is_instance: bool,
     }
 
+    /// Classification of a discovered module member.
+    #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+    pub enum ExportKind {
+        /// A callable member.
+        Function,
+
+        /// A non-callable member.
+        Value,
+
+        /// A member awaiting type inference.
+        Unresolved,
+    }
+
     /// A readable member of a module's public return type.
     #[derive(Clone, Debug)]
     pub struct Export {
         /// Exported property name.
         name: String,
 
-        /// Whether the property is callable.
-        is_function: bool,
+        /// The classification available at discovery time.
+        kind: ExportKind,
     }
 
     /// An exported type alias and its forwarding signature.
@@ -554,6 +567,8 @@ pub(crate) mod bindings {
         fn check(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<Diagnostic>>;
 
         fn queue(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<()>;
+
+        fn discover(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Exports>;
 
         fn exports(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Exports>;
 

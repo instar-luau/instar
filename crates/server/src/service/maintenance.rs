@@ -40,7 +40,7 @@ impl Service {
                 let (batch, publications, snapshot) = self
                     .connection
                     .query(
-                        Target::Uri(uri.clone()),
+                        Target::Uri(uri),
                         Arc::clone(&operation),
                         move |project, _| {
                             let (batch, publications) = analysis::prepare(project)?;
@@ -60,12 +60,24 @@ impl Service {
                         .await;
                 }
 
-                let publications = self
+                let is_ready = self.is_configuration_ready();
+
+                let (publications, discovery) = self
                     .connection
                     .query(
                         Target::Snapshot(snapshot),
                         Arc::clone(&operation),
-                        move |project, frontend| analysis::check(project, frontend, batch),
+                        move |project, frontend| {
+                            let publications = analysis::check(project, frontend, batch)?;
+
+                            let discovery = if is_ready {
+                                discovery::start(project)
+                            } else {
+                                None
+                            };
+
+                            Ok((publications, discovery))
+                        },
                     )
                     .await?;
 
@@ -79,38 +91,21 @@ impl Service {
                         .await;
                 }
 
-                if !self.is_configuration_ready() {
-                    return Ok(());
-                }
+                if let Some((snapshot, job)) = discovery {
+                    let indexing = Arc::clone(&operation);
 
-                let indexing = Arc::clone(&operation);
-
-                let modules = self
-                    .connection
-                    .query(
-                        Target::Uri(uri.clone()),
-                        Arc::clone(&operation),
-                        move |project, frontend| discovery::pending(project, frontend, &indexing),
-                    )
-                    .await?;
-
-                for (module, is_imported) in modules {
-                    let result = self
+                    let errors = self
                         .connection
                         .query(
-                            Target::Uri(uri.clone()),
-                            Arc::clone(&operation),
+                            Target::Discovery(snapshot),
+                            operation,
                             move |project, frontend| {
-                                discovery::collect(project, frontend, module, is_imported)
+                                discovery::collect(project, frontend, &indexing, job)
                             },
                         )
-                        .await;
+                        .await?;
 
-                    if let Err(error) = result {
-                        if operation.is_cancelled() {
-                            return Err(error);
-                        }
-
+                    for error in errors {
                         messages::report(&self.client, error).await;
                     }
                 }

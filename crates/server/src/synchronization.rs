@@ -42,6 +42,7 @@ pub(super) fn change(project: &mut Project, parameters: DidChangeTextDocumentPar
 
     let previous = project
         .documents
+        .owned()
         .get(&module)
         .cloned()
         .ok_or_else(|| Error::invalid_params("Document is not open."))?;
@@ -105,6 +106,7 @@ pub(super) fn close(project: &mut Project, parameters: &DidCloseTextDocumentPara
 
     if project
         .documents
+        .owned()
         .get(&module)
         .is_none_or(|document| document.version.is_none())
     {

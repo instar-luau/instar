@@ -8,7 +8,7 @@ use instar_core::{
     workspace::{ImportStyle, Purpose},
 };
 
-use instar_bridge::Frontend;
+use instar_bridge::{ExportKind, Frontend};
 use serde::{Deserialize, Serialize};
 
 use tower_lsp_server::{
@@ -16,7 +16,7 @@ use tower_lsp_server::{
         CompletionItem, CompletionItemKind, CompletionItemLabelDetails, InsertTextFormat, Position,
         TextEdit,
     },
-    jsonrpc::Result,
+    jsonrpc::{Error, Result},
 };
 
 use crate::{configuration::Require, document::Document, error::failure, project::Project};
@@ -66,22 +66,17 @@ impl Import {
     }
 }
 
-pub(super) fn imported(
+fn resolve(
     project: &mut Project,
     frontend: &mut Frontend<'_>,
     module: &str,
     target: &Import,
-    quality: u8,
     context: &ImportContext<'_>,
-) -> Result<Option<CompletionItem>> {
-    let &ImportContext {
-        document,
-        position,
-        symbols,
-        ref insertion,
-        is_resolved,
-        ref imports,
-    } = context;
+    should_defer: bool,
+) -> Result<Option<(String, bool)>> {
+    let insertion = &context.insertion;
+    let imports = &context.imports;
+    let symbols = context.symbols;
 
     let Some(name) = target.name() else {
         return Ok(None);
@@ -98,11 +93,6 @@ pub(super) fn imported(
     {
         return Ok(None);
     }
-
-    let offset = document.offset(position, project.encoding)?;
-    let replacement = word(&document.text, offset);
-    let is_combined = insertion.end() == replacement.start;
-    let should_defer = !is_resolved && !is_combined && can_resolve(project, "additionalTextEdits");
 
     let binding = match target {
         Import::Member { module, .. } | Import::Type { module, .. } => {
@@ -148,31 +138,32 @@ pub(super) fn imported(
 
             let key = (module.to_owned(), target.clone(), is_instance);
 
-            let expression = if should_defer && let Some(expression) = project.imports.get(&key) {
-                expression.clone()
-            } else {
-                let expression = if project
-                    .workspace
-                    .can_import(module, target)
-                    .map_err(failure)?
-                {
-                    project
-                        .workspace
-                        .import(frontend, module, target, style)
-                        .map_err(failure)?
+            let expression =
+                if should_defer && let Some(expression) = project.discovery.imports.get(&key) {
+                    expression.clone()
                 } else {
-                    None
+                    let expression = if project
+                        .workspace
+                        .can_import(module, target)
+                        .map_err(failure)?
+                    {
+                        project
+                            .workspace
+                            .import(frontend, module, target, style)
+                            .map_err(failure)?
+                    } else {
+                        None
+                    };
+
+                    if should_defer
+                        && project
+                            .has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
+                    {
+                        project.discovery.imports.insert(key, expression.clone());
+                    }
+
+                    expression
                 };
-
-                if should_defer
-                    && project
-                        .has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
-                {
-                    project.imports.insert(key, expression.clone());
-                }
-
-                expression
-            };
 
             let Some(expression) = expression else {
                 return Ok(None);
@@ -207,23 +198,34 @@ pub(super) fn imported(
         }
     };
 
+    Ok(Some((expression, binding.is_some())))
+}
+
+fn declaration(
+    project: &Project,
+    target: &Import,
+    context: &ImportContext<'_>,
+    name: &str,
+    expression: &str,
+    is_bound: bool,
+) -> Option<(String, String)> {
+    let insertion = &context.insertion;
+    let symbols = context.symbols;
+
     let value = if matches!(target, Import::Member { .. } | Import::Type { .. }) {
         format!("{expression}.{name}")
     } else {
-        expression.clone()
+        expression.to_owned()
     };
 
     let keyword = project.configuration.imports.binding.keyword();
 
     let (declaration_keyword, parameters, arguments) = if let Import::Type { module, name } = target
     {
-        let Some(alias) = project
-            .exports
-            .get(module)
-            .and_then(|exports| exports.types.iter().find(|alias| alias.name == *name))
-        else {
-            return Ok(None);
-        };
+        let alias = project
+            .discovery
+            .exports(module)
+            .and_then(|exports| exports.types.iter().find(|alias| alias.name == *name))?;
 
         ("type", alias.parameters.as_str(), alias.arguments.as_str())
     } else {
@@ -231,7 +233,7 @@ pub(super) fn imported(
     };
 
     let declaration = match target {
-        Import::Member { module, name } | Import::Type { module, name } if binding.is_none() => {
+        Import::Member { module, name } | Import::Type { module, name } if !is_bound => {
             let base = Import::Module(module.clone())
                 .name()
                 .unwrap_or("Module")
@@ -256,6 +258,44 @@ pub(super) fn imported(
         Import::Member { .. } | Import::Type { .. } | Import::Module(_) | Import::Service(_) => {
             format!("{declaration_keyword} {name}{parameters} = {value}{arguments}")
         }
+    };
+
+    Some((declaration, value))
+}
+
+pub(super) fn imported(
+    project: &mut Project,
+    frontend: &mut Frontend<'_>,
+    module: &str,
+    target: &Import,
+    quality: u8,
+    context: &ImportContext<'_>,
+) -> Result<Option<CompletionItem>> {
+    let document = context.document;
+    let position = context.position;
+    let insertion = &context.insertion;
+
+    let Some(name) = target.name() else {
+        return Ok(None);
+    };
+
+    let offset = document.offset(position, project.encoding)?;
+    let replacement = word(&document.text, offset);
+    let is_combined = insertion.end() == replacement.start;
+
+    let should_defer =
+        !context.is_resolved && !is_combined && can_resolve(project, "additionalTextEdits");
+
+    let Some((expression, is_bound)) =
+        resolve(project, frontend, module, target, context, should_defer)?
+    else {
+        return Ok(None);
+    };
+
+    let Some((declaration, value)) =
+        declaration(project, target, context, name, &expression, is_bound)
+    else {
+        return Ok(None);
     };
 
     if insertion.range.end > replacement.start || analysis::validate(&declaration).is_err() {
@@ -309,13 +349,19 @@ pub(super) fn imported(
             Import::Type { .. } => CompletionItemKind::TypeParameter,
 
             Import::Member { module, name } => {
-                if project.exports.get(module).is_some_and(|exports| {
-                    exports
-                        .members
-                        .iter()
-                        .any(|member| member.name == *name && member.is_function)
-                }) {
+                let member = project
+                    .discovery
+                    .exports(module)
+                    .ok_or_else(Error::content_modified)?
+                    .members
+                    .iter()
+                    .find(|member| member.name == *name)
+                    .ok_or_else(Error::content_modified)?;
+
+                if member.kind == ExportKind::Function {
                     CompletionItemKind::Function
+                } else if member.kind == ExportKind::Unresolved {
+                    CompletionItemKind::Field
                 } else {
                     CompletionItemKind::Variable
                 }

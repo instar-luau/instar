@@ -1,14 +1,132 @@
-use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, Sender},
+    },
+};
 
-use instar_bridge::Frontend;
+use instar_bridge::{ExportKind, Exports, Frontend};
 use instar_core::workspace::Purpose;
 use tower_lsp_server::jsonrpc::{Error, Result};
 
-use crate::{configuration::Members, connection::Operation, error::failure, project::Project};
+use crate::{
+    configuration::Members,
+    connection::Operation,
+    error::failure,
+    project::{Project, Snapshot},
+};
+
+pub(super) type Modules = Arc<BTreeMap<String, Option<PathBuf>>>;
+
+#[derive(Default)]
+pub(super) struct Discovery {
+    pub(super) index: Option<Vec<String>>,
+    pub(super) modules: Option<Modules>,
+    pub(super) imports: BTreeMap<(String, String, bool), Option<String>>,
+    exports: BTreeMap<String, Exports>,
+    updates: Option<Receiver<Update>>,
+}
+
+impl Discovery {
+    pub(super) fn changed(&mut self) {
+        self.index = None;
+        self.modules = None;
+        self.updates = None;
+    }
+
+    pub(super) fn invalidate(&mut self, module: &str) {
+        self.exports.retain(|target, exports| {
+            target != module
+                && !exports
+                    .dependencies
+                    .iter()
+                    .any(|dependency| dependency == module)
+        });
+    }
+
+    pub(super) fn apply(&mut self, is_current: bool) {
+        if !is_current {
+            self.updates = None;
+        }
+
+        if let Some(updates) = &self.updates {
+            for update in updates.try_iter() {
+                match update {
+                    Update::Modules(modules) => self.modules = Some(modules),
+
+                    Update::Exports(module, exports) => {
+                        self.exports.entry(module).or_insert(exports);
+                    }
+                }
+            }
+        }
+    }
+
+    pub(super) fn exports(&self, module: &str) -> Option<&Exports> {
+        self.exports.get(module)
+    }
+
+    pub(super) fn candidates(
+        &mut self,
+        frontend: &mut Frontend<'_>,
+        module: &str,
+        is_imported: bool,
+        matches: impl Fn(&str) -> bool,
+    ) -> Result<Option<&Exports>> {
+        let Some(exports) = self.exports.get_mut(module) else {
+            return Ok(None);
+        };
+
+        if is_imported
+            && exports
+                .members
+                .iter()
+                .any(|member| member.kind == ExportKind::Unresolved && matches(&member.name))
+        {
+            *exports = frontend.exports(module).map_err(failure)?;
+        }
+
+        Ok(Some(exports))
+    }
+}
+
+enum Update {
+    Modules(Modules),
+    Exports(String, Exports),
+}
+
+pub(super) struct Job {
+    updates: Sender<Update>,
+    known: BTreeSet<String>,
+    modules: Option<Modules>,
+}
+
+pub(super) fn start(project: &mut Project) -> Option<(Box<Snapshot>, Job)> {
+    if !project.configuration.imports.is_enabled {
+        return None;
+    }
+
+    let (updates, receiver) = mpsc::channel();
+    project.discovery.updates = Some(receiver);
+
+    Some((
+        Box::new(project.capture()),
+        Job {
+            updates,
+            known: project.discovery.exports.keys().cloned().collect(),
+            modules: project.discovery.modules.clone(),
+        },
+    ))
+}
 
 pub(super) fn is_discoverable(project: &Project, source: &str, target: &str) -> bool {
     project
         .discovery
+        .modules
         .as_ref()
         .and_then(|modules| modules.get(target))
         .is_some_and(|boundary| {
@@ -36,16 +154,20 @@ pub(super) fn members(project: &Project, target: &str, is_imported: bool) -> Res
     })
 }
 
-pub(super) fn pending(
+pub(super) fn collect(
     project: &mut Project,
     frontend: &mut Frontend<'_>,
     operation: &Operation,
-) -> Result<Vec<(String, bool)>> {
-    if !project.configuration.imports.is_enabled {
-        return Ok(Vec::new());
-    }
-
+    job: Job,
+) -> Result<Vec<Error>> {
+    project.discovery.modules = job.modules;
     refresh(project, operation)?;
+
+    if let Some(modules) = &project.discovery.modules {
+        job.updates
+            .send(Update::Modules(Arc::clone(modules)))
+            .map_err(|_closed| Error::content_modified())?;
+    }
 
     if project.configuration.imports.members == Members::None {
         return Ok(Vec::new());
@@ -53,6 +175,7 @@ pub(super) fn pending(
 
     let sources: Vec<_> = project
         .documents
+        .owned()
         .iter()
         .filter(|(_, document)| document.version.is_some())
         .map(|(module, _)| module.clone())
@@ -60,6 +183,7 @@ pub(super) fn pending(
 
     let mut modules: BTreeMap<_, _> = project
         .discovery
+        .modules
         .iter()
         .flat_map(|modules| modules.iter())
         .filter(|(_, boundary)| {
@@ -80,35 +204,32 @@ pub(super) fn pending(
         }
     }
 
-    let mut pending = Vec::new();
+    let mut errors = Vec::new();
 
     for (module, is_imported) in modules {
-        if eligible(project, &module, is_imported)? {
-            pending.push((module, is_imported));
+        if operation.is_cancelled() {
+            return Err(Error::request_cancelled());
+        }
+
+        if job.known.contains(&module) || !eligible(project, &module, is_imported)? {
+            continue;
+        }
+
+        match frontend.discover(&module) {
+            Ok(exports) => job
+                .updates
+                .send(Update::Exports(module, exports))
+                .map_err(|_closed| Error::content_modified())?,
+
+            Err(error) => errors.push(failure(error)),
         }
     }
 
-    Ok(pending)
-}
-
-pub(super) fn collect(
-    project: &mut Project,
-    frontend: &mut Frontend<'_>,
-    module: String,
-    is_imported: bool,
-) -> Result<()> {
-    if eligible(project, &module, is_imported)? {
-        let exports = frontend.exports(&module).map_err(failure)?;
-        project.exports.insert(module, exports);
-    }
-
-    Ok(())
+    Ok(errors)
 }
 
 fn eligible(project: &Project, module: &str, is_imported: bool) -> Result<bool> {
-    Ok(project.configuration.imports.is_enabled
-        && !project.exports.contains_key(module)
-        && members(project, module, is_imported)?
+    Ok(members(project, module, is_imported)?
         && project
             .workspace
             .imports(module)
@@ -121,7 +242,7 @@ fn eligible(project: &Project, module: &str, is_imported: bool) -> Result<bool> 
 }
 
 fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
-    if project.discovery.is_some()
+    if project.discovery.modules.is_some()
         && project.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
     {
         return Ok(());
@@ -181,6 +302,7 @@ fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
 
                         found |= project
                             .documents
+                            .owned()
                             .keys()
                             .any(|module| Path::new(module) == entry);
 
@@ -220,7 +342,7 @@ fn refresh(project: &mut Project, operation: &Operation) -> Result<()> {
         discovery.insert(module, boundary);
     }
 
-    project.discovery = Some(discovery);
+    project.discovery.modules = Some(Arc::new(discovery));
 
     Ok(())
 }

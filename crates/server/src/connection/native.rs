@@ -20,6 +20,7 @@ use super::{
 };
 
 use crate::{
+    discovery::Discovery,
     error::failure,
     paths::{identity, is_intersecting},
     project::Project,
@@ -35,6 +36,7 @@ pub(super) fn run(
     receiver: &Receiver<Work>,
     sender: &Sender<Message>,
     current: &Mutex<Weak<Operation>>,
+    should_retain_types: bool,
 ) {
     let mut projects = BTreeMap::<PathBuf, Cached>::new();
     let mut pending: Option<Work> = None;
@@ -104,7 +106,7 @@ pub(super) fn run(
                 Arc::downgrade(&work.operation);
 
             let context = Context::new(workspace.as_ref()).with_progress(&update);
-            let mut frontend = Frontend::new(&context, true);
+            let mut frontend = Frontend::new(&context, should_retain_types);
 
             let cancellation = frontend
                 .as_ref()
@@ -179,6 +181,10 @@ pub(super) fn run(
                     .is_err()
                 {
                     return;
+                }
+
+                if !should_retain_types {
+                    break true;
                 }
 
                 if is_discarded || cancellation.is_err() {
@@ -257,17 +263,14 @@ fn invalidate(
         .since(sequence)
         .ok_or_else(Error::content_modified)?;
 
-    project.modules = None;
-    project.discovery = None;
-    project.imports.clear();
-    project.exports.clear();
+    project.discovery = Discovery::default();
 
     for change in changes {
         let modules: BTreeSet<_> = project
             .dependencies()
             .into_iter()
-            .chain(project.documents.keys().map(PathBuf::from))
-            .chain(project.borrowed.keys().map(PathBuf::from))
+            .chain(project.documents.owned().keys().map(PathBuf::from))
+            .chain(project.documents.borrowed().keys().map(PathBuf::from))
             .filter(|module| {
                 change
                     .paths

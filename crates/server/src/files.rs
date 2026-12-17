@@ -99,8 +99,8 @@ pub(super) fn invalidate(
     let modules: BTreeSet<_> = project
         .dependencies()
         .into_iter()
-        .chain(project.documents.keys().map(PathBuf::from))
-        .chain(project.borrowed.keys().map(PathBuf::from))
+        .chain(project.documents.owned().keys().map(PathBuf::from))
+        .chain(project.documents.borrowed().keys().map(PathBuf::from))
         .filter(|module| paths.iter().any(|path| module.starts_with(path)))
         .collect();
 
@@ -110,7 +110,6 @@ pub(super) fn invalidate(
         if project
             .documents
             .get(&module)
-            .or_else(|| project.borrowed.get(&module))
             .is_none_or(|document| document.version.is_none())
         {
             project.workspace.remove_source(&module);
@@ -158,7 +157,7 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
             affected_roots.insert(root.clone());
         }
 
-        for (module, document) in &project.documents {
+        for (module, document) in project.documents.owned() {
             if document.version.is_none() {
                 continue;
             }
@@ -283,7 +282,6 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
                     let previous = project
                         .documents
                         .get(&identity)
-                        .or_else(|| project.borrowed.get(&identity))
                         .filter(|document| document.version.is_some())
                         .map(|document| Arc::clone(&document.text));
 
@@ -322,12 +320,13 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
 
         if !relocation.is_retained {
             retired.push(previous);
-            project.borrowed.clear();
+            project.documents.share(BTreeMap::new());
         }
 
         if relocation.is_retained {
             for module in project
                 .documents
+                .owned()
                 .keys()
                 .filter(|module| !relocation.documents.contains_key(*module))
             {
@@ -603,10 +602,7 @@ fn is_unchanged(project: &Project, path: &Path) -> Result<bool> {
 
     let module = project.workspace.normalize(path).map_err(failure)?;
 
-    let document = project
-        .documents
-        .get(&module)
-        .or_else(|| project.borrowed.get(&module));
+    let document = project.documents.get(&module);
 
     if document.is_some_and(|document| document.version.is_some()) {
         return Ok(true);

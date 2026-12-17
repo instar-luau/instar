@@ -20,6 +20,7 @@ pub(super) type Action =
 pub(crate) enum Target {
     Uri(Uri),
     Snapshot(Box<Snapshot>),
+    Discovery(Box<Snapshot>),
 }
 
 pub(super) struct Work {

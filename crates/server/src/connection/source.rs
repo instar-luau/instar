@@ -85,6 +85,7 @@ impl Ticket {
                     let open = state.projects.values().find_map(|project| {
                         project
                             .documents
+                            .owned()
                             .get(module)
                             .filter(|document| document.version.is_some())
                     });
@@ -101,15 +102,16 @@ impl Ticket {
 }
 
 struct Pending {
+    is_discovery: bool,
     ticket: Ticket,
     operation: Arc<Operation>,
 }
 
-pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
+pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery: &Sender<Work>) {
     let mut state = State::new();
     let mut pending = BTreeMap::<u64, Pending>::new();
     let mut queued = VecDeque::<Work>::new();
-    let mut active = None;
+    let mut is_busy = false;
     let mut identifier = 0_u64;
 
     while let Ok(message) = receiver.recv() {
@@ -165,6 +167,8 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
                 operation,
                 action,
             } => {
+                let is_discovery = matches!(target, Target::Discovery(_));
+
                 let snapshot = match target {
                     Target::Uri(uri) => state.select(&uri).and_then(|root| {
                         state.synchronize(&root)?;
@@ -172,7 +176,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
                         Ok(state.projects[&root].capture())
                     }),
 
-                    Target::Snapshot(snapshot) => {
+                    Target::Snapshot(snapshot) | Target::Discovery(snapshot) => {
                         if state.projects.contains_key(&snapshot.root) {
                             Ok(*snapshot)
                         } else {
@@ -205,8 +209,27 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
                             action,
                         };
 
-                        pending.insert(identifier, Pending { ticket, operation });
-                        queued.push_back(work);
+                        pending.insert(
+                            identifier,
+                            Pending {
+                                is_discovery,
+                                ticket,
+                                operation,
+                            },
+                        );
+
+                        if is_discovery {
+                            if let Err(error) = discovery.send(work) {
+                                pending.remove(&identifier);
+
+                                let (_, deliver) =
+                                    (error.0.action)(Err(reason("Discovery worker stopped.")));
+
+                                deliver(Ok(()));
+                            }
+                        } else {
+                            queued.push_back(work);
+                        }
                     }
 
                     Err(error) => {
@@ -217,12 +240,14 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
             }
 
             Message::Complete(completion) => {
-                active = None;
-
                 let Some(request) = pending.remove(&completion.identifier) else {
                     (completion.deliver)(Err(Error::request_cancelled()));
                     continue;
                 };
+
+                if !request.is_discovery {
+                    is_busy = false;
+                }
 
                 let is_current = request.ticket.is_valid(&state);
 
@@ -263,7 +288,8 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
                         project.accept(
                             feedback,
                             has_current_observations,
-                            is_current
+                            !request.is_discovery
+                                && is_current
                                 && is_valid
                                 && completion.is_successful
                                 && !request.operation.is_cancelled(),
@@ -296,7 +322,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
             }
         }
 
-        while active.is_none() {
+        while !is_busy {
             let position = queued
                 .iter()
                 .position(|work| work.operation.priority == Priority::Interactive)
@@ -337,7 +363,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>) {
                 let (_, deliver) = (error.0.action)(Err(reason("Native worker stopped.")));
                 deliver(Ok(()));
             } else {
-                active = Some(identifier);
+                is_busy = true;
             }
         }
 
