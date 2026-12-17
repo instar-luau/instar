@@ -6,7 +6,6 @@ use vermis::tree::NodeKind;
 use super::{Error, mapping::invalid, syntax};
 
 #[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct Metadata {
     pub(crate) profiles: BTreeMap<String, Profile>,
     pub(crate) enumerations: Arc<BTreeMap<String, Vec<String>>>,
@@ -16,7 +15,6 @@ pub(crate) struct Metadata {
 }
 
 #[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct Profile {
     pub(crate) classes: Vec<Capability>,
 
@@ -25,7 +23,6 @@ pub(crate) struct Profile {
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct Deprecation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) replacement: Option<String>,
