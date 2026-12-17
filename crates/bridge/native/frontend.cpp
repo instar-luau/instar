@@ -589,15 +589,14 @@ namespace instar::luau {
         return result;
     }
 
-    const Frontend::Occurrences &Frontend::indexed(const std::string &name) {
+    const Index &Frontend::indexed(const std::string &name) {
         auto found = indexes.find(name);
 
         if (found == indexes.end()) {
             prepare(name);
 
             const auto [checked, source] = checked_module(*frontend, name);
-            auto built = index(*frontend, *checked, source);
-            found = indexes.emplace(name, Occurrences{std::move(built.entries), std::move(built.builtins)}).first;
+            found = indexes.try_emplace(name, *frontend, *checked, source).first;
         }
 
         return found->second;
@@ -612,11 +611,8 @@ namespace instar::luau {
         std::optional<Entry> target;
 
         for (const auto &identity : host.contexts(std::string(module))) {
-            prepare(identity);
-            const auto [checked, source] = checked_module(*frontend, identity);
-            const auto &text = semantic_text(identity);
-
-            auto entry = query::target(*frontend, {*checked, source, text}, {line, column});
+            const auto &symbols = indexed(identity);
+            auto entry = query::target(symbols, semantic_text(identity), {line, column});
 
             if (target) {
                 const auto &previous = *target;
@@ -656,13 +652,13 @@ namespace instar::luau {
 
         for (const auto &source : sources) {
             for (const auto &identity : host.contexts(source)) {
-                prepare(identity);
+                const auto &symbols = indexed(identity);
                 const auto [checked, syntax] = checked_module(*frontend, identity);
                 const auto &text = semantic_text(identity);
                 bool has_declaration = false;
 
                 for (auto &value :
-                    query::rename(*frontend, host, {*checked, syntax, text}, name, *target, has_declaration)) {
+                    query::rename(symbols, host, {*checked, syntax, text}, name, *target, has_declaration)) {
                     result.push_back(std::move(value));
                 }
 

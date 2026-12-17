@@ -2,6 +2,7 @@
 
 #include "Luau/AstQuery.h"
 #include "host.hpp"
+#include "instar-bridge/src/bridge.rs.h"
 
 #include <algorithm>
 #include <map>
@@ -839,9 +840,5 @@ namespace instar::luau {
     Index::Index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source) {
         Indexer visitor(*this, frontend, module, source);
         source.root->visit(&visitor);
-    }
-
-    Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source) {
-        return Index{frontend, module, source};
     }
 }

@@ -34,11 +34,11 @@ namespace instar::luau::query {
         const std::optional<Declaration> &declaration, Luau::Position position, bool should_resolve_types
     );
 
-    Entry target(Luau::Frontend &frontend, const Prepared &prepared, Luau::Position position);
+    Entry target(const Index &indexed, const std::string &text, Luau::Position position);
 
     rust::Vec<Occurrence> rename(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::string &name,
-        const Entry &target, bool &declared
+        const Index &indexed, const Host &host, const Prepared &prepared, const std::string &name, const Entry &target,
+        bool &declared
     );
 
     rust::Vec<NativeHint> hints(

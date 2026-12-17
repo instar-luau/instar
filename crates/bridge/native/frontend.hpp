@@ -3,6 +3,7 @@
 
 #include "Luau/Frontend.h"
 #include "host.hpp"
+#include "index.hpp"
 #include "rust/cxx.h"
 
 #include <cstddef>
@@ -25,9 +26,6 @@ namespace instar::luau {
     struct SourceLocation;
     struct Highlight;
     struct Occurrence;
-    struct Entry;
-    struct Declaration;
-    struct BuiltinLocation;
     struct NativeHint;
     struct HintSelector;
     struct Position;
@@ -83,11 +81,6 @@ namespace instar::luau {
         std::shared_ptr<Luau::FrontendCancellationToken> cancellation() const;
 
     private:
-        struct Occurrences {
-            std::vector<Entry> entries;
-            std::vector<BuiltinLocation> builtins;
-        };
-
         void initialize();
         rust::Vec<Diagnostic> analyze(rust::Str module, std::vector<std::string> &names, bool should_diagnose);
         const std::string &semantic_text(const std::string &name);
@@ -100,7 +93,7 @@ namespace instar::luau {
         );
 
         std::vector<std::string> prepare(rust::Str module, bool needs_internal_types = true);
-        const Occurrences &indexed(const std::string &name);
+        const Index &indexed(const std::string &name);
 
         std::optional<Declaration> lookup(
             const Luau::Module &module, const Luau::SourceModule &source, Luau::Position position,
@@ -116,7 +109,7 @@ namespace instar::luau {
         Luau::FrontendOptions options;
         std::unique_ptr<Luau::Frontend> frontend;
         std::unordered_map<std::string, rust::Vec<Diagnostic>> environments;
-        std::unordered_map<std::string, Occurrences> indexes;
+        std::unordered_map<std::string, Index> indexes;
         std::unordered_map<std::string, std::set<std::string, std::less<>>> keys;
         std::string text_module;
         std::string text_source;

@@ -1017,9 +1017,8 @@ namespace instar::luau::query {
         return result;
     }
 
-    Entry target(Luau::Frontend &frontend, const Prepared &prepared, Luau::Position position) {
-        offset(prepared.text, position);
-        const auto indexed = index(frontend, prepared.module, prepared.source);
+    Entry target(const Index &indexed, const std::string &text, Luau::Position position) {
+        offset(text, position);
         const auto *entry = at(indexed.entries, position);
 
         if (!entry) {
@@ -1034,8 +1033,8 @@ namespace instar::luau::query {
     }
 
     rust::Vec<Occurrence> rename(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::string &name,
-        const Entry &target, bool &declared
+        const Index &indexed, const Host &host, const Prepared &prepared, const std::string &name, const Entry &target,
+        bool &declared
     ) {
         const auto &module = prepared.module;
         const auto &source = prepared.source;
@@ -1046,7 +1045,6 @@ namespace instar::luau::query {
             );
         }
 
-        const auto indexed = index(frontend, module, source);
         const auto kind = target.kind;
         const bool is_type_namespace = target.is_type_namespace;
 

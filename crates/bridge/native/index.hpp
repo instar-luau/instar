@@ -3,7 +3,6 @@
 
 #include "Luau/Frontend.h"
 #include "Luau/Module.h"
-#include "instar-bridge/src/bridge.rs.h"
 
 #include <cstdint>
 #include <optional>
@@ -14,6 +13,7 @@
 
 namespace instar::luau {
     class Host;
+    enum class OccurrenceRole : std::uint8_t;
 
     class TypeArgumentVisitor : public Luau::AstVisitor {
     public:
@@ -64,7 +64,6 @@ namespace instar::luau {
     };
 
     std::set<std::string, std::less<>> property_names(const Luau::SourceModule &source);
-    Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);
     const Entry *at(const std::vector<Entry> &entries, Luau::Position position);
     bool is_same_declaration(const Host &host, const Declaration &left, const Declaration &right);
     std::optional<Declaration> definition(Luau::TypeId type, unsigned depth = 0);
