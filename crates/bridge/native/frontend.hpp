@@ -50,7 +50,9 @@ namespace instar::luau {
         void environment(const std::string &name);
         const Instances *hierarchy(const std::string &name);
         rust::Vec<NativeHover> hover(rust::Str module, std::uint32_t line, std::uint32_t column);
-        rust::Vec<NativeCompletion> completion(rust::Str module, std::uint32_t line, std::uint32_t column);
+
+        rust::Vec<NativeCompletion>
+        completion(rust::Str module, std::uint32_t line, std::uint32_t column, bool should_defer);
 
         rust::Vec<NativeCompletion>
         completion_detail(rust::Str module, std::uint32_t line, std::uint32_t column, std::size_t index);
@@ -104,8 +106,10 @@ namespace instar::luau {
             bool should_resolve_types
         );
 
-        rust::Vec<NativeCompletion>
-        complete(rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected);
+        rust::Vec<NativeCompletion> complete(
+            rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected,
+            bool should_defer
+        );
 
         const Context &callbacks;
         Flags flags;

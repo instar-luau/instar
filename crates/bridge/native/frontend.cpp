@@ -391,13 +391,14 @@ namespace instar::luau {
         return result;
     }
 
-    rust::Vec<NativeCompletion> Frontend::completion(rust::Str module, std::uint32_t line, std::uint32_t column) {
-        return complete(module, line, column, std::nullopt);
+    rust::Vec<NativeCompletion>
+    Frontend::completion(rust::Str module, std::uint32_t line, std::uint32_t column, bool should_defer) {
+        return complete(module, line, column, std::nullopt, should_defer);
     }
 
     rust::Vec<NativeCompletion>
     Frontend::completion_detail(rust::Str module, std::uint32_t line, std::uint32_t column, std::size_t index) {
-        return complete(module, line, column, index);
+        return complete(module, line, column, index, false);
     }
 
     rust::Vec<NativeSignature> Frontend::signatures(rust::Str module, std::uint32_t line, std::uint32_t column) {
@@ -1027,7 +1028,8 @@ namespace instar::luau {
     }
 
     rust::Vec<NativeCompletion> Frontend::complete(
-        rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected
+        rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected,
+        bool should_defer
     ) {
         rust::Vec<NativeCompletion> result;
         PresentationBudget budget{options.cancellationToken};
@@ -1041,17 +1043,24 @@ namespace instar::luau {
             const auto [checked, source] = checked_module(*frontend, name);
             const auto &text = semantic_text(name);
 
-            for (auto &value : query::completion(
-                     *frontend,
-                     host,
-                     {*checked, source, text},
-                     {line, column},
-                     budget,
-                     types,
-                     candidate_index,
-                     selected
-                 )) {
-                result.push_back(std::move(value));
+            auto candidates = query::completion(
+                *frontend,
+                host,
+                {*checked, source, text},
+                {line, column},
+                budget,
+                names.size() > 1 && !selected ? &types : nullptr,
+                candidate_index,
+                selected,
+                should_defer
+            );
+
+            if (result.empty()) {
+                result = std::move(candidates);
+            } else {
+                for (auto &value : candidates) {
+                    result.push_back(std::move(value));
+                }
             }
         }
 

@@ -35,7 +35,6 @@ enum Resolve {
     Semantic {
         position: Position,
         index: usize,
-        label: String,
     },
 
     Import {
@@ -56,15 +55,24 @@ pub(crate) fn completion(
     let document = project.snapshot(&module)?;
     let (line, column) = document.native(position.position, project.encoding)?;
 
+    let should_resolve_documentation = can_resolve(project, "documentation");
+    let should_resolve_detail = can_resolve(project, "detail");
+
     let candidates = frontend
-        .completion(&module, line, column)
+        .completion(
+            &module,
+            line,
+            column,
+            should_resolve_documentation && should_resolve_detail,
+        )
         .map_err(failure)?;
 
-    let mut items = Vec::new();
+    let mut items = Vec::with_capacity(candidates.len());
 
     for (index, candidate) in candidates.iter().enumerate() {
-        if candidates[..index]
+        if candidates
             .iter()
+            .take(candidate.context_start)
             .any(|previous| is_same_completion(previous, candidate))
         {
             continue;
@@ -74,16 +82,20 @@ pub(crate) fn completion(
             continue;
         };
 
-        if !can_resolve(project, "documentation") {
+        if !should_resolve_documentation {
             item.documentation = completion_documentation(project, &module, candidate)?;
+        }
+
+        if !should_resolve_detail {
+            item.detail.clone_from(&candidate.presentation);
         }
 
         item.data = Some(project.data(
             &module,
+            &document,
             Resolve::Semantic {
                 position: position.position,
                 index,
-                label: candidate.label.clone(),
             },
         )?);
 
@@ -225,12 +237,13 @@ pub(crate) fn completion(
                 if let Some(mut item) =
                     imported(project, frontend, &module, &target, quality, &context)?
                 {
-                    if can_resolve(project, "detail") {
+                    if should_resolve_detail {
                         item.detail = None;
                     }
 
                     item.data = Some(project.data(
                         &module,
+                        &document,
                         Resolve::Import {
                             position: position.position,
                             target,
@@ -264,24 +277,20 @@ pub(crate) fn completion_resolve(
     item: CompletionItem,
     is_ready: bool,
 ) -> Result<CompletionItem> {
-    let Some((module, identity)) = project.resolve::<Resolve>(item.data.clone())? else {
+    let Some((module, identity)) = project.resolve::<Resolve>(item.data.as_ref())? else {
         return Ok(item);
     };
 
     let document = project.snapshot(&module)?;
 
     match identity {
-        Resolve::Semantic {
-            position,
-            index,
-            label,
-        } => {
+        Resolve::Semantic { position, index } => {
             let (line, column) = document.native(position, project.encoding)?;
 
             let Some(candidate) = frontend
                 .completion_detail(&module, line, column, index)
                 .map_err(failure)?
-                .filter(|candidate| candidate.label == label)
+                .filter(|candidate| candidate.label == item.label)
             else {
                 return Ok(item);
             };
@@ -384,10 +393,10 @@ fn semantic(
     candidate: &Completion,
 ) -> Result<Option<CompletionItem>> {
     let should_use_snippets = project.configuration.should_use_completion_snippets
-        && project.has_capability("/textDocument/completion/completionItem/snippetSupport");
+        && capabilities(project)["snippetSupport"] == true;
 
-    let replaced = document.native_bytes(candidate.replacement.range)?;
-    let mut replacement = document.native_range(candidate.replacement.range, project.encoding)?;
+    let replaced = document.native_bytes(candidate.replacement)?;
+    let mut replacement = document.native_range(candidate.replacement, project.encoding)?;
 
     if replacement.start.line != replacement.end.line
         || position < replacement.start
@@ -473,17 +482,8 @@ fn semantic(
             CompletionKind::GeneratedFunction => CompletionItemKind::Function,
             _ => CompletionItemKind::Text,
         }),
-        tags: (candidate.is_deprecated
-            && project
-                .capabilities
-                .pointer("/textDocument/completion/completionItem/tagSupport")
-                .is_some())
-        .then_some(vec![CompletionItemTag::Deprecated]),
-        detail: if can_resolve(project, "detail") {
-            None
-        } else {
-            candidate.presentation.clone()
-        },
+        tags: (candidate.is_deprecated && capabilities(project).get("tagSupport").is_some())
+            .then(|| vec![CompletionItemTag::Deprecated]),
         insert_text_format: Some(
             if candidate.parentheses != Parentheses::None && should_use_snippets {
                 InsertTextFormat::Snippet
@@ -566,7 +566,7 @@ pub(super) fn text_edit(
     position: Position,
     new_text: String,
 ) -> CompletionItemTextEdit {
-    if project.has_capability("/textDocument/completion/completionItem/insertReplaceSupport")
+    if capabilities(project)["insertReplaceSupport"] == true
         && replacement.start.line == replacement.end.line
         && replacement.start <= position
         && position <= replacement.end
@@ -587,11 +587,13 @@ pub(super) fn text_edit(
     }
 }
 
+fn capabilities(project: &Project) -> &Value {
+    &project.capabilities["textDocument"]["completion"]["completionItem"]
+}
+
 pub(super) fn can_resolve(project: &Project, property: &str) -> bool {
-    project
-        .capabilities
-        .pointer("/textDocument/completion/completionItem/resolveSupport/properties")
-        .and_then(Value::as_array)
+    capabilities(project)["resolveSupport"]["properties"]
+        .as_array()
         .is_some_and(|properties| properties.iter().any(|value| value == property))
 }
 
@@ -625,7 +627,7 @@ fn is_same_completion(left: &Completion, right: &Completion) -> bool {
         && left.insert_text == right.insert_text
         && left.parentheses == right.parentheses
         && left.has_receiver == right.has_receiver
-        && left.replacement.range == right.replacement.range
+        && left.replacement == right.replacement
         && left.operation == right.operation
         && match (&left.presentation, &right.presentation) {
             (Some(_), Some(_)) => left.equivalence != 0 && left.equivalence == right.equivalence,

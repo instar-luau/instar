@@ -71,7 +71,10 @@ pub struct Completion {
     pub parentheses: Parentheses,
 
     /// Partial name to replace.
-    pub replacement: SourceLocation,
+    pub replacement: Range,
+
+    /// Index of the first suggestion in this module context.
+    pub context_start: usize,
 
     /// Dot to replace with a colon.
     pub operation: Option<Range>,
@@ -284,6 +287,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             insert_text: value.insert_text,
             parentheses: value.parentheses,
             replacement: value.replacement,
+            context_start: value.context_start,
             operation: value.should_replace_dot.then_some(value.operation),
             is_deprecated: value.is_deprecated,
             fit: value.fit,

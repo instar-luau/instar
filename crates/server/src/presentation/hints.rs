@@ -139,6 +139,7 @@ pub(crate) fn inlay_hint(
 
             hint.data = Some(project.data(
                 &module,
+                &document,
                 Annotation {
                     kind: category(kind)?.to_owned(),
                     selectors,
@@ -158,7 +159,7 @@ pub(crate) fn inlay_hint_resolve_source(
     project: &mut Project,
     parameters: &InlayHint,
 ) -> Result<ControlFlow<InlayHint>> {
-    let Some((_, record)) = project.resolve::<Annotation>(parameters.data.clone())? else {
+    let Some((_, record)) = project.resolve::<Annotation>(parameters.data.as_ref())? else {
         return Ok(ControlFlow::Break(parameters.clone()));
     };
 
@@ -174,7 +175,7 @@ pub(crate) fn inlay_hint_resolve(
     frontend: &mut Frontend<'_>,
     mut parameters: InlayHint,
 ) -> Result<InlayHint> {
-    let Some((module, record)) = project.resolve::<Annotation>(parameters.data.clone())? else {
+    let Some((module, record)) = project.resolve::<Annotation>(parameters.data.as_ref())? else {
         return Ok(parameters);
     };
 
@@ -184,8 +185,6 @@ pub(crate) fn inlay_hint_resolve(
 
     let information = subjects(project, frontend, &module, &record)?;
     parameters.tooltip = Some(hints::tooltip(project, &module, &information)?);
-
-    parameters.data = Some(project.data(&module, record)?);
 
     Ok(parameters)
 }

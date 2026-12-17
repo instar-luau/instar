@@ -20,8 +20,8 @@ namespace instar::luau::query {
 
     rust::Vec<NativeCompletion> completion(
         Luau::Frontend &frontend, const Host &host, const Prepared &prepared, Luau::Position position,
-        PresentationBudget &budget, std::vector<CompletionType> &types, std::size_t &candidate_index,
-        std::optional<std::size_t> selected
+        PresentationBudget &budget, std::vector<CompletionType> *types, std::size_t &candidate_index,
+        std::optional<std::size_t> selected, bool should_defer
     );
 
     rust::Vec<NativeSignature> signatures(

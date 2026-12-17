@@ -329,7 +329,8 @@ pub(crate) mod bindings {
         documentation: Documentation,
         insert_text: String,
         parentheses: Parentheses,
-        replacement: SourceLocation,
+        replacement: Range,
+        context_start: usize,
         should_replace_dot: bool,
         operation: Range,
         is_deprecated: bool,
@@ -601,6 +602,7 @@ pub(crate) mod bindings {
             module: &str,
             line: u32,
             column: u32,
+            should_defer: bool,
         ) -> Result<Vec<NativeCompletion>>;
 
         fn completion_detail(

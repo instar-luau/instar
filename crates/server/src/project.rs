@@ -21,7 +21,11 @@ use instar_core::{
     },
 };
 
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{
+    Serialize,
+    de::{DeserializeOwned, IgnoredAny},
+};
+
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
@@ -221,40 +225,33 @@ impl Project {
         self.capabilities.pointer(pointer).and_then(Value::as_bool) == Some(true)
     }
 
-    pub(super) fn data<ValueType: Serialize>(
-        &mut self,
+    pub(super) fn data(
+        &self,
         module: &str,
-        value: ValueType,
+        document: &Document,
+        value: impl Serialize,
     ) -> Result<Value> {
-        let document = self.snapshot(module)?;
-
-        serde_json::to_value(Resolve {
-            module: module.to_owned(),
-            revision: document.revision,
-            invalidation: self.invalidation,
-            value,
-        })
-        .map_err(failure)
+        serde_json::to_string(&(module, document.revision, self.invalidation, value))
+            .map(Value::String)
+            .map_err(failure)
     }
 
     pub(super) fn resolve<ValueType: DeserializeOwned>(
         &self,
-        data: Option<Value>,
+        data: Option<&Value>,
     ) -> Result<Option<(String, ValueType)>> {
-        let resolve: Resolve<ValueType> = serde_json::from_value(
-            data.ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
-        )
-        .map_err(|error| Error::invalid_params(error.to_string()))?;
+        let (module, revision, invalidation, value) = resolution(data)?;
 
-        let document = self.documents.get(&resolve.module);
-
-        if resolve.invalidation != self.invalidation
-            || document.is_none_or(|document| resolve.revision != document.revision)
+        if invalidation != self.invalidation
+            || self
+                .documents
+                .get(&module)
+                .is_none_or(|document| revision != document.revision)
         {
             return Ok(None);
         }
 
-        Ok(Some((resolve.module, resolve.value)))
+        Ok(Some((module, value)))
     }
 
     pub(super) fn edits(
@@ -586,23 +583,20 @@ pub(super) struct Feedback {
     pub(super) published: BTreeSet<String>,
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Resolve<ValueType> {
-    module: String,
-    revision: u64,
-    invalidation: u64,
-    value: ValueType,
+fn resolution<ValueType: DeserializeOwned>(
+    data: Option<&Value>,
+) -> Result<(String, u64, u64, ValueType)> {
+    let value = data
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::invalid_params("Expected item data for resolution."))?;
+
+    serde_json::from_str(value).map_err(|error| Error::invalid_params(error.to_string()))
 }
 
 pub(super) fn resolved_uri(data: Option<&Value>) -> Result<Uri> {
-    let resolve: Resolve<Value> = serde_json::from_value(
-        data.cloned()
-            .ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
-    )
-    .map_err(|error| Error::invalid_params(error.to_string()))?;
+    let (module, _, _, _) = resolution::<IgnoredAny>(data)?;
 
-    document::uri(Path::new(&resolve.module))
+    document::uri(Path::new(&module))
 }
 
 fn merge(target: &mut BTreeSet<PathBuf>, paths: &BTreeSet<PathBuf>) {

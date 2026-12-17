@@ -147,8 +147,12 @@ impl<'host> Frontend<'host> {
         module: &str,
         line: u32,
         column: u32,
+        should_defer: bool,
     ) -> Result<Vec<Completion>, Error> {
-        let result = self.native.pin_mut().completion(module, line, column);
+        let result = self
+            .native
+            .pin_mut()
+            .completion(module, line, column, should_defer);
 
         self.context
             .complete(result)?

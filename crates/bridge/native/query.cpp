@@ -616,8 +616,8 @@ namespace instar::luau::query {
 
     rust::Vec<NativeCompletion> completion(
         Luau::Frontend &frontend, const Host &host, const Prepared &prepared, Luau::Position position,
-        PresentationBudget &budget, std::vector<CompletionType> &types, std::size_t &candidate_index,
-        std::optional<std::size_t> selected
+        PresentationBudget &budget, std::vector<CompletionType> *types, std::size_t &candidate_index,
+        std::optional<std::size_t> selected, bool should_defer
     ) {
         rust::Vec<NativeCompletion> result;
         const auto &name = prepared.module.name;
@@ -662,19 +662,25 @@ namespace instar::luau::query {
             }
         }
 
-        std::vector<std::string> labels;
+        std::vector<const decltype(native.entryMap)::value_type *> entries;
+        entries.reserve(native.entryMap.size());
 
-        for (const auto &[label, entry] : native.entryMap) {
+        for (const auto &entry : native.entryMap) {
             budget.check();
 
-            if (!entry.wrongIndexType) {
-                labels.push_back(label);
+            if (!entry.second.wrongIndexType) {
+                entries.push_back(&entry);
             }
         }
 
-        std::sort(labels.begin(), labels.end());
+        std::sort(entries.begin(), entries.end(), [](const auto *left, const auto *right) {
+            return left->first < right->first;
+        });
 
-        for (const auto &label : labels) {
+        result.reserve(selected ? 1 : entries.size());
+        const auto context_start = candidate_index;
+
+        for (const auto *candidate : entries) {
             budget.check();
             const auto index = candidate_index++;
 
@@ -682,7 +688,7 @@ namespace instar::luau::query {
                 continue;
             }
 
-            const auto &entry = native.entryMap.at(label);
+            const auto &[label, entry] = *candidate;
             auto candidate_replacement = replace;
 
             if (entry.kind == Luau::AutocompleteEntryKind::GeneratedFunction) {
@@ -713,22 +719,33 @@ namespace instar::luau::query {
             bool is_complete = false;
             std::size_t equivalence = 0;
 
-            if (entry.type) {
+            if (entry.type && (types || !should_defer)) {
                 Printer printer(budget, scope);
                 auto presentation = printer.type(*entry.type);
-                equivalence = printer.equivalence(*entry.type, presentation, types);
+
+                if (types) {
+                    equivalence = printer.equivalence(*entry.type, presentation, *types);
+                }
+
                 presentations.push_back(presentation);
                 is_complete = printer.is_complete;
             }
 
-            auto symbol = entry.documentationSymbol.value_or("");
-            rust::Vec<SourceLocation> declarations;
+            std::string symbol;
 
-            if (const auto declaration = property_declaration(owner, label)) {
-                declarations.push_back(locate(host, declaration->identity, declaration->location));
+            if (!should_defer && entry.documentationSymbol) {
+                symbol = *entry.documentationSymbol;
             }
 
-            if (entry.kind == Luau::AutocompleteEntryKind::Type && scope) {
+            rust::Vec<SourceLocation> declarations;
+
+            if (!should_defer && owner) {
+                if (const auto declaration = property_declaration(owner, label)) {
+                    declarations.push_back(locate(host, declaration->identity, declaration->location));
+                }
+            }
+
+            if (!should_defer && entry.kind == Luau::AutocompleteEntryKind::Type && scope) {
                 if (const auto declaration =
                         alias_declaration(frontend, prepared.module, position, label, type_namespace)) {
                     declarations.push_back(locate(host, declaration->identity, declaration->location));
@@ -741,9 +758,12 @@ namespace instar::luau::query {
                 if (const auto binding = scope->linearSearchForBindingPair(label, true);
                     binding && binding->first.local) {
                     origin = Origin::Module;
-                    declarations.push_back(locate(host, name, binding->first.local->location));
 
-                    if (symbol.empty()) {
+                    if (!should_defer) {
+                        declarations.push_back(locate(host, name, binding->first.local->location));
+                    }
+
+                    if (!should_defer && symbol.empty()) {
                         symbol = documentation(
                             prepared.source,
                             prepared.module,
@@ -763,10 +783,11 @@ namespace instar::luau::query {
                     std::move(presentations),
                     is_complete,
                     equivalence,
-                    documentation(host, type, symbol, {}, std::move(declarations)),
-                    entry.insertText.value_or(label),
+                    should_defer ? Documentation{} : documentation(host, type, symbol, {}, std::move(declarations)),
+                    entry.insertText ? *entry.insertText : label,
                     parentheses,
-                    locate(host, name, candidate_replacement),
+                    range(candidate_replacement),
+                    context_start,
                     entry.replaceDotWithColon,
                     range(operation),
                     entry.deprecated,
