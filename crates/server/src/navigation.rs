@@ -31,20 +31,21 @@ pub(super) fn goto_definition(
     frontend: &mut Frontend<'_>,
     parameters: &DefinitionParams,
 ) -> Result<Option<DefinitionResponse>> {
+    let supports_links = project.has_capability("/textDocument/definition/linkSupport");
+
     let links = definitions(
         project,
         frontend,
         &parameters.text_document_position_params,
         false,
+        supports_links,
     )?;
 
-    Ok(Some(
-        if project.has_capability("/textDocument/definition/linkSupport") {
-            DefinitionResponse::DefinitionLinkList(links)
-        } else {
-            DefinitionResponse::Definition(Definition::LocationList(locations(links)))
-        },
-    ))
+    Ok(Some(if supports_links {
+        DefinitionResponse::DefinitionLinkList(links)
+    } else {
+        DefinitionResponse::Definition(Definition::LocationList(locations(links)))
+    }))
 }
 
 pub(super) fn goto_type_definition(
@@ -52,20 +53,21 @@ pub(super) fn goto_type_definition(
     frontend: &mut Frontend<'_>,
     parameters: &TypeDefinitionParams,
 ) -> Result<Option<TypeDefinitionResponse>> {
+    let supports_links = project.has_capability("/textDocument/typeDefinition/linkSupport");
+
     let links = definitions(
         project,
         frontend,
         &parameters.text_document_position_params,
         true,
+        supports_links,
     )?;
 
-    Ok(Some(
-        if project.has_capability("/textDocument/typeDefinition/linkSupport") {
-            TypeDefinitionResponse::DefinitionLinkList(links)
-        } else {
-            TypeDefinitionResponse::Definition(Definition::LocationList(locations(links)))
-        },
-    ))
+    Ok(Some(if supports_links {
+        TypeDefinitionResponse::DefinitionLinkList(links)
+    } else {
+        TypeDefinitionResponse::Definition(Definition::LocationList(locations(links)))
+    }))
 }
 
 pub(super) fn references_source(
@@ -471,25 +473,32 @@ fn definitions(
     frontend: &mut Frontend<'_>,
     position: &TextDocumentPositionParams,
     should_find_types: bool,
+    supports_links: bool,
 ) -> Result<Vec<DefinitionLink>> {
-    let module = project.module(&position.text_document.uri)?;
-    let document = project.snapshot(&module)?;
-    let offset = document.anchor(position.position, project.encoding)?;
+    let origin = if supports_links {
+        let module = project.module(&position.text_document.uri)?;
+        let document = project.snapshot(&module)?;
+        let offset = document.anchor(position.position, project.encoding)?;
 
-    let origin = document
-        .analysis()
-        .tokens
-        .iter()
-        .find(|token| token.range.contains(&offset))
-        .map(|token| document.range(token.range.clone(), project.encoding))
-        .transpose()?;
+        document
+            .analysis()
+            .tokens
+            .iter()
+            .find(|token| token.range.contains(&offset))
+            .map(|token| document.range(token.range.clone(), project.encoding))
+            .transpose()?
+    } else {
+        None
+    };
 
     let mut result = Vec::new();
 
     for (target, bytes) in targets(project, frontend, position, should_find_types)? {
         let selection = target.range(bytes.clone(), project.encoding)?;
 
-        let range = enclosing(&target.analysis().symbols, &bytes)
+        let range = supports_links
+            .then(|| enclosing(target.symbols(), &bytes))
+            .flatten()
             .map(|symbol| target.range(symbol.range.clone(), project.encoding))
             .transpose()?
             .unwrap_or(selection);
