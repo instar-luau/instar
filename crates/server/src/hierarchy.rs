@@ -108,14 +108,12 @@ pub(super) fn outgoing_calls(
             position: document.position(site.start, project.encoding)?,
         };
 
-        for (target, range) in targets(project, frontend, &position, false)? {
-            if let Some(symbol) = declared(target.symbols(), &range, CALLABLE) {
-                group(
-                    &mut calls,
-                    self::item(&target, symbol, project.encoding)?,
-                    document.range(site.clone(), project.encoding)?,
-                );
-            }
+        for target in declarations(project, frontend, &position, CALLABLE)? {
+            group(
+                &mut calls,
+                target,
+                document.range(site.clone(), project.encoding)?,
+            );
         }
     }
 
@@ -237,21 +235,21 @@ fn declarations(
     position: &TextDocumentPositionParams,
     kinds: &[SourceSymbolKind],
 ) -> Result<Vec<CallHierarchyItem>> {
-    let mut found = targets(project, frontend, position, false)?;
-
-    if kinds == CLASS {
-        found.extend(targets(project, frontend, position, true)?);
-    }
-
     let mut items = Vec::new();
 
-    for (document, range) in found {
-        if let Some(symbol) = declared(document.symbols(), &range, kinds) {
-            let item = item(&document, symbol, project.encoding)?;
+    for should_find_types in [false, true] {
+        for (document, range) in targets(project, frontend, position, should_find_types)? {
+            if let Some(symbol) = declared(document.symbols(), &range, kinds) {
+                let item = item(&document, symbol, project.encoding)?;
 
-            if !items.contains(&item) {
-                items.push(item);
+                if !items.contains(&item) {
+                    items.push(item);
+                }
             }
+        }
+
+        if kinds == CALLABLE && !items.is_empty() {
+            break;
         }
     }
 
