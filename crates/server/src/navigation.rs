@@ -5,7 +5,7 @@ use std::{
 };
 
 use instar_bridge::{Frontend, Occurrence, OccurrenceRole, SourceLocation};
-use instar_core::analysis::{BindingKind, Symbol, SymbolKind as SourceSymbolKind};
+use instar_core::analysis::{Binding, BindingKind, Symbol, SymbolKind as SourceSymbolKind};
 
 use tower_lsp_server::{
     gen_lsp_types::{
@@ -77,21 +77,9 @@ pub(super) fn references_source(
     let position = &parameters.text_document_position_params;
     let module = project.module(&position.text_document.uri)?;
     let document = project.snapshot(&module)?;
-    let offset = document.offset(position.position, project.encoding)?;
+    let offset = document.anchor(position.position, project.encoding)?;
 
-    if document.analysis().prepare_rename(offset).is_none() {
-        return Ok(ControlFlow::Continue(()));
-    }
-
-    let Some(binding) = document.analysis().bindings.iter().find(|binding| {
-        matches!(
-            binding.kind,
-            BindingKind::Local | BindingKind::Parameter | BindingKind::Loop
-        ) && binding
-            .occurrences
-            .iter()
-            .any(|occurrence| occurrence.range.contains(&offset))
-    }) else {
+    let Some(binding) = local(&document, offset) else {
         return Ok(ControlFlow::Continue(()));
     };
 
@@ -109,6 +97,17 @@ pub(super) fn references_source(
         })
         .collect::<Result<Vec<_>>>()
         .map(|locations| ControlFlow::Break(Some(locations)))
+}
+
+pub(super) fn local(document: &Document, offset: usize) -> Option<&Binding> {
+    let (binding, _) = document.analysis().binding(offset)?;
+
+    (!binding.is_exported
+        && matches!(
+            binding.kind,
+            BindingKind::Local | BindingKind::Parameter | BindingKind::Loop
+        ))
+    .then_some(binding)
 }
 
 pub(super) fn references(
@@ -311,8 +310,7 @@ pub(super) fn document_symbol(
         {
             DocumentSymbolResponse::DocumentSymbolList(
                 document
-                    .analysis()
-                    .symbols
+                    .symbols()
                     .iter()
                     .map(|symbol| outline(&document, symbol, project.encoding))
                     .collect::<Result<_>>()?,
@@ -322,7 +320,7 @@ pub(super) fn document_symbol(
 
             flatten(
                 &document,
-                &document.analysis().symbols,
+                document.symbols(),
                 None,
                 project.encoding,
                 &mut result,

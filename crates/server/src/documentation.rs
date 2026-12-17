@@ -42,7 +42,7 @@ pub(crate) fn resolve(
             .workspace
             .source(&declaration.module)
             .map_err(failure)?
-            .is_none()
+            .is_none_or(|source| !source.contains("--"))
         {
             continue;
         }
@@ -50,7 +50,7 @@ pub(crate) fn resolve(
         let document = project.snapshot(&declaration.module)?;
         let range = document.native_bytes(declaration.range)?;
 
-        if let Some(value) = document.analysis().documentation(range.start) {
+        if let Some(value) = document.outline().documentation(range.start) {
             return Ok(Some(Arc::new(value)));
         }
     }

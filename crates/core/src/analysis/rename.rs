@@ -1,19 +1,7 @@
-use std::ops::Range;
-
 use crate::{
     analysis::{Analysis, BindingKind, Edit, source::resolve},
     syntax::is_identifier,
 };
-
-/// Local eligible for a rename prompt.
-#[derive(Clone, Debug)]
-pub struct RenameTarget {
-    /// Identifier bytes to select.
-    pub range: Range<usize>,
-
-    /// Initial text for the prompt.
-    pub name: String,
-}
 
 /// Why a lexical rename was rejected.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
@@ -36,28 +24,6 @@ pub enum RenameError {
 }
 
 impl Analysis {
-    /// Select an explicit local value or type, excluding properties and globals.
-    #[must_use]
-    pub fn prepare_rename(&self, offset: usize) -> Option<RenameTarget> {
-        if !self.resolution.is_complete || !self.source.is_char_boundary(offset) {
-            return None;
-        }
-
-        self.bindings
-            .iter()
-            .filter(|binding| binding.can_rename)
-            .find_map(|binding| {
-                binding
-                    .occurrences
-                    .iter()
-                    .find(|occurrence| occurrence.range.contains(&offset))
-                    .map(|occurrence| RenameTarget {
-                        range: occurrence.range.clone(),
-                        name: binding.name.clone(),
-                    })
-            })
-    }
-
     /// Rename a local while preserving value and type resolution.
     ///
     /// # Errors
@@ -71,21 +37,12 @@ impl Analysis {
             return Err(RenameError::Name);
         }
 
-        let target = self.prepare_rename(offset).ok_or(RenameError::Target)?;
-
-        let index = self
-            .bindings
-            .iter()
-            .position(|binding| {
-                binding.can_rename
-                    && binding
-                        .occurrences
-                        .iter()
-                        .any(|occurrence| occurrence.range == target.range)
-            })
-            .ok_or(RenameError::Target)?;
-
+        let (index, _) = self.occurrence(offset).ok_or(RenameError::Target)?;
         let binding = &self.bindings[index];
+
+        if !binding.can_rename {
+            return Err(RenameError::Target);
+        }
 
         if binding.name == name {
             return Ok(Vec::new());

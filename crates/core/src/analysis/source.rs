@@ -10,8 +10,9 @@ use vermis::{
 use crate::{
     analysis::{
         Access, Analysis, Binding, BindingKind, Fold, FoldKind, Import, ImportExpression, Link,
-        Occurrence, Symbol, SymbolKind, Token as SemanticToken, TokenKind,
+        Occurrence, Outline, Symbol, SymbolKind, Token as SemanticToken, TokenKind,
         color::colors,
+        hierarchy,
         model::{Identity, Resolution},
     },
     syntax::{
@@ -85,12 +86,36 @@ pub(super) fn resolve(source: &str) -> Resolution {
     Resolution::new(&tree, &Bindings::new(&tree))
 }
 
-/// Extract the same outline as [`analyze`] without full analysis.
-#[must_use]
-pub fn symbols(source: &str) -> Vec<Symbol> {
-    let (tree, prefix) = parse(source);
+impl Outline {
+    /// Extract declarations and call sites without resolving bindings.
+    #[must_use]
+    pub fn new(source: &Arc<str>) -> Self {
+        let (tree, prefix) = parse(source);
 
-    outline(&tree, tree.root, prefix)
+        Self::extract(source, &tree, prefix)
+    }
+
+    fn extract(source: &Arc<str>, tree: &Tree<'_>, prefix: usize) -> Self {
+        Self {
+            source: Arc::clone(source),
+            symbols: outline(tree, tree.root, prefix),
+            calls: hierarchy::calls(tree, prefix),
+            superclasses: hierarchy::superclasses(tree, prefix),
+            comments: tree
+                .tokens
+                .iter()
+                .filter(|token| {
+                    matches!(
+                        token.kind,
+                        LexicalKind::Comment
+                            | LexicalKind::BlockComment
+                            | LexicalKind::MalformedComment
+                    )
+                })
+                .map(|token| token.span.start + prefix..token.span.end + prefix)
+                .collect(),
+        }
+    }
 }
 
 /// Extract editor data even from incomplete source.
@@ -101,7 +126,7 @@ pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
     let bindings = Bindings::new(&tree);
 
     let mut result = Analysis {
-        symbols: outline(&tree, tree.root, prefix),
+        outline: Outline::extract(&source, &tree, prefix),
         tokens: Vec::new(),
         folds: Vec::new(),
         imports: Vec::new(),
@@ -179,7 +204,7 @@ pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
             declaration: range(&tree, local.declaration, prefix),
             occurrences: Vec::new(),
             can_rename: text(&tree, local.declaration) == local.name,
-            is_exported: false,
+            is_exported: bindings.is_exported(&tree, local.statement),
         });
     }
 

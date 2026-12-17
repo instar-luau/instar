@@ -1,7 +1,7 @@
-use std::{collections::BTreeMap, ops::Range};
+use std::ops::Range;
 
 use instar_bridge::Frontend;
-use instar_core::analysis::{self, Symbol, SymbolKind as SourceSymbolKind};
+use instar_core::analysis::{Symbol, SymbolKind as SourceSymbolKind};
 
 use tower_lsp_server::{
     gen_lsp_types::{
@@ -16,7 +16,7 @@ use tower_lsp_server::{
 
 use super::{
     document::{self, Document, Encoding},
-    navigation::{kind, targets, usages},
+    navigation::{kind, local, targets, usages},
     project::Project,
 };
 
@@ -44,18 +44,12 @@ pub(super) fn incoming_calls(
     parameters: &CallHierarchyIncomingCallsParams,
 ) -> Result<Option<Vec<CallHierarchyIncomingCall>>> {
     let item = &parameters.item;
-    let mut sites = BTreeMap::new();
     let mut calls: Vec<(CallHierarchyItem, Vec<ProtocolRange>)> = Vec::new();
 
-    for usage in usages(project, frontend, &item.uri, item.selection_range.end)? {
+    for usage in usages(project, frontend, &item.uri, item.selection_range.start)? {
         let document = &usage.document;
 
-        if usage.is_declaration
-            || !sites
-                .entry(document.uri.clone())
-                .or_insert_with(|| analysis::calls(&document.text))
-                .contains(&usage.range)
-        {
+        if usage.is_declaration || !document.outline().calls.contains(&usage.range) {
             continue;
         }
 
@@ -88,15 +82,15 @@ pub(super) fn outgoing_calls(
     let document = project.snapshot(&project.module(&item.uri)?)?;
     let selection = document.bytes(item.selection_range, project.encoding)?;
 
-    let Some(function) = declared(document.symbols(), &selection, CALLABLE).cloned() else {
+    let Some(function) = declared(document.symbols(), &selection, CALLABLE) else {
         return Ok(None);
     };
 
     let mut calls: Vec<(CallHierarchyItem, Vec<ProtocolRange>)> = Vec::new();
 
-    for site in analysis::calls(&document.text) {
-        if !is_enclosing(&function.range, &site)
-            || container(&function.children, &site, CALLABLE).is_some()
+    for site in &document.outline().calls {
+        if !is_enclosing(&function.range, site)
+            || container(&function.children, site, CALLABLE).is_some()
         {
             continue;
         }
@@ -153,8 +147,8 @@ pub(super) fn supertypes(
     let selection = document.bytes(item.selection_range, project.encoding)?;
     let mut items = Vec::new();
 
-    for (name, superclass) in analysis::superclasses(&document.text) {
-        if name != selection {
+    for (name, superclass) in &document.outline().superclasses {
+        if *name != selection {
             continue;
         }
 
@@ -187,33 +181,36 @@ pub(super) fn subtypes(
     parameters: &TypeHierarchySubtypesParams,
 ) -> Result<Option<Vec<TypeHierarchyItem>>> {
     let item = &parameters.item;
-    let mut extensions = BTreeMap::new();
     let mut items = Vec::new();
     let module = project.module(&item.uri)?;
     let document = project.snapshot(&module)?;
 
-    for (name, superclass) in analysis::superclasses(&document.text) {
-        if document.text[superclass] == item.name
-            && let Some(symbol) = declared(document.symbols(), &name, CLASS)
+    let selection = document.bytes(item.selection_range, project.encoding)?;
+    let binding = local(&document, selection.start);
+
+    for (name, superclass) in &document.outline().superclasses {
+        if binding.map_or_else(
+            || document.text[superclass.clone()] == item.name,
+            |binding| {
+                binding
+                    .occurrences
+                    .iter()
+                    .any(|occurrence| occurrence.range == *superclass)
+            },
+        ) && let Some(symbol) = declared(document.symbols(), name, CLASS)
         {
             items.push(class(self::item(&document, symbol, project.encoding)?));
         }
     }
 
-    let usages = if project.index()?.contains(&module) {
-        usages(project, frontend, &item.uri, item.selection_range.end)?
-    } else {
-        Vec::new()
-    };
+    if binding.is_some() || !project.index()?.contains(&module) {
+        return Ok(Some(items));
+    }
 
-    for usage in usages {
+    for usage in usages(project, frontend, &item.uri, item.selection_range.start)? {
         let document = &usage.document;
 
-        let classes = extensions
-            .entry(document.uri.clone())
-            .or_insert_with(|| analysis::superclasses(&document.text));
-
-        for (name, superclass) in classes.iter() {
+        for (name, superclass) in &document.outline().superclasses {
             if *superclass == usage.range
                 && let Some(symbol) = declared(document.symbols(), name, CLASS)
             {

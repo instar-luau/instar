@@ -37,6 +37,7 @@ use super::{
     configuration::Configuration,
     discovery::Discovery,
     document::{self, Document, Encoding, Store},
+    editing::Plan,
     error::{failure, reason},
 };
 
@@ -57,6 +58,7 @@ pub(super) struct Project {
     pub(super) invalidation: u64,
     pub(super) observed: BTreeMap<String, Arc<str>>,
     pub(super) tokens: BTreeMap<String, Tokens>,
+    pub(super) plan: Option<Plan>,
     pub(super) published: BTreeSet<String>,
     pub(super) should_index: bool,
     pub(super) nested: BTreeSet<PathBuf>,
@@ -93,6 +95,7 @@ impl Project {
             invalidation: generation,
             observed: BTreeMap::new(),
             tokens: BTreeMap::new(),
+            plan: None,
             published: BTreeSet::new(),
             should_index: true,
             nested: BTreeSet::new(),
@@ -318,8 +321,14 @@ impl Project {
     }
 
     pub(super) fn changed(&mut self) -> Result<()> {
-        self.generation = generation()?;
         self.discovery.changed();
+
+        self.edited()
+    }
+
+    pub(super) fn edited(&mut self) -> Result<()> {
+        self.generation = generation()?;
+        self.plan = None;
 
         Ok(())
     }

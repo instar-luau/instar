@@ -2,18 +2,14 @@ use std::ops::Range;
 
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
-use crate::{analysis::source::parse, syntax::expression::unwrap};
+use crate::syntax::expression::unwrap;
 
-/// Returns the name ranges of called functions and methods, in source order.
-#[must_use]
-pub fn calls(source: &str) -> Vec<Range<usize>> {
-    let (tree, prefix) = parse(source);
-
+pub(super) fn calls(tree: &Tree<'_>, prefix: usize) -> Vec<Range<usize>> {
     tree.nodes
         .iter()
         .filter_map(|node| match node.kind {
-            NodeKind::Call { callee, .. } => match tree.node(unwrap(&tree, callee)).kind {
-                NodeKind::Name { .. } => Some(unwrap(&tree, callee)),
+            NodeKind::Call { callee, .. } => match tree.node(unwrap(tree, callee)).kind {
+                NodeKind::Name { .. } => Some(unwrap(tree, callee)),
                 NodeKind::Field { name, .. } => Some(name),
                 _ => None,
             },
@@ -21,15 +17,11 @@ pub fn calls(source: &str) -> Vec<Range<usize>> {
             NodeKind::MethodCall { method, .. } => Some(method),
             _ => None,
         })
-        .map(|name| shift(&tree, name, prefix))
+        .map(|name| shift(tree, name, prefix))
         .collect()
 }
 
-/// Returns each class name range with the name range of its superclass.
-#[must_use]
-pub fn superclasses(source: &str) -> Vec<(Range<usize>, Range<usize>)> {
-    let (tree, prefix) = parse(source);
-
+pub(super) fn superclasses(tree: &Tree<'_>, prefix: usize) -> Vec<(Range<usize>, Range<usize>)> {
     tree.nodes
         .iter()
         .filter_map(|node| {
@@ -51,7 +43,7 @@ pub fn superclasses(source: &str) -> Vec<(Range<usize>, Range<usize>)> {
                 _ => superclass,
             };
 
-            Some((shift(&tree, name, prefix), shift(&tree, superclass, prefix)))
+            Some((shift(tree, name, prefix), shift(tree, superclass, prefix)))
         })
         .collect()
 }

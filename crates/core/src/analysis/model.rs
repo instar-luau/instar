@@ -5,8 +5,8 @@ use super::Color;
 /// Document outline and references. All ranges are UTF-8 byte offsets into the original text.
 #[derive(Clone, Debug)]
 pub struct Analysis {
-    /// Top-level declarations with nested children.
-    pub symbols: Vec<Symbol>,
+    /// Source declarations, calls and class relationships.
+    pub outline: Outline,
 
     /// Nonoverlapping highlight spans in source order.
     pub tokens: Vec<Token>,
@@ -29,6 +29,49 @@ pub struct Analysis {
     pub(super) source: Arc<str>,
     pub(super) selections: Vec<Range<usize>>,
     pub(super) resolution: Resolution,
+}
+
+impl Analysis {
+    /// Resolve a lexical occurrence only when the source is complete.
+    #[must_use]
+    pub fn binding(&self, offset: usize) -> Option<(&Binding, &Occurrence)> {
+        let (index, occurrence) = self.occurrence(offset)?;
+
+        Some((&self.bindings[index], occurrence))
+    }
+
+    pub(super) fn occurrence(&self, offset: usize) -> Option<(usize, &Occurrence)> {
+        if !self.resolution.is_complete || !self.source.is_char_boundary(offset) {
+            return None;
+        }
+
+        self.bindings
+            .iter()
+            .enumerate()
+            .find_map(|(index, binding)| {
+                binding
+                    .occurrences
+                    .iter()
+                    .find(|occurrence| occurrence.range.contains(&offset))
+                    .map(|occurrence| (index, occurrence))
+            })
+    }
+}
+
+/// Syntax for navigation and declaration documentation.
+#[derive(Clone, Debug)]
+pub struct Outline {
+    /// Top-level declarations with nested children.
+    pub symbols: Vec<Symbol>,
+
+    /// Name ranges of called functions and methods.
+    pub calls: Vec<Range<usize>>,
+
+    /// Class names paired with their superclass names.
+    pub superclasses: Vec<(Range<usize>, Range<usize>)>,
+
+    pub(super) source: Arc<str>,
+    pub(super) comments: Vec<Range<usize>>,
 }
 
 /// Outline entry with separate reveal and selection ranges.

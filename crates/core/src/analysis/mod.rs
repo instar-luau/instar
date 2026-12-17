@@ -12,13 +12,12 @@ mod validation;
 pub use self::{
     color::Color,
     error::Error,
-    hierarchy::{calls, superclasses},
     model::{
         Access, Analysis, Binding, BindingKind, Edit, Fold, FoldKind, Import, ImportExpression,
-        Link, Occurrence, Symbol, SymbolKind, Token, TokenKind,
+        Link, Occurrence, Outline, Symbol, SymbolKind, Token, TokenKind,
     },
-    rename::{RenameError, RenameTarget},
-    source::{analyze, symbols},
+    rename::RenameError,
+    source::analyze,
     validation::validate,
 };
 

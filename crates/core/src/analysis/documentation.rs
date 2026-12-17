@@ -1,10 +1,10 @@
 use pulldown_cmark::{Event, Parser, Tag};
 use serde_json::{Value, json};
 
-use super::{Analysis, Symbol, TokenKind};
+use super::{Outline, Symbol};
 use crate::syntax::prefix;
 
-impl Analysis {
+impl Outline {
     /// Convert leading declaration comments to catalog entries at this byte offset.
     #[must_use]
     pub fn documentation(&self, offset: usize) -> Option<Value> {
@@ -16,28 +16,24 @@ impl Analysis {
             .rfind('\n')
             .map_or(0, |index| index + 1);
 
-        let preceding = self.tokens.partition_point(|token| token.range.end <= end);
+        let preceding = self.comments.partition_point(|range| range.end <= end);
         let mut lines = Vec::new();
 
-        for token in self.tokens[..preceding].iter().rev() {
-            if token.kind != TokenKind::Comment {
-                break;
-            }
+        for range in self.comments[..preceding].iter().rev() {
+            let gap = &source[range.end..end];
 
-            let gap = &source[token.range.end..end];
-
-            let start = source[..token.range.start]
+            let start = source[..range.start]
                 .rfind('\n')
                 .map_or(prefix(source), |index| index + 1);
 
             if !gap.trim().is_empty()
                 || gap.bytes().filter(|byte| *byte == b'\n').count() != 1
-                || !source[start..token.range.start].trim().is_empty()
+                || !source[start..range.start].trim().is_empty()
             {
                 break;
             }
 
-            let comment = &source[token.range.clone()];
+            let comment = &source[range.clone()];
 
             if comment.starts_with("--!") {
                 break;
@@ -60,6 +56,10 @@ impl Analysis {
 
             lines.push(text);
             end = start;
+        }
+
+        if lines.is_empty() {
+            return None;
         }
 
         lines.reverse();

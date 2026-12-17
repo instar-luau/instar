@@ -27,6 +27,21 @@ use super::{
     project::Project,
 };
 
+pub(super) enum Plan {
+    Rename {
+        revision: u64,
+        declaration: usize,
+        name: String,
+        edits: Vec<Edit>,
+    },
+
+    Organize {
+        revision: u64,
+        settings: Arc<format::Prepared>,
+        edits: Vec<Edit>,
+    },
+}
+
 pub(super) fn close(
     project: &mut Project,
     parameters: &DocumentOnTypeFormattingParams,
@@ -212,19 +227,14 @@ pub(super) fn prepare_rename_source(
     let document = project.snapshot(&module)?;
     let offset = document.offset(parameters.position, project.encoding)?;
 
-    if let Some(target) = document.analysis().prepare_rename(offset)
-        && !document.analysis().bindings.iter().any(|binding| {
-            binding.is_exported
-                && binding
-                    .occurrences
-                    .iter()
-                    .any(|occurrence| occurrence.range == target.range)
-        })
+    if let Some((binding, occurrence)) = document.analysis().binding(offset)
+        && binding.can_rename
+        && !binding.is_exported
     {
         return Ok(ControlFlow::Break(Some(
             PrepareRenameResult::PrepareRenamePlaceholder(PrepareRenamePlaceholder {
-                range: document.range(target.range, project.encoding)?,
-                placeholder: target.name,
+                range: document.range(occurrence.range.clone(), project.encoding)?,
+                placeholder: binding.name.clone(),
             }),
         )));
     }
@@ -284,19 +294,37 @@ pub(super) fn rename_source(
     let document = project.snapshot(&module)?;
     let offset = document.anchor(position.position, project.encoding)?;
 
-    if document.analysis().prepare_rename(offset).is_some() {
+    if let Some((binding, _)) = document.analysis().binding(offset)
+        && binding.can_rename
+    {
+        if let Some(Plan::Rename {
+            revision,
+            declaration,
+            name,
+            edits,
+        }) = &project.plan
+            && *revision == document.revision
+            && *declaration == binding.declaration.start
+            && name == &parameters.new_name
+        {
+            return project
+                .edits(BTreeMap::from([(module, edits.clone())]))
+                .map(|edit| ControlFlow::Break(Some(edit)));
+        }
+
         let edits = document
             .analysis()
             .rename(offset, &parameters.new_name)
             .map_err(failure)?;
 
-        if !document.analysis().bindings.iter().any(|binding| {
-            binding.is_exported
-                && binding
-                    .occurrences
-                    .iter()
-                    .any(|occurrence| occurrence.range.contains(&offset))
-        }) {
+        if !binding.is_exported {
+            project.plan = Some(Plan::Rename {
+                revision: document.revision,
+                declaration: binding.declaration.start,
+                name: parameters.new_name.clone(),
+                edits: edits.clone(),
+            });
+
             return project
                 .edits(BTreeMap::from([(module, edits)]))
                 .map(|edit| ControlFlow::Break(Some(edit)));
@@ -386,6 +414,17 @@ fn organize(project: &mut Project, module: &str) -> Result<WorkspaceEdit> {
     let document = project.snapshot(module)?;
     let settings = project.workspace.formatting(module).map_err(failure)?;
 
+    if let Some(Plan::Organize {
+        revision,
+        settings: previous,
+        edits,
+    }) = &project.plan
+        && *revision == document.revision
+        && Arc::ptr_eq(previous, &settings)
+    {
+        return project.edits(BTreeMap::from([(module.to_owned(), edits.clone())]));
+    }
+
     let edits = format::organize(&document.text, &settings)
         .map_err(failure)?
         .into_iter()
@@ -400,6 +439,12 @@ fn organize(project: &mut Project, module: &str) -> Result<WorkspaceEdit> {
             })
         })
         .collect::<Result<Vec<_>>>()?;
+
+    project.plan = Some(Plan::Organize {
+        revision: document.revision,
+        settings,
+        edits: edits.clone(),
+    });
 
     project.edits(BTreeMap::from([(module.to_owned(), edits)]))
 }
