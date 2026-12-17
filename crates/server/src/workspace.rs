@@ -533,6 +533,14 @@ impl State {
     }
 
     pub(super) fn select(&mut self, uri: &Uri) -> Result<PathBuf> {
+        for (root, project) in &self.projects {
+            if let Some(module) = project.documents.module(uri)
+                && project.documents.owned().contains_key(module)
+            {
+                return Ok(root.clone());
+            }
+        }
+
         let path = self.path(uri)?;
 
         if let Some(root) = self.owner(&path) {

@@ -194,6 +194,15 @@ impl Document {
     pub(super) fn anchor(&self, position: Position, encoding: Encoding) -> Result<usize> {
         let offset = self.offset(position, encoding)?;
 
+        if self
+            .text
+            .as_bytes()
+            .get(offset)
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        {
+            return Ok(offset);
+        }
+
         let names = self.analysis().tokens.iter().filter(|token| {
             matches!(
                 token.kind,

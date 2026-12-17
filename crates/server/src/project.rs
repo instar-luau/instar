@@ -542,12 +542,11 @@ impl Project {
                         self.observed.insert(module.clone(), Arc::clone(source));
                     }
                 }
-
-                self.native_observations = Some(feedback.observations);
             }
         }
 
         if should_publish {
+            self.native_observations = Some(feedback.observations);
             self.published = feedback.published;
         }
     }
