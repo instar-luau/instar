@@ -1,6 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
 };
 
@@ -33,13 +33,16 @@ impl Workspace {
 
             let dependencies = self.observed_dependencies();
 
-            let sources = dependencies
+            let sources = self
+                .snapshots
+                .borrow()
                 .iter()
-                .chain(reload_dependencies.iter())
-                .filter_map(|path| {
-                    let module = path.to_str()?;
+                .filter_map(|(module, source)| {
+                    let source = source.as_ref()?;
+                    let path = Path::new(module);
 
-                    Some((module.to_owned(), self.snapshot(module)?))
+                    (dependencies.contains(path) || reload_dependencies.contains(path))
+                        .then(|| (module.clone(), Arc::clone(source)))
                 })
                 .collect();
 

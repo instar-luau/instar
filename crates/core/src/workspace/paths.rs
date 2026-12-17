@@ -68,7 +68,13 @@ pub(super) fn text(path: &Path) -> Result<String, Error> {
     #[cfg(windows)]
     let text = text.strip_prefix(r"\\?\").unwrap_or(text);
 
-    Ok(text.replace(MAIN_SEPARATOR, "/"))
+    let mut normalized = text.replace(MAIN_SEPARATOR, "/");
+
+    if cfg!(windows) && matches!(normalized.as_bytes(), [b'a'..=b'z', b':', ..]) {
+        normalized[..1].make_ascii_uppercase();
+    }
+
+    Ok(normalized)
 }
 
 pub(super) fn metadata(path: &Path) -> Result<Option<Metadata>, Error> {
