@@ -36,6 +36,7 @@ pub(super) struct Discovery {
 
 impl Discovery {
     pub(super) fn changed(&mut self) {
+        self.imports.clear();
         self.index = None;
         self.modules = None;
         self.updates = None;
@@ -52,20 +53,22 @@ impl Discovery {
     }
 
     pub(super) fn apply(&mut self, is_current: bool) {
-        if !is_current {
-            self.updates = None;
-        }
-
         if let Some(updates) = &self.updates {
             for update in updates.try_iter() {
                 match update {
                     Update::Modules(modules) => self.modules = Some(modules),
 
                     Update::Exports(module, exports) => {
-                        self.exports.entry(module).or_insert(exports);
+                        if is_current {
+                            self.exports.entry(module).or_insert(exports);
+                        }
                     }
                 }
             }
+        }
+
+        if !is_current {
+            self.updates = None;
         }
     }
 
@@ -109,7 +112,14 @@ pub(super) struct Job {
 }
 
 pub(super) fn start(project: &mut Project) -> Option<(Box<Snapshot>, Job)> {
-    if !project.configuration.imports.is_enabled && !has_inline_hints(project) {
+    let imports = &project.configuration.imports;
+
+    let needs_imports = imports.is_enabled
+        && (imports.members != Members::None
+            || project.discovery.index.is_none()
+            || project.discovery.modules.is_none());
+
+    if !needs_imports && !has_inline_hints(project) {
         return None;
     }
 

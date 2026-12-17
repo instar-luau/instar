@@ -436,7 +436,15 @@ impl Project {
     }
 
     pub(super) fn apply(&mut self, snapshot: Snapshot, frontend: &mut Frontend<'_>) -> Result<()> {
-        self.discovery.apply(self.generation == snapshot.generation);
+        let is_current = self.generation == snapshot.generation;
+
+        if !is_current
+            && !matches!((&self.discovery.index, &snapshot.index), (Some(previous), Some(current)) if Arc::ptr_eq(previous, current))
+        {
+            self.discovery.changed();
+        }
+
+        self.discovery.apply(is_current);
         let mut should_refresh = false;
         let mut should_replace = false;
 
