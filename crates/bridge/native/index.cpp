@@ -79,6 +79,12 @@ namespace instar::luau {
 
         class Types final : public TypeArgumentVisitor {
         public:
+            explicit Types(std::optional<Luau::Position> target = std::nullopt) : target(target) {}
+
+            bool visit(Luau::AstNode *node) override {
+                return !target || node->location.contains(*target);
+            }
+
             bool visit(Luau::AstStatTypeAlias *node) override {
                 declarations.push_back({node->name.value, node->location, node->nameLocation, node->exported});
 
@@ -115,6 +121,7 @@ namespace instar::luau {
                 bool is_exported;
             };
 
+            std::optional<Luau::Position> target;
             std::vector<TypeDeclaration> declarations;
         };
 
@@ -128,7 +135,7 @@ namespace instar::luau {
                 return std::nullopt;
             }
 
-            Types finder;
+            Types finder(location->begin);
             source->root->visit(&finder);
             const auto identifier = finder.find(name, *location, require_exported);
 

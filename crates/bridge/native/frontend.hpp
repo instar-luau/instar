@@ -27,6 +27,7 @@ namespace instar::luau {
     struct Occurrence;
     struct Index;
     struct Entry;
+    struct Declaration;
     struct BuiltinLocation;
     struct NativeHint;
     struct HintSelector;
@@ -95,6 +96,11 @@ namespace instar::luau {
         void dirty(const std::string &name);
         std::vector<std::string> prepare(rust::Str module, bool needs_internal_types = true);
         const Occurrences &indexed(const std::string &name);
+
+        std::optional<Declaration> lookup(
+            const Luau::Module &module, const Luau::SourceModule &source, Luau::Position position,
+            bool should_resolve_types
+        );
 
         rust::Vec<NativeCompletion>
         complete(rust::Str module, std::uint32_t line, std::uint32_t column, std::optional<std::size_t> selected);

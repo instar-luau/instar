@@ -933,8 +933,8 @@ namespace instar::luau::query {
     }
 
     rust::Vec<SourceLocation> definitions(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::vector<Entry> &entries,
-        Luau::Position position, bool should_resolve_types
+        Luau::Frontend &frontend, const Host &host, const Prepared &prepared,
+        const std::optional<Declaration> &declaration, Luau::Position position, bool should_resolve_types
     ) {
         rust::Vec<SourceLocation> result;
         const auto *checked = &prepared.module;
@@ -943,12 +943,10 @@ namespace instar::luau::query {
 
         offset(prepared.text, position);
 
-        if (const auto *entry = at(entries, position)) {
-            if (!should_resolve_types || entry->is_type_namespace) {
-                result.push_back(locate(host, entry->declaration.identity, entry->declaration.location));
+        if (declaration) {
+            result.push_back(locate(host, declaration->identity, declaration->location));
 
-                return result;
-            }
+            return result;
         }
 
         if (!should_resolve_types) {

@@ -5,8 +5,8 @@
 
 namespace instar::luau::query {
     rust::Vec<NativeHover> hover(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::vector<Entry> &entries,
-        Luau::Position position, PresentationBudget &budget
+        Luau::Frontend &frontend, const Host &host, const Prepared &prepared,
+        const std::optional<Declaration> &declaration, Luau::Position position, PresentationBudget &budget
     );
 }
 

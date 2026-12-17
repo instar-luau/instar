@@ -806,8 +806,8 @@ namespace instar::luau::query {
     }
 
     rust::Vec<NativeHover> hover(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::vector<Entry> &entries,
-        Luau::Position position, PresentationBudget &budget
+        Luau::Frontend &frontend, const Host &host, const Prepared &prepared,
+        const std::optional<luau::Declaration> &declaration, Luau::Position position, PresentationBudget &budget
     ) {
         rust::Vec<NativeHover> result;
         offset(prepared.text, position);
@@ -907,7 +907,7 @@ namespace instar::luau::query {
                         callable,
                         target->documentation_symbol,
                         printer.signature(callable),
-                        definitions(frontend, host, prepared, entries, position, false)
+                        definitions(frontend, host, prepared, declaration, position, false)
                     ),
                     false,
                     function->hasSelf && qualified.find(':') != std::string::npos}
@@ -973,7 +973,7 @@ namespace instar::luau::query {
                     type,
                     target->documentation_symbol,
                     {},
-                    definitions(frontend, host, prepared, entries, position, false)
+                    definitions(frontend, host, prepared, declaration, position, false)
                 ),
                 is_namespace && !is_binding && !target->is_alias,
                 false}

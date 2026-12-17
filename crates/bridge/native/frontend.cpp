@@ -1,5 +1,6 @@
 #include "frontend.hpp"
 
+#include "Luau/AstQuery.h"
 #include "Luau/BuiltinDefinitions.h"
 #include "Luau/Common.h"
 #include "Luau/RequireTracer.h"
@@ -337,7 +338,7 @@ namespace instar::luau {
                      *frontend,
                      host,
                      {*checked, source, text},
-                     indexed(name).entries,
+                     lookup(*checked, source, {line, column}, false),
                      {line, column},
                      budget
                  )) {
@@ -392,7 +393,7 @@ namespace instar::luau {
                      *frontend,
                      host,
                      {*checked, source, text},
-                     indexed(name).entries,
+                     lookup(*checked, source, {line, column}, should_resolve_types),
                      {line, column},
                      should_resolve_types
                  )) {
@@ -401,6 +402,48 @@ namespace instar::luau {
         }
 
         return result;
+    }
+
+    std::optional<Declaration> Frontend::lookup(
+        const Luau::Module &module, const Luau::SourceModule &source, Luau::Position position, bool should_resolve_types
+    ) {
+        const auto ancestry = Luau::findAstAncestryOfPosition(source, position, true);
+
+        if (!ancestry.empty()) {
+            const auto *node = ancestry.back();
+
+            if (const auto *local = node->as<Luau::AstExprLocal>(); local && local->location.contains(position)) {
+                if (should_resolve_types) {
+                    return std::nullopt;
+                }
+
+                return Declaration{module.name, local->local->location};
+            }
+
+            if (const auto *field = node->as<Luau::AstExprIndexName>();
+                field && field->indexLocation.contains(position)) {
+                if (!should_resolve_types) {
+                    if (const auto *owner = module.astTypes.find(field->expr)) {
+                        return property_declaration(*owner, field->index.value);
+                    }
+                }
+
+                return std::nullopt;
+            }
+
+            if (auto *reference = ancestry.back()->as<Luau::AstTypeReference>();
+                reference && reference->prefix && reference->nameLocation.contains(position)) {
+                return annotation_declaration(*frontend, module, reference);
+            }
+        }
+
+        const auto *entry = at(indexed(module.name).entries, position);
+
+        if (entry && (!should_resolve_types || entry->is_type_namespace)) {
+            return entry->declaration;
+        }
+
+        return std::nullopt;
     }
 
     rust::Vec<Occurrence> Frontend::occurrences(rust::Str module, rust::Slice<const Occurrence> declarations) {
