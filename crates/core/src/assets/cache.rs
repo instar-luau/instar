@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, btree_map::Entry},
+    collections::BTreeMap,
     fs::{self, File},
     io::{self, Write as _},
     path::{Path, PathBuf},
@@ -198,10 +198,18 @@ fn acquire(
         .lock()
         .expect("Internal error: asset cache mutex is poisoned.");
 
-    if let Entry::Vacant(entry) = files.entry(key) {
-        match read(directory, key) {
+    if !files.contains_key(&key) {
+        drop(files);
+        let disk = read(directory, key);
+
+        files = shared
+            .files
+            .lock()
+            .expect("Internal error: asset cache mutex is poisoned.");
+
+        match disk {
             Ok(Some(cached)) => {
-                entry.insert(Arc::new(cached));
+                files.entry(key).or_insert_with(|| Arc::new(cached));
             }
 
             Ok(None) => {}
@@ -359,6 +367,36 @@ async fn download(
 
     validate(key, &sources)?;
 
+    let publication = if staged.len() > 1 {
+        let lock = publication(directory)?;
+
+        lock.set_len(1)
+            .and_then(|()| lock.sync_all())
+            .map_err(|source| filesystem(directory, source))?;
+
+        Some(lock)
+    } else {
+        None
+    };
+
+    let checked = SystemTime::now();
+
+    for (path, file) in staged {
+        file.as_file()
+            .set_modified(checked)
+            .and_then(|()| file.as_file().sync_all())
+            .map_err(|source| filesystem(&path, source))?;
+
+        file.persist(&path)
+            .map_err(|error| filesystem(&path, error.error))?;
+    }
+
+    if let Some(lock) = &publication {
+        lock.set_len(0)
+            .and_then(|()| lock.sync_all())
+            .map_err(|source| filesystem(directory, source))?;
+    }
+
     let mut files = files
         .lock()
         .expect("Internal error: asset cache mutex is poisoned.");
@@ -371,18 +409,6 @@ async fn download(
                 *source = Arc::clone(cached);
             }
         }
-    }
-
-    let checked = SystemTime::now();
-
-    for (path, file) in staged {
-        file.as_file()
-            .set_modified(checked)
-            .and_then(|()| file.as_file().sync_all())
-            .map_err(|source| filesystem(&path, source))?;
-
-        file.persist(&path)
-            .map_err(|error| filesystem(&path, error.error))?;
     }
 
     let cached = Arc::new(Cached { sources, checked });
@@ -420,11 +446,53 @@ fn validate(
     metadata.validate(&definitions)
 }
 
+fn publication(directory: &Path) -> Result<File, Error> {
+    let path = directory.join("environment.lock");
+
+    let file = File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&path)
+        .map_err(|source| filesystem(&path, source))?;
+
+    file.lock().map_err(|source| filesystem(&path, source))?;
+
+    Ok(file)
+}
+
 fn read(directory: &Path, key: (Namespace, &'static str)) -> Result<Option<Cached>, Error> {
+    let group = filenames(&key);
+
+    let _publication = if group.len() > 1 {
+        if !directory
+            .try_exists()
+            .map_err(|source| filesystem(directory, source))?
+        {
+            return Ok(None);
+        }
+
+        let lock = publication(directory)?;
+
+        if lock
+            .metadata()
+            .map_err(|source| filesystem(directory, source))?
+            .len()
+            != 0
+        {
+            return Ok(None);
+        }
+
+        Some(lock)
+    } else {
+        None
+    };
+
     let mut sources = BTreeMap::new();
     let mut checked: Option<SystemTime> = None;
 
-    for &name in filenames(&key) {
+    for &name in group {
         let path = directory.join(name);
 
         let file = match File::open(&path) {
