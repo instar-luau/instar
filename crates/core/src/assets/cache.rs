@@ -233,7 +233,7 @@ pub fn refresh(cancellation: &CancellationToken) -> Result<Vec<PathBuf>, Error> 
             tokio::select! {
                 biased;
                 () = cancellation.cancelled() => return Err(Error::Cancelled),
-                result = download(&files, &directory, key) => { result?; },
+                result = download(&files, &directory, key, true) => { result?; },
             }
 
             refreshed.extend(filenames(&key).iter().map(|name| directory.join(name)));
@@ -349,7 +349,7 @@ fn acquire(
         tokio::select! {
             biased;
             () = cancellation.cancelled() => Err(Error::Cancelled),
-            result = download(&shared.files, directory, key) => result,
+            result = download(&shared.files, directory, key, false) => result,
         }
     })
 }
@@ -373,7 +373,7 @@ fn update(
                         tokio::select! {
                             biased;
                             _ = cancelled => Ok(()),
-                            result = download(&files, &directory, key) => result.map(|_| ()),
+                            result = download(&files, &directory, key, true) => result.map(|_| ()),
                         }
                     })
                 });
@@ -393,6 +393,7 @@ async fn download(
     files: &Files,
     directory: &Path,
     key: (Namespace, &'static str),
+    should_refresh: bool,
 ) -> Result<Arc<Cached>, Error> {
     fs::create_dir_all(directory).map_err(|source| filesystem(directory, source))?;
 
@@ -443,17 +444,22 @@ async fn download(
 
     validate(key, &sources)?;
 
-    let publication = if staged.len() > 1 {
-        let lock = publication(directory)?;
+    let lock = publication(directory)?;
+    let is_group = staged.len() > 1;
 
+    if is_group {
         lock.set_len(1)
             .and_then(|()| lock.sync_all())
             .map_err(|source| filesystem(directory, source))?;
+    } else if !should_refresh && let Some(cached) = read_files(directory, key)? {
+        let mut files = files
+            .lock()
+            .expect("Internal error: asset cache mutex is poisoned.");
 
-        Some(lock)
-    } else {
-        None
-    };
+        return Ok(Arc::clone(
+            files.entry(key).or_insert_with(|| Arc::new(cached)),
+        ));
+    }
 
     let checked = SystemTime::now();
 
@@ -467,7 +473,7 @@ async fn download(
             .map_err(|error| filesystem(&path, error.error))?;
     }
 
-    if let Some(lock) = &publication {
+    if is_group {
         lock.set_len(0)
             .and_then(|()| lock.sync_all())
             .map_err(|source| filesystem(directory, source))?;
@@ -544,36 +550,33 @@ fn publication(directory: &Path) -> Result<File, Error> {
 }
 
 fn read(directory: &Path, key: (Namespace, &'static str)) -> Result<Option<Cached>, Error> {
-    let group = filenames(&key);
+    if !directory
+        .try_exists()
+        .map_err(|source| filesystem(directory, source))?
+    {
+        return Ok(None);
+    }
 
-    let _publication = if group.len() > 1 {
-        if !directory
-            .try_exists()
-            .map_err(|source| filesystem(directory, source))?
-        {
-            return Ok(None);
-        }
+    let lock = publication(directory)?;
 
-        let lock = publication(directory)?;
-
-        if lock
+    if filenames(&key).len() > 1
+        && lock
             .metadata()
             .map_err(|source| filesystem(directory, source))?
             .len()
             != 0
-        {
-            return Ok(None);
-        }
+    {
+        return Ok(None);
+    }
 
-        Some(lock)
-    } else {
-        None
-    };
+    read_files(directory, key)
+}
 
+fn read_files(directory: &Path, key: (Namespace, &'static str)) -> Result<Option<Cached>, Error> {
     let mut sources = BTreeMap::new();
     let mut checked: Option<SystemTime> = None;
 
-    for &name in group {
+    for &name in filenames(&key) {
         let path = directory.join(name);
 
         let file = match File::open(&path) {
