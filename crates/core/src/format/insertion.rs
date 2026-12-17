@@ -1,4 +1,8 @@
-use std::ops::Range;
+use std::{
+    cell::OnceCell,
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 
 use vermis::tree::{NodeKind, Tree};
 
@@ -11,7 +15,7 @@ use crate::{
         statements,
     },
     settings::format::LineEnding,
-    syntax::{self, bindings::Bindings},
+    syntax,
 };
 
 /// An import block that can be extended without changing the rest of a document.
@@ -21,7 +25,10 @@ pub struct Insertion<'source> {
 
     source: &'source str,
     tree: Tree<'source>,
-    bindings: Bindings,
+    arguments: HashMap<Range<usize>, &'source str>,
+    values: HashSet<String>,
+    types: HashSet<String>,
+    used: OnceCell<HashSet<&'source [u8]>>,
     imports: Vec<(Import, Range<usize>)>,
     end: usize,
 }
@@ -30,61 +37,19 @@ impl Insertion<'_> {
     /// Find an unchanged module binding in this block by its require argument.
     #[must_use]
     pub fn binding(&self, argument: &Range<usize>) -> Option<String> {
-        let prefix = self.source.len() - self.tree.source.len();
-
-        self.bindings.locals.iter().find_map(|binding| {
-            let statement = self.tree.node(binding.statement).span;
-
-            if binding.is_assigned
-                || statement.start + prefix < self.range.start
-                || statement.end + prefix > self.range.end
-            {
-                return None;
-            }
-
-            let NodeKind::Call { callee, arguments } = self.tree.node(binding.value?).kind else {
-                return None;
-            };
-
-            if !self.bindings.is_global(&self.tree, callee, "require") {
-                return None;
-            }
-
-            let NodeKind::Arguments { values, .. } = &self.tree.node(arguments).kind else {
-                return None;
-            };
-
-            let [value] = self.tree.list(values) else {
-                return None;
-            };
-
-            let span = self.tree.node(value.node).span;
-
-            ((span.start + prefix..span.end + prefix) == *argument).then(|| binding.name.clone())
-        })
+        self.arguments.get(argument).map(|name| (*name).to_owned())
     }
 
     /// Whether a value name is declared locally or assigned globally.
     #[must_use]
     pub fn is_bound(&self, name: &str) -> bool {
-        self.bindings
-            .locals
-            .iter()
-            .any(|binding| binding.name == name)
-            || self
-                .bindings
-                .globals
-                .get(name)
-                .is_some_and(|global| !global.writes.is_empty())
+        self.values.contains(name)
     }
 
     /// Whether a type name is already declared in the document.
     #[must_use]
     pub fn is_type_bound(&self, name: &str) -> bool {
-        self.bindings
-            .types
-            .iter()
-            .any(|binding| binding.name == name)
+        self.types.contains(name)
     }
 
     /// Whether a generated binding name is already present in the document.
@@ -92,10 +57,15 @@ impl Insertion<'_> {
     pub fn is_used(&self, name: &str) -> bool {
         self.is_bound(name)
             || self
-                .tree
-                .tokens
-                .iter()
-                .any(|token| token.bytes(self.tree.source) == name.as_bytes())
+                .used
+                .get_or_init(|| {
+                    self.tree
+                        .tokens
+                        .iter()
+                        .map(|token| token.bytes(self.tree.source))
+                        .collect()
+                })
+                .contains(name.as_bytes())
     }
 
     /// The line start where a declaration after every existing import would be inserted.
@@ -280,11 +250,78 @@ pub fn insertion(source: &str, before: usize) -> Result<Option<Insertion<'_>>, E
         return Ok(None);
     }
 
+    let arguments = imports
+        .bindings
+        .locals
+        .iter()
+        .filter_map(|binding| {
+            let statement = tree.node(binding.statement).span;
+
+            if binding.is_assigned
+                || statement.start + prefix < start
+                || statement.end + prefix > end
+            {
+                return None;
+            }
+
+            let NodeKind::Call { callee, arguments } = tree.node(binding.value?).kind else {
+                return None;
+            };
+
+            if !imports.bindings.is_global(&tree, callee, "require") {
+                return None;
+            }
+
+            let NodeKind::Arguments { values, .. } = &tree.node(arguments).kind else {
+                return None;
+            };
+
+            let [value] = tree.list(values) else {
+                return None;
+            };
+
+            let span = tree.node(value.node).span;
+
+            Some((
+                span.start + prefix..span.end + prefix,
+                source.get(
+                    prefix + tree.node(binding.declaration).span.start
+                        ..prefix + tree.node(binding.declaration).span.end,
+                )?,
+            ))
+        })
+        .collect();
+
+    let values = imports
+        .bindings
+        .locals
+        .into_iter()
+        .map(|binding| binding.name)
+        .chain(
+            imports
+                .bindings
+                .globals
+                .into_iter()
+                .filter(|(_, global)| !global.writes.is_empty())
+                .map(|(name, _)| name),
+        )
+        .collect();
+
+    let types = imports
+        .bindings
+        .types
+        .into_iter()
+        .map(|binding| binding.name)
+        .collect();
+
     Ok(Some(Insertion {
         range: start..end,
         source,
         tree,
-        bindings: imports.bindings,
+        arguments,
+        values,
+        types,
+        used: OnceCell::new(),
         imports: found,
         end: line,
     }))
