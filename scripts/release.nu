@@ -8,7 +8,7 @@ def "main plan" []: nothing -> string {
 
     if $version != $configuration.cargo-dist-version {
         error make {
-            msg: $"The installed dist version ($version) does not match ($configuration.cargo-dist-version)."
+            msg: $"Expected dist ($configuration.cargo-dist-version), found ($version)."
             labels: [
                 {
                     text: "installed version"
@@ -28,7 +28,7 @@ def "main plan" []: nothing -> string {
 
                 _ => {
                     error make {
-                        msg: $"Release target ($target) is not supported."
+                        msg: $"No build runner for ($target).", 
                         labels: [
                             {
                                 text: "unsupported target"
@@ -72,7 +72,7 @@ def "main package" []: nothing -> nothing {
     let archives = glob --no-dir 'target/distrib/instar-cli-*.tar.xz'
 
     if ($archives | is-empty) {
-        error make {msg: "No Unix Instar release archives found."}
+        error make {msg: "Expected instar-cli-*.tar.xz in target/distrib."}
     }
 
     mut compatible = []
@@ -99,7 +99,7 @@ def "main publish" []: nothing -> string {
     let packages = glob --no-dir 'target/packages/*.vsix'
 
     if ($packages | is-empty) {
-        error make {msg: "No VS Code release packages found."}
+        error make {msg: "No packages matching target/packages/*.vsix."}
     }
 
     let arguments = if $manifest.announcement_is_prerelease {
@@ -115,7 +115,7 @@ def "main publish" []: nothing -> string {
         let published = $existing.stdout | from json
 
         if $published.isDraft or $published.isPrerelease != $manifest.announcement_is_prerelease {
-            error make {msg: $"Release ($tag) has a different publication state."}
+            error make {msg: $"Release ($tag): expected draft=false, prerelease=($manifest.announcement_is_prerelease); found draft=($published.isDraft), prerelease=($published.isPrerelease)."}
         }
 
         let assets = $published.assets | get name
