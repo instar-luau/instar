@@ -106,14 +106,14 @@ fn records() -> Vec<Record> {
         let text = fs::read_to_string(Path::new(REFERENCE).join(format!("{set}.txt")))
             .expect("oracle reference; run `git submodule update --init`");
 
-        for chunk in text.split("\nend\n") {
-            let mut lines = chunk.lines();
+        let mut lines = text.lines();
 
-            let Some(name) = lines.next().and_then(|line| line.strip_prefix("input ")) else {
-                continue;
-            };
+        while let Some(header) = lines.next() {
+            let name = header.strip_prefix("input ").expect("oracle input");
+            let mut lines = lines.by_ref().take_while(|line| *line != "end");
 
-            if name.contains('#') || !chunk.contains("\naccepted") {
+            if name.contains('#') || lines.next() != Some("accepted") {
+                lines.for_each(drop);
                 continue;
             }
 
