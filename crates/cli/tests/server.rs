@@ -1,6 +1,7 @@
 //! Language server responses for fixture documents with a `$` cursor.
 
 use std::{
+    fmt::Write as _,
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     path::Path,
@@ -26,7 +27,7 @@ struct Server {
 }
 
 impl Server {
-    fn start(root: &Path) -> Result<Self> {
+    fn start(root: &Path, options: &Value) -> Result<Self> {
         let mut child = Command::new(EXECUTABLE)
             .arg("server")
             .current_dir(root)
@@ -93,12 +94,18 @@ impl Server {
             &json!({
                 "processId": null,
                 "rootUri": uri,
+                "initializationOptions": options,
                 "workspaceFolders": [{ "uri": uri, "name": "fixture" }],
                 "capabilities": {
                     "workspace": { "configuration": true, "workspaceFolders": true },
                     "textDocument": {
                         "completion": { "completionItem": { "labelDetailsSupport": true } },
                         "hover": { "contentFormat": ["markdown"] },
+                        "semanticTokens": {
+                            "requests": {"full": true}, "formats": ["relative"],
+                            "tokenTypes": ["variable", "parameter", "function"],
+                            "tokenModifiers": ["declaration", "readonly", "modification"]
+                        },
                         "rename": { "prepareSupport": true },
                     },
                 },
@@ -164,6 +171,7 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         drop(self.child.kill());
+        drop(self.child.wait());
     }
 }
 
@@ -271,7 +279,47 @@ fn render(method: &str, response: &Value, text: &str, uri: &str, request: &Value
 
         "textDocument/rename" => apply(text, &changes(response, uri)),
 
-        "textDocument/onTypeFormatting" => {
+        "textDocument/semanticTokens/full" => format!("{}\n", response["data"]),
+
+        "textDocument/inlayHint" => {
+            let mut output = String::new();
+
+            for hint in response.as_array().into_iter().flatten() {
+                writeln!(
+                    output,
+                    "{}:{} {}",
+                    hint["position"]["line"],
+                    hint["position"]["character"],
+                    hint["label"].as_str().unwrap_or_default()
+                )
+                .expect("write hint");
+            }
+
+            output
+        }
+
+        "callHierarchy/incomingCalls"
+        | "callHierarchy/outgoingCalls"
+        | "typeHierarchy/supertypes"
+        | "typeHierarchy/subtypes" => {
+            let mut output = String::new();
+
+            for item in response.as_array().into_iter().flatten() {
+                let symbol = item.get("from").or_else(|| item.get("to")).unwrap_or(item);
+
+                writeln!(
+                    output,
+                    "{}:{}",
+                    symbol["name"].as_str().unwrap_or_default(),
+                    symbol["selectionRange"]["start"]["line"]
+                )
+                .expect("write hierarchy item");
+            }
+
+            output
+        }
+
+        "textDocument/formatting" | "textDocument/onTypeFormatting" => {
             apply(text, response.as_array().map_or(&[], Vec::as_slice))
         }
 
@@ -430,18 +478,18 @@ fn fixtures(input: &Path) -> Result<()> {
     let path = directory.path().join("input.luau");
     fs::write(&path, &text)?;
 
-    let uri = uri(&path)?;
-    let mut server = Server::start(directory.path())?;
+    let address = uri(&path)?;
+    let mut server = Server::start(directory.path(), &request["initializationOptions"])?;
 
     server.notify(
         "textDocument/didOpen",
-        &json!({ "textDocument": { "uri": uri, "languageId": "luau", "version": 1, "text": text } }),
+        &json!({ "textDocument": { "uri": address, "languageId": "luau", "version": 1, "text": text } }),
     )?;
 
     let position = position(&text, cursor);
 
     let mut params = Map::from_iter([
-        ("textDocument".to_owned(), json!({ "uri": uri })),
+        ("textDocument".to_owned(), json!({ "uri": address })),
         ("position".to_owned(), position.clone()),
     ]);
 
@@ -456,8 +504,21 @@ fn fixtures(input: &Path) -> Result<()> {
         params.insert("context".to_owned(), json!({ "diagnostics": [] }));
     }
 
-    if method == "textDocument/foldingRange" {
+    if matches!(
+        method,
+        "textDocument/foldingRange"
+            | "textDocument/semanticTokens/full"
+            | "textDocument/inlayHint"
+            | "textDocument/formatting"
+    ) {
         params.remove("position");
+    }
+
+    if method == "textDocument/inlayHint" {
+        params.insert(
+            "range".to_owned(),
+            json!({ "start": {"line": 0, "character": 0}, "end": position }),
+        );
     }
 
     if let Some(extra) = request["params"].as_object() {
@@ -468,7 +529,7 @@ fn fixtures(input: &Path) -> Result<()> {
     let mut response = server.request(method, &params)?;
 
     if request["incomplete"] == true {
-        let mut params = params;
+        let mut params = params.clone();
         params["context"] = json!({ "triggerKind": 3 });
         response = server.request(method, &params)?;
 
@@ -489,12 +550,123 @@ fn fixtures(input: &Path) -> Result<()> {
         }
     }
 
-    let actual = render(method, &response, &text, &uri, &request);
+    let mut actual = String::new();
+
+    if let Some(queries) = request["queries"].as_array() {
+        let item = response
+            .get(0)
+            .ok_or_else(|| format!("Expected a hierarchy item: {response}"))?;
+
+        for query in queries {
+            let query = query.as_str().ok_or("hierarchy method")?;
+            let result = server.request(query, &json!({ "item": item }))?;
+            actual.push_str(&render(query, &result, &text, &address, &request));
+        }
+    } else {
+        actual = render(method, &response, &text, &address, &request);
+    }
+
+    for change in request["changes"].as_array().into_iter().flatten() {
+        let file = directory
+            .path()
+            .join(change["file"].as_str().ok_or("changed file")?);
+
+        let location = uri(&file)?;
+
+        let kind = if let Some(contents) = change["contents"].as_str() {
+            fs::write(&file, contents)?;
+
+            2
+        } else {
+            fs::remove_file(&file)?;
+
+            3
+        };
+
+        server.notify(
+            "workspace/didChangeWatchedFiles",
+            &json!({"changes": [{"uri": location, "type": kind}]}),
+        )?;
+
+        let result = server.request(method, &params)?;
+        actual.push_str(&render(method, &result, &text, &address, &request));
+    }
+
     assert_eq!(actual, expected, "{}", input.display());
 
     Ok(())
 }
 
+fn settings(path: &Path) -> Result<()> {
+    let manifest: Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+
+    let properties = manifest["contributes"]["configuration"]["properties"]
+        .as_object()
+        .ok_or("settings")?;
+
+    let directory = tempfile::tempdir()?;
+    let mut index = 0_usize;
+
+    loop {
+        let mut settings = json!({});
+        let mut has_variant = false;
+
+        for (key, property) in properties {
+            if property["scope"] == "machine" {
+                continue;
+            }
+
+            let mut value = &mut settings;
+
+            for field in key
+                .strip_prefix("instar.")
+                .ok_or("setting prefix")?
+                .split('.')
+            {
+                value = &mut value[field];
+            }
+
+            *value = if let Some(variant) = index
+                .checked_sub(1)
+                .and_then(|option| property["enum"].get(option))
+            {
+                has_variant = true;
+
+                variant.clone()
+            } else {
+                property["default"].clone()
+            };
+        }
+
+        if index > 0 && !has_variant {
+            break;
+        }
+
+        let mut server = Server::start(directory.path(), &settings)?;
+
+        loop {
+            let message = server.messages.recv_timeout(TIMEOUT)?;
+
+            if message["method"] == "workspace/configuration" {
+                break;
+            }
+
+            if message.get("id").is_some() {
+                server.send(&json!({"jsonrpc":"2.0", "id":message["id"], "result": null}))?;
+            }
+
+            if message["method"] == "window/showMessage" && message["params"]["type"] == 1 {
+                return Err(format!("Rejected VS Code settings {settings}: {message}").into());
+            }
+        }
+
+        index += 1;
+    }
+
+    Ok(())
+}
+
 harness! {
+    { test = settings, root = "../../editors/vscode", pattern = r"^package\.json$" },
     { test = fixtures, root = "tests/fixtures/server", pattern = r"(^|/)input\.luau$" },
 }
