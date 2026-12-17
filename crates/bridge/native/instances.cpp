@@ -2,135 +2,127 @@
 
 #include "Luau/BuiltinDefinitions.h"
 #include "Luau/Type.h"
-#include "Luau/TypePack.h"
 #include "Luau/TypeUtils.h"
 #include "identity.hpp"
 #include "instar-bridge/src/bridge.rs.h"
 
 #include <memory>
 #include <stdexcept>
-#include <string>
-#include <unordered_map>
 #include <utility>
 
 namespace instar::luau {
-    namespace {
-        struct Metadata final : Luau::ClassUserData {
-            std::string name;
-            std::string class_name;
-            std::string identity;
-            std::optional<Luau::TypeId> parent;
-            std::vector<Luau::TypeId> children;
-        };
+    struct InstanceNode final : Luau::ClassUserData {
+        std::string name;
+        std::string identity;
+        Luau::TypeId base;
+        Instances *owner;
+        size_t index;
+        mutable Luau::TypeId type = nullptr;
+        const InstanceNode *parent = nullptr;
+        std::vector<const InstanceNode *> children;
 
-        const Metadata *metadata(Luau::TypeId type) {
-            const auto *external = Luau::get<Luau::ExternType>(Luau::follow(type));
+        Luau::TypeId resolved() const {
+            Luau::TypeId value;
 
-            return external ? dynamic_cast<const Metadata *>(external->userData.get()) : nullptr;
+            {
+                std::lock_guard<std::mutex> lock(owner->mutex);
+                value = owner->reference(*this);
+            }
+
+            return Luau::follow(value);
         }
 
-        Luau::TypeId superclass(const Luau::ExternType &type) {
-            if (!type.parent) {
-                throw std::logic_error("Instance type has no superclass.");
-            }
+        void descendants(std::string_view target, std::vector<const InstanceNode *> &found) const {
+            const auto previous = found.size();
 
-            return *type.parent;
-        }
-
-        bool has_property(Luau::TypeId type, const std::string &name) {
-            return Luau::lookupExternTypeProp(Luau::get<Luau::ExternType>(Luau::follow(type)), name) ||
-                   Luau::hasTag(type, "instar.property." + name);
-        }
-
-        void specialize_wait(
-            Luau::TypeArena &arena, Luau::NotNull<Luau::BuiltinTypes> builtins, const Luau::ExternType *instance,
-            Luau::TypeId type
-        ) {
-            auto *external = Luau::getMutable<Luau::ExternType>(type);
-            const auto *property = Luau::lookupExternTypeProp(external, "WaitForChild");
-
-            if (!property || !property->readTy || metadata(type)->children.empty()) {
-                return;
-            }
-
-            const auto original = Luau::follow(*property->readTy);
-            const auto *intersection = Luau::get<Luau::IntersectionType>(original);
-            const auto parts = intersection ? intersection->parts : std::vector<Luau::TypeId>{original};
-            std::vector<Luau::TypeId> overloads;
-            std::unordered_map<std::string, Luau::TypeId> children;
-
-            for (Luau::TypeId child : metadata(type)->children) {
-                auto [found, inserted] = children.emplace(metadata(child)->name, child);
-
-                if (!inserted) {
-                    found->second = nullptr;
-                }
-            }
-
-            for (const auto &[name, child] : children) {
-                if (!child) {
-                    continue;
-                }
-
-                for (Luau::TypeId part : parts) {
-                    const auto *function = Luau::get<Luau::FunctionType>(Luau::follow(part));
-
-                    if (!function) {
-                        continue;
-                    }
-
-                    auto [arguments, tail] = Luau::flatten(function->argTypes);
-                    const auto [results, result_tail] = Luau::flatten(function->retTypes);
-
-                    if (arguments.size() < 2 || results.size() != 1 || result_tail ||
-                        Luau::follow(arguments[1]) != builtins->stringType ||
-                        Luau::get<Luau::ExternType>(Luau::stripNil(builtins, arena, results[0])) != instance) {
-                        continue;
-                    }
-
-                    auto specialized = *function;
-                    arguments[0] = type;
-                    arguments[1] = arena.addType(Luau::SingletonType{Luau::StringSingleton{name}});
-                    specialized.argTypes = arena.addTypePack(std::move(arguments), tail);
-                    const auto result = Luau::isOptional(results[0]) ? Luau::makeOption(builtins, arena, child) : child;
-                    specialized.retTypes = arena.addTypePack({result});
-                    overloads.push_back(arena.addType(std::move(specialized)));
-                }
-            }
-
-            if (!overloads.empty()) {
-                overloads.insert(overloads.end(), parts.begin(), parts.end());
-                auto specialized = *property;
-                specialized.readTy = arena.addType(Luau::IntersectionType{std::move(overloads)});
-                external->props.insert_or_assign("WaitForChild", std::move(specialized));
-            }
-        }
-
-        void
-        children(const Metadata &instance, std::string_view name, bool is_recursive, std::vector<Luau::TypeId> &found) {
-            for (Luau::TypeId child : instance.children) {
-                if (metadata(child)->name == name) {
+            for (const auto *child : children) {
+                if (child->name == target) {
                     found.push_back(child);
                 }
             }
 
-            if (found.empty() && is_recursive) {
-                for (Luau::TypeId child : instance.children) {
-                    std::vector<Luau::TypeId> nested;
-                    children(*metadata(child), name, true, nested);
-                    found.insert(found.end(), nested.begin(), nested.end());
+            if (previous == found.size()) {
+                for (const auto *child : children) {
+                    child->descendants(target, found);
                 }
             }
+        }
+
+        const InstanceNode *lookup(InstanceQuery query, std::string_view target) const {
+            if (query == InstanceQuery::Parent) {
+                return parent;
+            }
+
+            if (query == InstanceQuery::Ancestor) {
+                for (auto *current = parent; current; current = current->parent) {
+                    if (current->name == target) {
+                        return current;
+                    }
+                }
+
+                return nullptr;
+            }
+
+            if (query == InstanceQuery::Descendant) {
+                std::vector<const InstanceNode *> found;
+                descendants(target, found);
+
+                return found.size() == 1 ? found.front() : nullptr;
+            }
+
+            const InstanceNode *result = nullptr;
+
+            for (const auto *child : children) {
+                const auto &value = query == InstanceQuery::Service ? child->class_name() : child->name;
+
+                if (value == target) {
+                    if (result) {
+                        return nullptr;
+                    }
+
+                    result = child;
+                }
+            }
+
+            return result;
+        }
+
+        const std::string &class_name() const {
+            return Luau::get<Luau::ExternType>(base)->name;
+        }
+
+        std::vector<std::string> names() const {
+            std::vector<std::string> result;
+            result.reserve(children.size());
+
+            for (const auto *child : children) {
+                result.push_back(child->name);
+            }
+
+            return result;
+        }
+    };
+
+    namespace {
+        bool has_property(Luau::TypeId type, const std::string &name) {
+            return Luau::lookupExternTypeProp(Luau::get<Luau::ExternType>(type), name) ||
+                   Luau::hasTag(type, "instar.property." + name);
+        }
+
+        const InstanceNode *metadata(const Luau::ExternType &type) {
+            return dynamic_cast<const InstanceNode *>(type.userData.get());
         }
     }
 
     Instances::Instances(
         const std::string &hierarchy, const Luau::ScopePtr &scope, rust::Slice<const Instance> instances,
         Luau::NotNull<Luau::BuiltinTypes> builtins
-    ) {
+    )
+        : nil(builtins->nilType) {
         const auto instance = scope->lookupType("Instance");
         const auto *base_instance = instance ? Luau::get<Luau::ExternType>(Luau::follow(instance->type)) : nullptr;
-        types.reserve(instances.size());
+        nodes.reserve(instances.size());
+        identities.reserve(instances.size());
 
         for (size_t index = 0; index < instances.size(); ++index) {
             const auto &node = instances[index];
@@ -140,108 +132,115 @@ namespace instar::luau {
             }
 
             const auto declared = scope->lookupType(std::string(node.class_name));
-            const auto *base = declared ? Luau::get<Luau::ExternType>(Luau::follow(declared->type)) : nullptr;
+            const auto base = declared ? Luau::follow(declared->type) : nullptr;
+            const auto *external = base ? Luau::get<Luau::ExternType>(base) : nullptr;
 
-            if (!declared || !base || !base_instance || !Luau::isSubclass(base, base_instance)) {
+            if (!external || !base_instance || !Luau::isSubclass(external, base_instance)) {
                 throw std::invalid_argument(
                     "Instance class `" + std::string(node.class_name) +
                     "` has no supported `Instance` subclass declaration."
                 );
             }
 
-            auto data = std::make_shared<Metadata>();
+            auto data = std::make_shared<InstanceNode>();
             data->name = std::string(node.name);
-            data->class_name = std::string(node.class_name);
-
+            data->base = base;
+            data->owner = this;
+            data->index = index;
             data->identity = encode(InstanceIdentity{hierarchy, index, std::nullopt});
 
             if (node.has_parent) {
-                data->parent = types[node.parent];
+                data->parent = nodes[node.parent].get();
+                nodes[node.parent]->children.push_back(data.get());
             }
 
-            auto type = arena.addType(
-                Luau::ExternType{base->name,
-                    {},
-                    declared->type,
-                    base->metatable,
-                    {},
-                    data,
-                    base->definitionModuleName,
-                    base->definitionLocation}
+            identities.emplace(data->identity, data.get());
+            nodes.push_back(std::move(data));
+        }
+    }
+
+    Luau::TypeId Instances::reference(const InstanceNode &node) {
+        if (!node.type) {
+            auto resolve = [this, index = node.index](Luau::LazyType &lazy) {
+                std::lock_guard<std::mutex> lock(mutex);
+
+                if (!lazy.unwrapped.load()) {
+                    lazy.unwrapped.store(materialize(nodes[index]));
+                }
+            };
+
+            node.type = arena.addTV(Luau::Type{Luau::LazyType{std::move(resolve)}, true});
+        }
+
+        return node.type;
+    }
+
+    Luau::TypeId Instances::materialize(const std::shared_ptr<InstanceNode> &node) {
+        const auto *base = Luau::get<Luau::ExternType>(node->base);
+
+        Luau::ExternType external{base->name,
+            {},
+            node->base,
+            base->metatable,
+            {},
+            node,
+            base->definitionModuleName,
+            base->definitionLocation};
+
+        if (const auto *parent = Luau::lookupExternTypeProp(base, "Parent"); parent && parent->readTy) {
+            external.props.emplace(
+                "Parent",
+                Luau::Property::create(node->parent ? reference(*node->parent) : nil, parent->writeTy)
             );
+        }
 
-            Luau::asMutable(type)->documentationSymbol = Luau::follow(declared->type)->documentationSymbol;
+        for (const auto *child : node->children) {
+            if (has_property(node->base, child->name)) {
+                continue;
+            }
 
-            auto *external = Luau::getMutable<Luau::ExternType>(type);
+            const auto type = reference(*child);
+            auto [property, inserted] = external.props.emplace(child->name, Luau::Property::readonly(type));
 
-            if (const auto *parent = Luau::lookupExternTypeProp(base, "Parent"); parent && parent->readTy) {
-                external->props.emplace(
-                    "Parent",
-                    Luau::Property::create(data->parent.value_or(builtins->nilType), parent->writeTy)
+            if (!inserted) {
+                const auto readable = property->second.readTy;
+
+                if (!readable) {
+                    throw std::logic_error("Instance child property is not readable.");
+                }
+
+                const auto alternatives = arena.addTV(Luau::Type{Luau::UnionType{{*readable, type}}, true});
+                property->second = Luau::Property::readonly(alternatives);
+            }
+        }
+
+        if (base->name == "DataModel") {
+            for (const std::string name : {"Workspace", "workspace", "lighting", "RunService"}) {
+                const auto *property = Luau::lookupExternTypeProp(&external, name);
+
+                const auto *service = node->lookup(
+                    InstanceQuery::Service,
+                    name == "workspace"  ? "Workspace"
+                    : name == "lighting" ? "Lighting"
+                                         : name
                 );
-            }
 
-            if (node.has_parent) {
-                auto *parent = Luau::getMutable<Luau::ExternType>(types[node.parent]);
-                static_cast<Metadata *>(parent->userData.get())->children.push_back(type);
-                const auto parent_base = superclass(*parent);
-                const std::string name(node.name);
-
-                if (!has_property(parent_base, name)) {
-                    auto [property, inserted] = parent->props.emplace(name, Luau::Property::readonly(type));
-
-                    if (!inserted) {
-                        const auto readable = property->second.readTy;
-
-                        if (!readable) {
-                            throw std::logic_error("Instance child property is not readable.");
-                        }
-
-                        property->second = Luau::Property::readonly(arena.addType(Luau::UnionType{{*readable, type}}));
-                    }
-                }
-            }
-
-            identities.emplace(data->identity, type);
-
-            types.push_back(type);
-        }
-
-        for (Luau::TypeId type : types) {
-            specialize_wait(arena, builtins, base_instance, type);
-
-            if (metadata(type)->class_name == "DataModel") {
-                auto *external = Luau::getMutable<Luau::ExternType>(type);
-
-                for (const std::string name : {"Workspace", "workspace", "lighting", "RunService"}) {
-                    const auto *property = Luau::lookupExternTypeProp(external, name);
-
-                    const auto service = lookup_instance(
-                        type,
-                        InstanceQuery::Service,
-                        name == "workspace"  ? "Workspace"
-                        : name == "lighting" ? "Lighting"
-                                             : name
-                    );
-
-                    if (property && property->readTy && service) {
-                        auto specialized = *property;
-                        specialized.readTy = *service;
-                        external->props.insert_or_assign(name, std::move(specialized));
-                    }
+                if (property && property->readTy && service) {
+                    auto specialized = *property;
+                    specialized.readTy = reference(*service);
+                    external.props.insert_or_assign(name, std::move(specialized));
                 }
             }
         }
 
-        for (Luau::TypeId type : types) {
-            Luau::persist(type);
-        }
+        auto type = arena.addTV(Luau::Type{std::move(external), true});
+        Luau::asMutable(type)->documentationSymbol = node->base->documentationSymbol;
 
-        Luau::freeze(arena);
+        return type;
     }
 
     void Instances::bind(Luau::GlobalTypes &globals, const Luau::ScopePtr &scope, std::optional<size_t> script) const {
-        if (script && *script >= types.size()) {
+        if (script && *script >= nodes.size()) {
             throw std::invalid_argument("Script index is outside its instance hierarchy.");
         }
 
@@ -250,16 +249,16 @@ namespace instar::luau {
                  std::pair{InstanceQuery::Game, "game"},
                  std::pair{InstanceQuery::Workspace, "workspace"},
              }) {
-            if (const auto type = select(query, script)) {
-                Luau::addGlobalBinding(globals, scope, name, *type, "@roblox");
+            if (const auto *node = select(query, script)) {
+                Luau::addGlobalBinding(globals, scope, name, node->resolved(), "@roblox");
             }
         }
     }
 
     std::optional<std::string> Instances::global(InstanceQuery query, std::optional<size_t> script) const {
-        const auto type = select(query, script);
+        const auto *node = select(query, script);
 
-        return type ? std::optional<std::string>{metadata(*type)->identity} : std::nullopt;
+        return node ? std::optional<std::string>{node->identity} : std::nullopt;
     }
 
     std::optional<std::string>
@@ -270,143 +269,85 @@ namespace instar::luau {
             return std::nullopt;
         }
 
-        if (query == InstanceQuery::Property) {
-            const auto *external = Luau::get<Luau::ExternType>(found->second);
+        const auto *node = found->second;
 
-            if (has_property(superclass(*external), name)) {
-                const auto property = external->props.find(name);
-                const auto readable = property != external->props.end() ? property->second.readTy : std::nullopt;
+        if (query == InstanceQuery::Property && has_property(node->base, name)) {
+            const auto *external = Luau::get<Luau::ExternType>(node->resolved());
+            const auto property = external->props.find(name);
 
-                if (readable) {
-                    if (const auto *value = metadata(*readable)) {
-                        return value->identity;
-                    }
+            const auto readable = property != external->props.end() ? property->second.readTy : std::nullopt;
+
+            if (readable) {
+                const auto *value = Luau::get<Luau::ExternType>(Luau::follow(*readable));
+
+                if (const auto *instance = value ? metadata(*value) : nullptr) {
+                    return instance->identity;
                 }
-
-                return std::nullopt;
             }
 
-            query = InstanceQuery::Child;
+            return std::nullopt;
         }
 
-        const auto result = lookup_instance(found->second, query, name);
+        const auto *result = node->lookup(query, name);
 
-        return result ? std::optional<std::string>{metadata(*result)->identity} : std::nullopt;
+        return result ? std::optional<std::string>{result->identity} : std::nullopt;
     }
 
     std::vector<std::string> Instances::children(const std::string &context) const {
         const auto found = identities.find(context);
-        std::vector<std::string> names;
 
-        if (found != identities.end()) {
-            for (const auto child : metadata(found->second)->children) {
-                names.push_back(metadata(child)->name);
-            }
-        }
-
-        return names;
+        return found == identities.end() ? std::vector<std::string>{} : found->second->names();
     }
 
-    std::optional<Luau::TypeId> Instances::select(InstanceQuery query, std::optional<size_t> script) const {
+    const InstanceNode *Instances::select(InstanceQuery query, std::optional<size_t> script) const {
         if (query == InstanceQuery::Script) {
-            return script && *script < types.size() ? std::optional<Luau::TypeId>{types[*script]} : std::nullopt;
+            return script && *script < nodes.size() ? nodes[*script].get() : nullptr;
         }
 
-        if (types.empty()) {
-            return std::nullopt;
+        if (nodes.empty()) {
+            return nullptr;
         }
 
-        const auto root = types[0];
-        const auto *data = metadata(root);
+        const auto *root = nodes[0].get();
 
-        if (query == InstanceQuery::Game && data->class_name == "DataModel") {
+        if (query == InstanceQuery::Game && root->class_name() == "DataModel") {
             return root;
         }
 
         if (query == InstanceQuery::Workspace) {
-            if (data->class_name == "Workspace") {
+            if (root->class_name() == "Workspace") {
                 return root;
             }
 
-            if (data->class_name == "DataModel") {
-                return lookup_instance(root, InstanceQuery::Service, "Workspace");
+            if (root->class_name() == "DataModel") {
+                return root->lookup(InstanceQuery::Service, "Workspace");
             }
         }
 
-        return std::nullopt;
+        return nullptr;
     }
 
     std::vector<std::string> instance_children(const Luau::ExternType &type) {
-        std::vector<std::string> names;
+        const auto *node = metadata(type);
 
-        if (const auto *instance = dynamic_cast<const Metadata *>(type.userData.get())) {
-            for (const auto child : instance->children) {
-                names.push_back(metadata(child)->name);
-            }
-        }
-
-        return names;
+        return node ? node->names() : std::vector<std::string>{};
     }
 
     std::vector<std::string> instance_ancestors(const Luau::ExternType &type) {
         std::vector<std::string> names;
-        const auto *instance = dynamic_cast<const Metadata *>(type.userData.get());
 
-        while (instance && instance->parent) {
-            instance = metadata(*instance->parent);
-
-            if (instance) {
-                names.push_back(instance->name);
-            }
+        for (auto *node = metadata(type); node && node->parent; node = node->parent) {
+            names.push_back(node->parent->name);
         }
 
         return names;
     }
 
     std::optional<Luau::TypeId> lookup_instance(Luau::TypeId type, InstanceQuery query, std::string_view name) {
-        const auto *instance = metadata(type);
+        const auto *external = Luau::get<Luau::ExternType>(Luau::follow(type));
+        const auto *node = external ? metadata(*external) : nullptr;
+        const auto *found = node ? node->lookup(query, name) : nullptr;
 
-        if (!instance) {
-            return std::nullopt;
-        }
-
-        std::vector<Luau::TypeId> found;
-
-        switch (query) {
-        case InstanceQuery::Parent:
-            return instance->parent;
-
-        case InstanceQuery::Child:
-
-        case InstanceQuery::Descendant:
-            children(*instance, name, query == InstanceQuery::Descendant, found);
-            break;
-
-        case InstanceQuery::Service:
-            for (Luau::TypeId child : instance->children) {
-                if (metadata(child)->class_name == name) {
-                    found.push_back(child);
-                }
-            }
-
-            break;
-
-        case InstanceQuery::Ancestor:
-            while (instance->parent) {
-                const auto parent = *instance->parent;
-                instance = metadata(parent);
-
-                if (instance->name == name) {
-                    return parent;
-                }
-            }
-
-            break;
-
-        default:
-            break;
-        }
-
-        return found.size() == 1 ? std::optional<Luau::TypeId>{found[0]} : std::nullopt;
+        return found ? std::optional<Luau::TypeId>{found->resolved()} : std::nullopt;
     }
 }

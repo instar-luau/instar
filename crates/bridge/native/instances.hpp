@@ -7,6 +7,8 @@
 #include "rust/cxx.h"
 
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,6 +17,7 @@
 
 namespace instar::luau {
     struct Instance;
+    struct InstanceNode;
 
     enum class InstanceQuery : std::uint8_t {
         Game,
@@ -44,11 +47,16 @@ namespace instar::luau {
         std::vector<std::string> children(const std::string &context) const;
 
     private:
-        std::optional<Luau::TypeId> select(InstanceQuery query, std::optional<size_t> script) const;
+        const InstanceNode *select(InstanceQuery query, std::optional<size_t> script) const;
+        friend struct InstanceNode;
+        Luau::TypeId reference(const InstanceNode &node);
+        Luau::TypeId materialize(const std::shared_ptr<InstanceNode> &node);
 
+        Luau::TypeId nil;
+        std::mutex mutex;
         Luau::TypeArena arena;
-        std::vector<Luau::TypeId> types;
-        std::unordered_map<std::string, Luau::TypeId> identities;
+        std::vector<std::shared_ptr<InstanceNode>> nodes;
+        std::unordered_map<std::string_view, const InstanceNode *> identities;
     };
 
     std::optional<Luau::TypeId> lookup_instance(Luau::TypeId type, InstanceQuery query, std::string_view name);

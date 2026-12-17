@@ -43,6 +43,7 @@ namespace instar::luau {
             AncestorClass,
             AncestorType,
             ChildName,
+            WaitForChild,
             AncestorName,
             Descendants,
         };
@@ -167,7 +168,8 @@ namespace instar::luau {
             }
 
             bool infer(const Luau::MagicFunctionCallContext &context) override {
-                if (kind == MagicKind::ChildName || kind == MagicKind::AncestorName) {
+                if (kind == MagicKind::ChildName || kind == MagicKind::AncestorName ||
+                    kind == MagicKind::WaitForChild) {
                     return infer_instance(context);
                 }
 
@@ -295,34 +297,43 @@ namespace instar::luau {
                 const auto &call = *context.callSite;
                 const size_t maximum = kind == MagicKind::AncestorName ? 1 : 2;
 
-                if (!call.self || call.args.size == 0 || call.args.size > maximum) {
+                const size_t first = call.self ? 0 : 1;
+
+                if (call.args.size <= first || call.args.size > maximum + first) {
                     return false;
                 }
 
-                const auto name = argument(call);
+                const auto *name = call.args.data[first]->as<Luau::AstExprConstantString>();
                 const auto receiver = Luau::first(context.arguments);
 
-                if (!name || !receiver) {
+                if (!receiver) {
                     return false;
                 }
 
                 auto query = kind == MagicKind::AncestorName ? InstanceQuery::Ancestor : InstanceQuery::Child;
 
-                if (kind == MagicKind::ChildName && call.args.size == 2) {
-                    const auto *recursive = call.args.data[1]->as<Luau::AstExprConstantBool>();
+                if (kind == MagicKind::ChildName && call.args.size == first + 2) {
+                    const auto *recursive = call.args.data[first + 1]->as<Luau::AstExprConstantBool>();
 
                     if (recursive && recursive->value) {
                         query = InstanceQuery::Descendant;
                     }
                 }
 
-                auto result = lookup_instance(*receiver, query, *name);
+                auto result =
+                    name ? lookup_instance(*receiver, query, {name->value.data, name->value.size}) : std::nullopt;
+
+                if (!result && kind == MagicKind::WaitForChild) {
+                    result = class_type(*metadata, "Instance");
+                }
 
                 if (!result) {
                     return false;
                 }
 
-                result = Luau::makeOption(context.solver->builtinTypes, *context.solver->arena, *result);
+                if (kind != MagicKind::WaitForChild || call.args.size == first + 2) {
+                    result = Luau::makeOption(context.solver->builtinTypes, *context.solver->arena, *result);
+                }
 
                 Luau::asMutable(context.result)
                     ->ty.emplace<Luau::BoundTypePack>(context.solver->arena->addTypePack({*result}));
@@ -452,6 +463,55 @@ namespace instar::luau {
             );
 
             instance_type->props.emplace("IsA", Luau::Property::readonly(function));
+        }
+
+        void bind_wait(Luau::GlobalTypes &globals, const std::shared_ptr<const Metadata> &metadata) {
+            const auto instance = class_type(*metadata, "Instance");
+
+            if (!instance) {
+                return;
+            }
+
+            auto &properties = Luau::getMutable<Luau::ExternType>(*instance)->props;
+            const auto found = properties.find("WaitForChild");
+
+            const auto readable = found == properties.end() ? std::nullopt : found->second.readTy;
+
+            if (!readable) {
+                return;
+            }
+
+            const auto original = Luau::follow(*readable);
+            const auto *overloads = Luau::get<Luau::IntersectionType>(original);
+
+            if (overloads) {
+                for (const auto part : overloads->parts) {
+                    const auto *method = Luau::get<Luau::FunctionType>(Luau::follow(part));
+
+                    if (!method) {
+                        continue;
+                    }
+
+                    auto [arguments, tail] = Luau::flatten(method->argTypes);
+
+                    if (arguments.size() == 3 && Luau::follow(arguments.back()) == globals.builtinTypes->numberType) {
+                        auto callable = *method;
+                        arguments.back() = globals.builtinTypes->optionalNumberType;
+                        callable.argTypes = globals.globalTypes.addTypePack(std::move(arguments), tail);
+                        const auto type = globals.globalTypes.addType(std::move(callable));
+                        Luau::asMutable(type)->documentationSymbol = original->documentationSymbol;
+                        found->second.readTy = type;
+                        break;
+                    }
+                }
+            }
+
+            attach_property(
+                properties,
+                "WaitForChild",
+                std::make_shared<MagicFunction>(MagicKind::WaitForChild, metadata),
+                "instar.child"
+            );
         }
 
         void register_magic(
@@ -601,7 +661,7 @@ namespace instar::luau {
         register_magic(globals, metadata, MagicKind::AncestorClass, "Instance", "FindFirstAncestorOfClass", false);
         register_magic(globals, metadata, MagicKind::AncestorType, "Instance", "FindFirstAncestorWhichIsA", false);
         register_magic(globals, metadata, MagicKind::ChildName, "Instance", "FindFirstChild", false);
-        attach_extern(globals, "Instance", nullptr, "WaitForChild", "instar.child");
+        bind_wait(globals, metadata);
         attach_extern(globals, "Object", nullptr, "GetPropertyChangedSignal", "instar.property");
         register_magic(globals, metadata, MagicKind::AncestorName, "Instance", "FindFirstAncestor", false);
         register_magic(globals, metadata, MagicKind::Descendants, "Instance", "QueryDescendants", false);
