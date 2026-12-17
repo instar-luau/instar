@@ -434,16 +434,27 @@ namespace instar::luau {
         return result;
     }
 
-    rust::Vec<BuiltinReference> Frontend::builtins(rust::Str module) {
-        rust::Vec<BuiltinReference> result;
+    rust::Vec<Highlight> Frontend::highlights(rust::Str module) {
+        rust::Vec<Highlight> result;
 
         for (const auto &name : host.contexts(std::string(module))) {
             if (options.cancellationToken->requested()) {
                 throw Interrupted();
             }
 
-            for (const auto &builtin : indexed(name).builtins) {
-                result.push_back({query::locate(host, name, builtin.location), builtin.is_library});
+            const auto &symbols = indexed(name);
+            result.reserve(result.size() + symbols.entries.size() + symbols.builtins.size());
+
+            for (const auto &entry : symbols.entries) {
+                if (entry.role != OccurrenceRole::Read || entry.is_type_namespace) {
+                    result.push_back({query::range(entry.location), entry.role, entry.is_type_namespace, false, false});
+                }
+            }
+
+            for (const auto &builtin : symbols.builtins) {
+                result.push_back(
+                    {query::range(builtin.location), OccurrenceRole::Read, false, true, builtin.is_library}
+                );
             }
         }
 

@@ -17,11 +17,11 @@
 #include <utility>
 
 namespace instar::luau::query {
-    namespace {
-        Range range(const Luau::Location &location) {
-            return {{location.begin.line, location.begin.column}, {location.end.line, location.end.column}};
-        }
+    Range range(const Luau::Location &location) {
+        return {{location.begin.line, location.begin.column}, {location.end.line, location.end.column}};
+    }
 
+    namespace {
         bool is_identifier_character(unsigned char value) {
             return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z') || (value >= '0' && value <= '9') ||
                    value == '_';

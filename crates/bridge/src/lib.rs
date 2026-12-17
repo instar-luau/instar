@@ -22,8 +22,8 @@ mod semantic;
 
 pub use self::{
     bridge::bindings::{
-        Builtin, BuiltinReference, CompletionContext, CompletionKind, Diagnostic, Documentation,
-        Export, ExportKind, ExportType, Exports, Fit, HintKind, HintSelector, Import, Occurrence,
+        Builtin, CompletionContext, CompletionKind, Diagnostic, Documentation, Export, ExportKind,
+        ExportType, Exports, Fit, Highlight, HintKind, HintSelector, Import, Occurrence,
         OccurrenceRole, Origin, Parentheses, Position, Range, SourceLocation,
     },
     cancellation::Cancellation,

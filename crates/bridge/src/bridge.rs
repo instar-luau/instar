@@ -182,11 +182,20 @@ pub(crate) mod bindings {
         range: Range,
     }
 
-    /// Reference to a builtin or environment declaration.
-    #[derive(Clone, Debug, Eq, PartialEq)]
-    pub struct BuiltinReference {
-        /// Span of the reference, not the declaration.
-        location: SourceLocation,
+    /// Semantic token facts in the requested source.
+    #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+    pub struct Highlight {
+        /// Span of the reference.
+        range: Range,
+
+        /// Access to the binding.
+        role: OccurrenceRole,
+
+        /// Reference in the type namespace.
+        is_type_namespace: bool,
+
+        /// Reference to a builtin or environment declaration.
+        is_builtin: bool,
 
         /// Highlight library globals as namespaces.
         is_library: bool,
@@ -623,7 +632,7 @@ pub(crate) mod bindings {
             declarations: &[Occurrence],
         ) -> Result<Vec<Occurrence>>;
 
-        fn builtins(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<BuiltinReference>>;
+        fn highlights(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<Highlight>>;
 
         fn rename(
             self: Pin<&mut Frontend<'_>>,

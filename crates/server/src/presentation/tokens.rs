@@ -184,38 +184,29 @@ fn classify(
 ) -> Result<Vec<SemanticToken>> {
     let legend = legend(&project.capabilities);
 
-    if legend.token_types.is_empty() {
+    if legend.token_types.is_empty() || requested.is_empty() {
         return Ok(Vec::new());
     }
 
     let mut roles = BTreeMap::new();
 
-    for occurrence in frontend.occurrences(module, &[]).map_err(failure)? {
-        if occurrence.location.module != module {
-            continue;
-        }
+    for highlight in frontend.highlights(module).map_err(failure)? {
+        let bytes = document.native_bytes(highlight.range)?;
 
-        let bytes = document.native_bytes(occurrence.location.range)?;
-
-        let (is_type, is_declared, is_written) = roles
+        let (is_type, is_declared, is_written, builtin) = roles
             .entry((bytes.start, bytes.end))
-            .or_insert((false, false, false));
+            .or_insert((false, false, false, None));
 
-        *is_type |= occurrence.is_type_namespace;
-        *is_declared |= occurrence.role == OccurrenceRole::Declaration;
+        *is_type |= highlight.is_type_namespace;
+        *is_declared |= highlight.role == OccurrenceRole::Declaration;
 
         *is_written |= matches!(
-            occurrence.role,
+            highlight.role,
             OccurrenceRole::Write | OccurrenceRole::ReadWrite
         );
-    }
 
-    let mut builtins = BTreeMap::new();
-
-    for builtin in frontend.builtins(module).map_err(failure)? {
-        if builtin.location.module == module {
-            let bytes = document.native_bytes(builtin.location.range)?;
-            *builtins.entry((bytes.start, bytes.end)).or_insert(false) |= builtin.is_library;
+        if highlight.is_builtin {
+            *builtin.get_or_insert(false) |= highlight.is_library;
         }
     }
 
@@ -223,11 +214,17 @@ fn classify(
     let mut previous = (0, 0);
 
     for token in &document.analysis().tokens {
+        if token.range.end <= requested.start || token.range.start >= requested.end {
+            continue;
+        }
+
         let mut kind = token.kind;
         let mut is_declaration = token.is_declaration;
         let mut is_modification = token.access.is_write() && !is_declaration;
 
-        if let Some((is_type, is_declared, is_written)) =
+        let mut is_builtin = false;
+
+        if let Some((is_type, is_declared, is_written, builtin)) =
             roles.get(&(token.range.start, token.range.end))
         {
             if *is_type && matches!(kind, TokenKind::Variable | TokenKind::Property) {
@@ -236,12 +233,11 @@ fn classify(
 
             is_declaration |= *is_declared;
             is_modification |= *is_written && !is_declaration;
-        }
+            is_builtin = builtin.is_some();
 
-        let builtin = builtins.get(&(token.range.start, token.range.end));
-
-        if builtin == Some(&true) && matches!(kind, TokenKind::Variable) {
-            kind = TokenKind::Namespace;
+            if *builtin == Some(true) && matches!(kind, TokenKind::Variable) {
+                kind = TokenKind::Namespace;
+            }
         }
 
         let Some(name) = token_name(kind) else {
@@ -275,7 +271,7 @@ fn classify(
             ("declaration", is_declaration),
             ("readonly", token.is_read_only),
             ("modification", is_modification),
-            ("defaultLibrary", builtin.is_some()),
+            ("defaultLibrary", is_builtin),
         ] {
             if is_present
                 && let Some(index) = legend
@@ -290,10 +286,6 @@ fn classify(
         let start = token.range.start.max(requested.start);
         let end = token.range.end.min(requested.end);
 
-        if start >= end {
-            continue;
-        }
-
         let mut offset = start;
 
         for segment in document.text[start..end].split_inclusive('\n') {
@@ -301,7 +293,15 @@ fn classify(
 
             if !text.is_empty() {
                 let position = document.position(offset, project.encoding)?;
-                let finish = document.position(offset + text.len(), project.encoding)?;
+
+                let length = if text.is_ascii() {
+                    u32::try_from(text.len()).map_err(failure)?
+                } else {
+                    document
+                        .position(offset + text.len(), project.encoding)?
+                        .character
+                        - position.character
+                };
 
                 let delta_line = position
                     .line
@@ -320,7 +320,7 @@ fn classify(
                 data.push(SemanticToken {
                     delta_line,
                     delta_start,
-                    length: finish.character - position.character,
+                    length,
                     token_type: u32::try_from(token_type).map_err(failure)?,
                     token_modifiers_bitset: modifiers,
                 });

@@ -49,6 +49,7 @@ namespace instar::luau::query {
 
     rust::Vec<Import> imports(const Host &host, const std::string &name, const Luau::RequireTraceResult &trace);
 
+    Range range(const Luau::Location &location);
     SourceLocation locate(const Host &host, const std::string &identity, const Luau::Location &location);
     std::size_t offset(const std::string &source, Luau::Position position);
 

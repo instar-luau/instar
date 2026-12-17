@@ -2,7 +2,7 @@ use cxx::UniquePtr;
 
 use crate::{
     bridge::bindings::{
-        self, BuiltinReference, Diagnostic, Exports, HintSelector, Import, Occurrence, Position,
+        self, Diagnostic, Exports, Highlight, HintSelector, Import, Occurrence, Position,
         SourceLocation,
     },
     cancellation::Cancellation,
@@ -236,12 +236,12 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Find builtin and environment references, excluding shadowed names.
+    /// Collect semantic token roles from every instance of this module.
     ///
     /// # Errors
     /// Missing retained types, failed analysis or unresolved reference data.
-    pub fn builtins(&mut self, module: &str) -> Result<Vec<BuiltinReference>, Error> {
-        let result = self.native.pin_mut().builtins(module);
+    pub fn highlights(&mut self, module: &str) -> Result<Vec<Highlight>, Error> {
+        let result = self.native.pin_mut().highlights(module);
 
         self.context.complete(result)
     }
