@@ -1,0 +1,6 @@
+local players = game:GetService("Players")
+local color = Color3.new(255, 0, 0)
+local size = UDim2.new(0.5, 0.5)
+local position = UDim2.new(0, 16, 0, 32)
+local valid = UDim2.new(0, 16, 1, 32)
+return players:GetChildren()

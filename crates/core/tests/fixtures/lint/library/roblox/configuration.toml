@@ -1,0 +1,11 @@
+[lint]
+presets = ["none"]
+
+[lint.rules]
+roblox_incorrect_color3_new_bounds = { enabled = true }
+roblox_manual_fromscale_or_fromoffset = { enabled = true }
+roblox_prefer_get_players = { enabled = true }
+roblox_suspicious_udim2_new = { enabled = true }
+
+[environment]
+globals = ["Color3", "UDim2", "game"]

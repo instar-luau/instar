@@ -20,14 +20,15 @@ fn fixtures(input: &Path) -> Result<()> {
         Configuration::default()
     };
 
+    let mut symbols = Symbols::default();
+    symbols.globals.extend(configuration.environment.globals);
     let configuration = Prepared::new(&configuration.lint, configuration.check.mode)?;
     let expected = fs::read_to_string(directory.join("expected.txt"))?;
 
-    let output =
-        lint(&source, &configuration, &Symbols::default()).map_err(|failure| match failure {
-            Failure::Syntax(error) => format!("syntax: {error}"),
-            Failure::Directive(error) => format!("lint: {error}"),
-        })?;
+    let output = lint(&source, &configuration, &symbols).map_err(|failure| match failure {
+        Failure::Syntax(error) => format!("syntax: {error}"),
+        Failure::Directive(error) => format!("lint: {error}"),
+    })?;
 
     assert_eq!(format!("{output:#?}\n"), expected, "{}", input.display());
 

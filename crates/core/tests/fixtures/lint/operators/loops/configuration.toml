@@ -1,0 +1,10 @@
+[lint]
+presets = ["none"]
+
+[lint.rules]
+almost_swapped = { enabled = true }
+empty_loop = { enabled = true }
+loop_invariant_call = { enabled = true }
+manual_table_clone = { enabled = true }
+string_concat_in_loop = { enabled = true }
+zero_step_loop = { enabled = true }

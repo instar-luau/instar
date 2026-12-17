@@ -1,0 +1,44 @@
+[
+    Finding {
+        rule: "zero_step_loop",
+        severity: Warning,
+        range: 76..77,
+        message: "Numeric loop step is zero.",
+        fixes: [],
+    },
+    Finding {
+        rule: "empty_loop",
+        severity: Warning,
+        range: 98..115,
+        message: "Loop body is empty.",
+        fixes: [],
+    },
+    Finding {
+        rule: "manual_table_clone",
+        severity: Warning,
+        range: 132..187,
+        message: "This loop copies table entries; consider `table.clone`.",
+        fixes: [],
+    },
+    Finding {
+        rule: "loop_invariant_call",
+        severity: Warning,
+        range: 246..259,
+        message: "This numeric call has a loop-invariant argument.",
+        fixes: [],
+    },
+    Finding {
+        rule: "string_concat_in_loop",
+        severity: Warning,
+        range: 228..279,
+        message: "String concatenation inside a loop can cause quadratic copying.",
+        fixes: [],
+    },
+    Finding {
+        rule: "almost_swapped",
+        severity: Warning,
+        range: 42..56,
+        message: "Sequential assignments overwrite a value instead of swapping the values.",
+        fixes: [],
+    },
+]

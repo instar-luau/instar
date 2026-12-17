@@ -1,0 +1,30 @@
+[
+    Finding {
+        rule: "roblox_incorrect_color3_new_bounds",
+        severity: Warning,
+        range: 57..78,
+        message: "A `Color3.new` argument is outside the range from 0 to 1.",
+        fixes: [],
+    },
+    Finding {
+        rule: "roblox_suspicious_udim2_new",
+        severity: Warning,
+        range: 92..111,
+        message: "This `UDim2.new` call has two arguments; check the constructor overload.",
+        fixes: [],
+    },
+    Finding {
+        rule: "roblox_manual_fromscale_or_fromoffset",
+        severity: Warning,
+        range: 129..152,
+        message: "This `UDim2.new` call has zero scale or offset components; consider `UDim2.fromScale` or `UDim2.fromOffset`.",
+        fixes: [],
+    },
+    Finding {
+        rule: "roblox_prefer_get_players",
+        severity: Warning,
+        range: 198..219,
+        message: "This call uses `GetChildren` on the `Players` service; use `Players:GetPlayers()` to select players.",
+        fixes: [],
+    },
+]

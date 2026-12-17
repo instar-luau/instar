@@ -1,0 +1,13 @@
+[lint]
+presets = ["none"]
+
+[lint.rules]
+collapsible_if = { enabled = true }
+constant_condition = { enabled = true }
+else_after_return = { enabled = true }
+empty_if = { enabled = true }
+if_expression_assignment = { enabled = true }
+if_same_then_else = { enabled = true }
+length_as_condition = { enabled = true }
+negated_condition = { enabled = true }
+parenthesized_conditions = { enabled = true }
