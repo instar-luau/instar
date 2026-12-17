@@ -1,0 +1,13 @@
+{
+  "method": "textDocument/references",
+  "params": {
+    "context": {
+      "includeDeclaration": true
+    }
+  },
+  "changes": [
+    {
+      "file": "caller.luau"
+    }
+  ]
+}

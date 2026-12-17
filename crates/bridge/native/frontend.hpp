@@ -7,12 +7,12 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
-#include <tuple>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -25,7 +25,6 @@ namespace instar::luau {
     struct SourceLocation;
     struct Highlight;
     struct Occurrence;
-    struct Index;
     struct Entry;
     struct Declaration;
     struct BuiltinLocation;
@@ -63,7 +62,11 @@ namespace instar::luau {
         rust::Vec<SourceLocation>
         definitions(rust::Str module, std::uint32_t line, std::uint32_t column, bool should_resolve_types);
 
-        rust::Vec<Occurrence> occurrences(rust::Str module, rust::Slice<const Occurrence> declarations);
+        rust::Vec<Occurrence> occurrences(rust::Str module);
+
+        rust::Vec<Occurrence>
+        references(rust::Slice<const rust::String> candidates, rust::Slice<const Occurrence> declarations);
+
         rust::Vec<Highlight> highlights(rust::Str module);
 
         rust::Vec<Occurrence> rename(
@@ -81,12 +84,7 @@ namespace instar::luau {
 
     private:
         struct Occurrences {
-            Occurrences(const Host &host, Index &&built);
             std::vector<Entry> entries;
-
-            std::map<std::tuple<std::string, Luau::Position, Luau::Position, bool>, std::vector<std::size_t>>
-                declarations;
-
             std::vector<BuiltinLocation> builtins;
         };
 
@@ -94,6 +92,13 @@ namespace instar::luau {
         rust::Vec<Diagnostic> analyze(rust::Str module, std::vector<std::string> &names, bool should_diagnose);
         const std::string &semantic_text(const std::string &name);
         void dirty(const std::string &name);
+        void trace(const std::string &module, rust::Vec<Import> *imports);
+
+        std::set<std::string> dependents(
+            rust::Slice<const rust::String> candidates, const std::set<std::string> &roots,
+            const std::vector<std::string_view> &properties
+        );
+
         std::vector<std::string> prepare(rust::Str module, bool needs_internal_types = true);
         const Occurrences &indexed(const std::string &name);
 
@@ -112,6 +117,7 @@ namespace instar::luau {
         std::unique_ptr<Luau::Frontend> frontend;
         std::unordered_map<std::string, rust::Vec<Diagnostic>> environments;
         std::unordered_map<std::string, Occurrences> indexes;
+        std::unordered_map<std::string, std::set<std::string, std::less<>>> keys;
         std::string text_module;
         std::string text_source;
     };

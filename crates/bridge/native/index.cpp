@@ -142,6 +142,56 @@ namespace instar::luau {
             return identifier ? std::optional<Declaration>{{identity, *identifier}} : std::nullopt;
         }
 
+        class Properties final : public TypeArgumentVisitor {
+        public:
+            bool visit(Luau::AstType *) override {
+                return true;
+            }
+
+            bool visit(Luau::AstTypePack *) override {
+                return true;
+            }
+
+            bool visit(Luau::AstExprIndexName *node) override {
+                names.emplace(node->index.value);
+
+                return true;
+            }
+
+            bool visit(Luau::AstExprIndexExpr *node) override {
+                key(node->index);
+
+                return true;
+            }
+
+            bool visit(Luau::AstExprTable *node) override {
+                for (const auto &item : node->items) {
+                    if (item.key) {
+                        key(item.key);
+                    }
+                }
+
+                return true;
+            }
+
+            bool visit(Luau::AstTypeTable *node) override {
+                for (const auto &property : node->props) {
+                    names.emplace(property.name.value);
+                }
+
+                return true;
+            }
+
+            std::set<std::string, std::less<>> names;
+
+        private:
+            void key(const Luau::AstExpr *expression) {
+                if (const auto *literal = expression->as<Luau::AstExprConstantString>()) {
+                    names.emplace(literal->value.data, literal->value.size);
+                }
+            }
+        };
+
         class Indexer final : public TypeArgumentVisitor {
         public:
             Indexer(
@@ -571,6 +621,13 @@ namespace instar::luau {
             std::unordered_set<const Luau::AstExpr *> updates;
             std::map<std::pair<Luau::Scope *, std::string>, Luau::Location> generic_locations;
         };
+    }
+
+    std::set<std::string, std::less<>> property_names(const Luau::SourceModule &source) {
+        Properties visitor;
+        source.root->visit(&visitor);
+
+        return std::move(visitor.names);
     }
 
     bool BindingVisitor::visit(Luau::AstStatFor *node) {

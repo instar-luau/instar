@@ -156,18 +156,13 @@ pub(super) fn usages(
     let module = project.module(uri)?;
     let document = project.snapshot(&module)?;
     let offset = document.anchor(position, project.encoding)?;
+
+    if let Some(binding) = local(&document, offset) {
+        return Ok(lexical(&document, binding));
+    }
+
     let (line, column) = document.native_offset(offset)?;
-    let mut modules = project.index()?;
-
-    if !modules.contains(&module) {
-        modules.push(module.clone());
-    }
-
-    for module in &modules {
-        frontend.imports(module).map_err(failure)?;
-    }
-
-    let occurrences = frontend.occurrences(&module, &[]).map_err(failure)?;
+    let occurrences = frontend.occurrences(&module).map_err(failure)?;
     let declarations = declarations(&occurrences, &module, line, column);
     let mut result = Vec::new();
 
@@ -178,13 +173,7 @@ pub(super) fn usages(
                 .iter()
                 .any(|occurrence| is_contained(&occurrence.range, offset))
         }) {
-            for occurrence in &binding.occurrences {
-                result.push(Usage {
-                    document: document.clone(),
-                    range: occurrence.range.clone(),
-                    is_declaration: occurrence.range == binding.declaration,
-                });
-            }
+            return Ok(lexical(&document, binding));
         }
 
         return Ok(result);
@@ -194,20 +183,36 @@ pub(super) fn usages(
         result.push(usage(project, &declaration.declaration, true)?);
     }
 
-    for module in modules {
-        for occurrence in frontend
-            .occurrences(&module, &declarations)
-            .map_err(failure)?
-        {
-            result.push(usage(
-                project,
-                &occurrence.location,
-                occurrence.role == OccurrenceRole::Declaration,
-            )?);
-        }
+    let mut modules = project.index()?;
+
+    if !modules.contains(&module) {
+        modules.push(module);
+    }
+
+    for occurrence in frontend
+        .references(&modules, &declarations)
+        .map_err(failure)?
+    {
+        result.push(usage(
+            project,
+            &occurrence.location,
+            occurrence.role == OccurrenceRole::Declaration,
+        )?);
     }
 
     Ok(result)
+}
+
+fn lexical(document: &Document, binding: &Binding) -> Vec<Usage> {
+    binding
+        .occurrences
+        .iter()
+        .map(|occurrence| Usage {
+            document: document.clone(),
+            range: occurrence.range.clone(),
+            is_declaration: occurrence.range == binding.declaration,
+        })
+        .collect()
 }
 
 fn usage(project: &mut Project, source: &SourceLocation, is_declaration: bool) -> Result<Usage> {
@@ -266,7 +271,7 @@ pub(super) fn document_highlight(
     let document = project.snapshot(&module)?;
 
     let (line, column) = document.native(position.position, project.encoding)?;
-    let occurrences = frontend.occurrences(&module, &[]).map_err(failure)?;
+    let occurrences = frontend.occurrences(&module).map_err(failure)?;
     let declarations = declarations(&occurrences, &module, line, column);
     let mut result = Vec::new();
 

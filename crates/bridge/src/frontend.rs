@@ -222,16 +222,26 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Find uses of `declarations` in `module`. An empty slice selects all occurrences.
+    /// Find all occurrences in `module`.
     ///
     /// # Errors
     /// Missing retained types, failed analysis or unavailable reference index.
-    pub fn occurrences(
+    pub fn occurrences(&mut self, module: &str) -> Result<Vec<Occurrence>, Error> {
+        let result = self.native.pin_mut().occurrences(module);
+
+        self.context.complete(result)
+    }
+
+    /// Find uses of `declarations` among dependent candidates.
+    ///
+    /// # Errors
+    /// Missing retained types, failed analysis or unavailable reference index.
+    pub fn references(
         &mut self,
-        module: &str,
+        candidates: &[String],
         declarations: &[Occurrence],
     ) -> Result<Vec<Occurrence>, Error> {
-        let result = self.native.pin_mut().occurrences(module, declarations);
+        let result = self.native.pin_mut().references(candidates, declarations);
 
         self.context.complete(result)
     }

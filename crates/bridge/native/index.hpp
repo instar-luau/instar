@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -62,6 +63,7 @@ namespace instar::luau {
         std::vector<BuiltinLocation> builtins;
     };
 
+    std::set<std::string, std::less<>> property_names(const Luau::SourceModule &source);
     Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);
     const Entry *at(const std::vector<Entry> &entries, Luau::Position position);
     bool is_same_declaration(const Host &host, const Declaration &left, const Declaration &right);

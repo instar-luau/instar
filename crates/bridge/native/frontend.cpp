@@ -115,17 +115,6 @@ namespace instar::luau {
             std::unordered_map<std::string, Luau::ScopePtr> scopes;
         };
 
-        auto declaration(const SourceLocation &source, bool is_type_namespace) {
-            const auto &range = source.range;
-
-            return std::make_tuple(
-                std::string(source.module),
-                Luau::Position{range.start.line, range.start.column},
-                Luau::Position{range.end.line, range.end.column},
-                is_type_namespace
-            );
-        }
-
         CheckedModule checked_module(Luau::Frontend &frontend, const std::string &name) {
             const auto module = frontend.moduleResolver.getModule(name);
             const auto *source = frontend.getSourceModule(name);
@@ -302,6 +291,7 @@ namespace instar::luau {
         environments.clear();
         host.clear();
         indexes.clear();
+        keys.clear();
         text_module.clear();
         text_source.clear();
     }
@@ -446,7 +436,7 @@ namespace instar::luau {
         return std::nullopt;
     }
 
-    rust::Vec<Occurrence> Frontend::occurrences(rust::Str module, rust::Slice<const Occurrence> declarations) {
+    rust::Vec<Occurrence> Frontend::occurrences(rust::Str module) {
         rust::Vec<Occurrence> result;
 
         for (const auto &name : host.contexts(std::string(module))) {
@@ -454,20 +444,115 @@ namespace instar::luau {
                 throw Interrupted();
             }
 
-            const auto &found = indexed(name);
+            for (const auto &entry : indexed(name).entries) {
+                result.push_back(query::occurrence(host, name, entry));
+            }
+        }
 
-            if (declarations.empty()) {
-                for (const auto &entry : found.entries) {
-                    result.push_back(query::occurrence(host, name, entry));
+        return result;
+    }
+
+    std::set<std::string> Frontend::dependents(
+        rust::Slice<const rust::String> candidates, const std::set<std::string> &roots,
+        const std::vector<std::string_view> &properties
+    ) {
+        std::set<std::string> selected;
+
+        for (const auto &candidate : candidates) {
+            const auto [module, inserted] = selected.emplace(std::string(candidate));
+
+            if (inserted) {
+                trace(*module, nullptr);
+            }
+        }
+
+        std::set<std::string> visited;
+        std::set<std::string> reachable;
+
+        for (const auto &root : roots) {
+            if (!frontend->sourceNodes.count(root)) {
+                return selected;
+            }
+
+            for (const auto &identity : host.contexts(host.getHumanReadableModuleName(root))) {
+                frontend->traverseDependents(identity, [&](const Luau::SourceNode &node) {
+                    if (!visited.insert(node.name).second) {
+                        return false;
+                    }
+
+                    auto module = host.getHumanReadableModuleName(node.name);
+
+                    if (!selected.count(module)) {
+                        return true;
+                    }
+
+                    const auto *source = frontend->getSourceModule(node.name);
+
+                    if (!properties.empty() && source && source->root && source->parseErrors.empty()) {
+                        auto found = keys.find(node.name);
+
+                        if (found == keys.end()) {
+                            found = keys.emplace(node.name, property_names(*source)).first;
+                        }
+
+                        if (std::none_of(properties.begin(), properties.end(), [&](auto property) {
+                                return found->second.count(property);
+                            })) {
+                            return true;
+                        }
+                    }
+
+                    reachable.insert(std::move(module));
+                    return true;
+                });
+            }
+        }
+
+        return reachable;
+    }
+
+    rust::Vec<Occurrence>
+    Frontend::references(rust::Slice<const rust::String> candidates, rust::Slice<const Occurrence> declarations) {
+        std::set<std::string> roots;
+        std::vector<std::string_view> properties;
+
+        for (const auto &target : declarations) {
+            roots.emplace(std::string(target.declaration.identity));
+            const auto &entries = indexed(std::string(target.location.identity)).entries;
+            const auto &start = target.location.range.start;
+            const auto *entry = at(entries, {start.line, start.column});
+
+            if (entry && entry->kind == BindingKind::Property) {
+                properties.emplace_back(entry->name);
+            }
+        }
+
+        if (properties.size() != declarations.size()) {
+            properties.clear();
+        }
+
+        rust::Vec<Occurrence> result;
+
+        for (const auto &module : dependents(candidates, roots, properties)) {
+            for (const auto &name : host.contexts(module)) {
+                if (options.cancellationToken->requested()) {
+                    throw Interrupted();
                 }
-            } else {
-                for (const auto &target : declarations) {
-                    const auto selected =
-                        found.declarations.find(declaration(target.declaration, target.is_type_namespace));
 
-                    if (selected != found.declarations.end()) {
-                        for (const auto position : selected->second) {
-                            result.push_back(query::occurrence(host, name, found.entries[position]));
+                const auto &entries = indexed(name).entries;
+
+                for (const auto &target : declarations) {
+                    const auto &range = target.declaration.range;
+                    const std::string module_name(target.declaration.module);
+
+                    const Luau::Location location{{range.start.line, range.start.column},
+                        {range.end.line, range.end.column}};
+
+                    for (const auto &entry : entries) {
+                        if (entry.is_type_namespace == target.is_type_namespace &&
+                            entry.declaration.location == location &&
+                            host.getHumanReadableModuleName(entry.declaration.identity) == module_name) {
+                            result.push_back(query::occurrence(host, name, entry));
                         }
                     }
                 }
@@ -504,15 +589,6 @@ namespace instar::luau {
         return result;
     }
 
-    Frontend::Occurrences::Occurrences(const Host &host, Index &&built)
-        : entries(std::move(built.entries)), builtins(std::move(built.builtins)) {
-        for (std::size_t position = 0; position < entries.size(); ++position) {
-            const auto &entry = entries[position];
-            const auto location = query::locate(host, entry.declaration.identity, entry.declaration.location);
-            declarations[declaration(location, entry.is_type_namespace)].push_back(position);
-        }
-    }
-
     const Frontend::Occurrences &Frontend::indexed(const std::string &name) {
         auto found = indexes.find(name);
 
@@ -520,7 +596,8 @@ namespace instar::luau {
             prepare(name);
 
             const auto [checked, source] = checked_module(*frontend, name);
-            found = indexes.try_emplace(name, host, index(*frontend, *checked, source)).first;
+            auto built = index(*frontend, *checked, source);
+            found = indexes.emplace(name, Occurrences{std::move(built.entries), std::move(built.builtins)}).first;
         }
 
         return found->second;
@@ -533,15 +610,6 @@ namespace instar::luau {
         const std::string name(replacement);
         query::validate_identifier(name);
         std::optional<Entry> target;
-        std::set<std::string> sources{std::string(module)};
-
-        for (const auto &candidate : candidates) {
-            sources.emplace(std::string(candidate));
-        }
-
-        for (const auto &source : sources) {
-            imports(source);
-        }
 
         for (const auto &identity : host.contexts(std::string(module))) {
             prepare(identity);
@@ -565,7 +633,6 @@ namespace instar::luau {
                 }
             }
 
-            sources.insert(host.getHumanReadableModuleName(entry.declaration.identity));
             target = std::move(entry);
         }
 
@@ -575,6 +642,16 @@ namespace instar::luau {
             return result;
         }
 
+        const auto root = host.getHumanReadableModuleName(target->declaration.identity);
+        std::vector<std::string_view> properties;
+
+        if (target->kind == BindingKind::Property) {
+            properties = {target->name, name};
+        }
+
+        auto sources = dependents(candidates, {target->declaration.identity}, properties);
+        sources.emplace(std::string(module));
+        sources.insert(root);
         bool declared = false;
 
         for (const auto &source : sources) {
@@ -589,7 +666,7 @@ namespace instar::luau {
                     result.push_back(std::move(value));
                 }
 
-                if (source == host.getHumanReadableModuleName(target->declaration.identity) && !has_declaration) {
+                if (source == root && !has_declaration) {
                     throw std::invalid_argument("Native rename validation requires an editable source declaration.");
                 }
 
@@ -662,29 +739,41 @@ namespace instar::luau {
     }
 
     rust::Vec<Import> Frontend::imports(rust::Str module) {
-        try {
-            rust::Vec<Import> result;
+        rust::Vec<Import> result;
+        trace(std::string(module), &result);
 
+        return result;
+    }
+
+    void Frontend::trace(const std::string &module, rust::Vec<Import> *imports) {
+        try {
             if (options.cancellationToken->requested()) {
                 throw Interrupted();
             }
 
-            for (const auto &name : host.contexts(std::string(module))) {
+            for (const auto &name : host.contexts(module)) {
+                const auto node = frontend->sourceNodes.find(name);
+
+                if (!imports && node != frontend->sourceNodes.end() && !node->second->hasDirtySourceModule()) {
+                    continue;
+                }
+
                 if (options.cancellationToken->requested() ||
                     !callbacks.progress(host.getHumanReadableModuleName(name), false)) {
                     throw Interrupted();
                 }
 
-                frontend->parse(name);
+                frontend->parseModules({name});
                 const auto *source = frontend->getSourceModule(name);
 
                 if (!source) {
                     throw std::runtime_error("Source is unavailable for import resolution.");
                 }
 
-                if (const auto trace = frontend->requireTrace.find(name); trace != frontend->requireTrace.end()) {
+                if (const auto trace = frontend->requireTrace.find(name);
+                    imports && trace != frontend->requireTrace.end()) {
                     for (auto &value : query::imports(host, name, trace->second)) {
-                        result.push_back(std::move(value));
+                        imports->push_back(std::move(value));
                     }
                 }
 
@@ -693,8 +782,6 @@ namespace instar::luau {
                     throw Interrupted();
                 }
             }
-
-            return result;
         } catch (const Interrupted &) {
             throw;
         } catch (const DeclarationFailure &failure) {
@@ -778,6 +865,7 @@ namespace instar::luau {
         std::vector<std::string> changed;
         frontend->markDirty(name, &changed);
         host.invalidate(name);
+        keys.erase(name);
 
         for (const auto &identity : changed) {
             indexes.erase(identity);
