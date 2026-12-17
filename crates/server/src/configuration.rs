@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::Value;
 use tower_lsp_server::jsonrpc::{Error, Result};
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Configuration {
     pub(super) diagnostic_scope: Scope,
@@ -23,8 +23,9 @@ impl Configuration {
         let mut configuration: Self = if value.is_null() {
             Self::default()
         } else {
-            serde_json::from_value(value)
-                .map_err(|error| Error::invalid_params(error.to_string()))?
+            serde_path_to_error::deserialize(value).map_err(|error| {
+                Error::invalid_params(format!("Invalid Instar settings: {error}"))
+            })?
         };
 
         configuration.hints.retain(|_hint, is_enabled| !*is_enabled);
@@ -48,14 +49,14 @@ impl Default for Configuration {
     }
 }
 
-#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Scope {
     OpenFiles,
     Workspace,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Imports {
     #[serde(rename = "enabled")]
@@ -77,7 +78,7 @@ impl Default for Imports {
     }
 }
 
-#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Members {
     All,
@@ -86,14 +87,14 @@ pub(super) enum Members {
     None,
 }
 
-#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Require {
     String,
     Instance,
 }
 
-#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Copy, Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Binding {
     Local,
@@ -111,8 +112,8 @@ impl Binding {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
+#[serde(field_identifier, rename_all = "snake_case")]
 pub(super) enum Hint {
     VariableTypes,
     ParameterNames,

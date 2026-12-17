@@ -105,6 +105,10 @@ namespace instar::luau {
         }
     }
 
+    void validate_flags(rust::Slice<const Flag> flags) {
+        normalize(flags, state());
+    }
+
     Flags::Flags() : mutex(state().mutex), users(state().users) {
         std::lock_guard<std::mutex> lock(mutex);
         values = state().active;

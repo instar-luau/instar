@@ -28,6 +28,8 @@ Instar loads ancestor and nested `instar.toml` files. Precedence, lowest first:
 
 Tables merge; arrays replace. Relative paths and patterns use the defining file's directory.
 
+The language server reports invalid settings on the affected `instar.toml`. It keeps the last valid version of that file or inherits settings from the parent directory and defaults. Saving a correction clears the error and reapplies the settings. Terminal commands reject invalid configuration.
+
 A directory cannot contain both `.luaurc` and `.config.luau`. Source checking directives override `check.mode`.
 
 ### Command-line overrides
@@ -347,6 +349,7 @@ Send LSP settings in your client's `instar` section:
 - `workspace/configuration` requests the `instar` section per workspace folder.
 - `workspace/didChangeConfiguration` accepts wrapped or unwrapped settings. Folder responses override notifications; null responses fall back to notifications. If both are absent, existing settings remain.
 - Settings replace the previous object. Omitted fields reset to defaults.
+- Invalid settings trigger an editor notification. Each workspace keeps its last valid settings or starts with defaults. Corrected settings take effect without restarting the server.
 
 ### Editor fields
 

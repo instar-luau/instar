@@ -18,7 +18,7 @@ mod symbols;
 mod write;
 
 pub use self::{
-    discovery::{configuration_files, is_configuration},
+    discovery::{Layers, configuration_files, is_configuration},
     error::Error,
     generation::{GeneratorReporter, Generators},
     imports::ImportStyle,

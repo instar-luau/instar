@@ -217,7 +217,7 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
         } else {
             let generators = project.generators.fork(&CancellationToken::new());
 
-            let workspace = Workspace::new(&destination, &[], &[])
+            let workspace = Workspace::interactive(&destination, None)
                 .map_err(failure)?
                 .with_generators(generators.clone());
 

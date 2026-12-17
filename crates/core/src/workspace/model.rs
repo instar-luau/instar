@@ -11,7 +11,9 @@ use instar_bridge::{Language, Mode};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-use super::{Error, Generators, Observations, discovery, environment::Registry, instances, paths};
+use super::{
+    Error, Generators, Layers, Observations, discovery, environment::Registry, instances, paths,
+};
 
 use crate::{
     assets::Cache,
@@ -26,6 +28,7 @@ pub struct Workspace {
     pub(super) root: PathBuf,
     pub(super) files: Vec<PathBuf>,
     pub(super) overrides: Vec<String>,
+    pub(super) layers: Option<Layers>,
     pub(super) scopes: RefCell<BTreeMap<PathBuf, Rc<Scope>>>,
     pub(super) filters: RefCell<BTreeMap<PathBuf, Rc<Filter>>>,
     pub(super) configuration_paths: RefCell<BTreeSet<PathBuf>>,
@@ -51,12 +54,36 @@ impl Workspace {
     /// # Errors
     /// Returns inaccessible paths, configuration errors, or malformed patterns.
     pub fn new(root: &Path, files: &[PathBuf], overrides: &[String]) -> Result<Self, Error> {
+        Self::open(root, files, overrides, None)
+    }
+
+    /// Open an editor workspace sharing validated configuration layers with its workers.
+    ///
+    /// # Errors
+    /// Returns filesystem and native language configuration errors.
+    pub fn interactive(root: &Path, layers: Option<Layers>) -> Result<Self, Error> {
+        Self::open(root, &[], &[], Some(layers.unwrap_or_default()))
+    }
+
+    /// Return the current editor configuration snapshot.
+    #[must_use]
+    pub fn layers(&self) -> Option<&Layers> {
+        self.layers.as_ref()
+    }
+
+    fn open(
+        root: &Path,
+        files: &[PathBuf],
+        overrides: &[String],
+        layers: Option<Layers>,
+    ) -> Result<Self, Error> {
         let root = paths::directory(root)?;
 
         let mut workspace = Self {
             root,
             files: files.to_owned(),
             overrides: overrides.to_owned(),
+            layers,
             scopes: RefCell::new(BTreeMap::new()),
             filters: RefCell::new(BTreeMap::new()),
             configuration_paths: RefCell::new(BTreeSet::new()),
@@ -72,7 +99,7 @@ impl Workspace {
             generation: None,
         };
 
-        workspace.reload()?;
+        workspace.load()?;
 
         Ok(workspace)
     }
@@ -111,6 +138,13 @@ impl Workspace {
     /// # Errors
     /// Returns configuration, filesystem, or pattern failures.
     pub fn reload(&mut self) -> Result<(), Error> {
+        let previous = self.layers.take();
+        self.layers = previous.as_ref().map(Layers::fork);
+
+        self.load().inspect_err(|_| self.layers = previous)
+    }
+
+    fn load(&mut self) -> Result<(), Error> {
         let scope = discovery::root(self)?;
 
         let filter = Filter {

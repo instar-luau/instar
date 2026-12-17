@@ -27,6 +27,7 @@ pub(super) struct State {
     pub(super) projects: BTreeMap<PathBuf, Project>,
     pub(super) configuration: Configuration,
     pub(super) configuration_revision: u64,
+    pub(super) configuration_errors: BTreeMap<PathBuf, String>,
     pub(super) capabilities: Arc<Value>,
     pub(super) encoding: Encoding,
     pub(super) events: Vec<PathBuf>,
@@ -42,6 +43,7 @@ impl State {
             projects: BTreeMap::new(),
             configuration: Configuration::default(),
             configuration_revision: 0,
+            configuration_errors: BTreeMap::new(),
             capabilities: Arc::new(Value::Null),
             encoding: Encoding::default(),
             events: Vec::new(),
@@ -162,6 +164,7 @@ impl State {
 
         let project = Project::new(
             &root,
+            None,
             self.configuration.clone(),
             Arc::clone(&self.capabilities),
             self.encoding,
@@ -535,6 +538,7 @@ impl State {
 
         let mut project = Project::new(
             &root,
+            None,
             self.configuration.clone(),
             Arc::clone(&self.capabilities),
             self.encoding,

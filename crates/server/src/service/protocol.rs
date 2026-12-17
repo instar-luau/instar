@@ -62,6 +62,7 @@ pub(crate) struct Service {
     pub(super) sequence: AtomicU64,
     pub(super) configuration_sequence: AtomicU64,
     pub(super) configuration_completed: AtomicU64,
+    initialization_error: Mutex<Option<Error>>,
 }
 
 impl Service {
@@ -81,6 +82,7 @@ impl Service {
             sequence: AtomicU64::new(0),
             configuration_sequence: AtomicU64::new(0),
             configuration_completed: AtomicU64::new(0),
+            initialization_error: Mutex::default(),
         }
     }
 
@@ -119,7 +121,15 @@ impl LanguageServer for Service {
             Arc::new(serde_json::to_value(parameters.capabilities).map_err(failure)?);
 
         let configuration =
-            Configuration::load(parameters.initialization_options.unwrap_or(Value::Null))?;
+            Configuration::load(parameters.initialization_options.unwrap_or(Value::Null))
+                .unwrap_or_else(|error| {
+                    *self
+                        .initialization_error
+                        .lock()
+                        .expect("Internal error: initialization mutex is poisoned.") = Some(error);
+
+                    Configuration::default()
+                });
 
         let encoding = capabilities
             .pointer("/general/positionEncodings")
@@ -217,6 +227,16 @@ impl LanguageServer for Service {
         let result = async {
             messages::initialized(&self.client).await;
 
+            let error = self
+                .initialization_error
+                .lock()
+                .expect("Internal error: initialization mutex is poisoned.")
+                .take();
+
+            if let Some(error) = error {
+                messages::report(&self.client, error).await;
+            }
+
             if self.has_capability("/workspace/workspaceFolders")
                 && let Some(folders) = self.client.workspace_folders().await?
             {
@@ -231,7 +251,10 @@ impl LanguageServer for Service {
                     .await?;
             }
 
-            self.configuration(None).await?;
+            if let Err(error) = self.configuration(None).await {
+                messages::report(&self.client, error).await;
+            }
+
             self.register(false).await?;
 
             self.revalidate(true).await
@@ -277,6 +300,10 @@ impl LanguageServer for Service {
             synchronization::open,
         )
         .await;
+
+        if let Err(error) = self.report_configurations().await {
+            messages::report(&self.client, error).await;
+        }
     }
 
     async fn did_change(&self, parameters: DidChangeTextDocumentParams) {
@@ -888,7 +915,9 @@ impl LanguageServer for Service {
                 self.client.publish_diagnostics(uri, Vec::new(), None).await;
             }
 
-            self.configuration(None).await?;
+            if let Err(error) = self.configuration(None).await {
+                messages::report(&self.client, error).await;
+            }
 
             self.maintain(true).await
         }

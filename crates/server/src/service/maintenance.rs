@@ -122,6 +122,7 @@ impl Service {
     }
 
     pub(super) async fn revalidate(&self, should_report_progress: bool) -> Result<()> {
+        self.report_configurations().await?;
         let roots = self.connection.control(|state| state.roots()).await?;
 
         for root in roots {
@@ -130,7 +131,7 @@ impl Service {
             }
         }
 
-        Ok(())
+        self.report_configurations().await
     }
 
     pub(super) async fn refresh(&self) {

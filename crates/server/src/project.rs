@@ -16,7 +16,9 @@ use instar_core::{
     analysis::Edit as SourceEdit,
     lint,
     settings::resolution::Generator,
-    workspace::{Access, Generators, Observations, Purpose, Sourcemap, SymbolOutcome, Workspace},
+    workspace::{
+        Access, Generators, Layers, Observations, Purpose, Sourcemap, SymbolOutcome, Workspace,
+    },
 };
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -70,12 +72,13 @@ pub(super) struct Project {
 impl Project {
     pub(super) fn new(
         root: &Path,
+        layers: Option<Layers>,
         configuration: Configuration,
         capabilities: Arc<Value>,
         encoding: Encoding,
         generators: Generators,
     ) -> Result<Self> {
-        let workspace = Workspace::new(root, &[], &[])
+        let workspace = Workspace::interactive(root, layers)
             .map_err(failure)?
             .with_generators(generators.clone());
 
@@ -420,6 +423,7 @@ impl Project {
     pub(super) fn capture(&self) -> Snapshot {
         Snapshot {
             root: self.workspace.directory().to_owned(),
+            layers: self.workspace.layers().cloned(),
             generators: self.generators.clone(),
             generated: self.generators.snapshots(),
             documents: self
@@ -579,6 +583,7 @@ impl Project {
 
 pub(super) struct Snapshot {
     pub(super) root: PathBuf,
+    pub(super) layers: Option<Layers>,
     pub(super) generators: Generators,
     pub(super) generated: BTreeMap<Generator, Arc<Sourcemap>>,
     pub(super) documents: BTreeMap<String, Document>,

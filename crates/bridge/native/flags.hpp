@@ -13,6 +13,8 @@
 namespace instar::luau {
     struct Flag;
 
+    void validate_flags(rust::Slice<const Flag> flags);
+
     struct FlagConflict : std::invalid_argument {
         using std::invalid_argument::invalid_argument;
     };

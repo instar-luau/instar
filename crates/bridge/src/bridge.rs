@@ -530,6 +530,9 @@ pub(crate) mod bindings {
         include!("native/environment.hpp");
         include!("native/cancellation.hpp");
         include!("native/configuration.hpp");
+        include!("native/flags.hpp");
+
+        fn validate_flags(flags: &[Flag]) -> Result<()>;
 
         fn configure(
             previous: &[Language],

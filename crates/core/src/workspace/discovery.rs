@@ -1,6 +1,8 @@
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     rc::Rc,
+    sync::{Arc, Mutex, MutexGuard},
 };
 
 use figment::Figment;
@@ -15,6 +17,132 @@ use super::{
 use crate::settings::{defaults, layer, resolve};
 
 const CONFIGURATIONS: [&str; 3] = ["instar.toml", ".luaurc", ".config.luau"];
+
+/// Last valid editor settings and current errors, shared by one generation of workers.
+#[derive(Clone, Default)]
+pub struct Layers(Arc<Mutex<BTreeMap<PathBuf, Layer>>>);
+
+#[derive(Default)]
+struct Layer {
+    accepted: Option<Figment>,
+    error: Option<String>,
+    is_loaded: bool,
+}
+
+impl Layers {
+    fn files(&self) -> MutexGuard<'_, BTreeMap<PathBuf, Layer>> {
+        self.0
+            .lock()
+            .expect("Internal error: configuration mutex is poisoned.")
+    }
+
+    pub(super) fn fork(&self) -> Self {
+        let files = self
+            .files()
+            .iter()
+            .filter_map(|(path, layer)| {
+                let accepted = layer.accepted.as_ref()?;
+
+                path.is_file().then(|| {
+                    (
+                        path.clone(),
+                        Layer {
+                            accepted: Some(accepted.clone()),
+                            ..Layer::default()
+                        },
+                    )
+                })
+            })
+            .collect();
+
+        Self(Arc::new(Mutex::new(files)))
+    }
+
+    /// Return configuration errors keyed by the file that supplied the invalid settings.
+    #[must_use]
+    pub fn errors(&self) -> BTreeMap<PathBuf, String> {
+        self.files()
+            .iter()
+            .filter_map(|(path, layer)| {
+                layer
+                    .error
+                    .as_ref()
+                    .map(|error| (path.clone(), error.clone()))
+            })
+            .collect()
+    }
+}
+
+fn project(
+    workspace: &Workspace,
+    inherited: Figment,
+    file: &Path,
+    language: Option<Language>,
+) -> Result<Scope, Error> {
+    let Some(layers) = &workspace.layers else {
+        return Scope::new(
+            &workspace.root,
+            layer(inherited, file),
+            language,
+            &workspace.overrides,
+        );
+    };
+
+    let validate = |candidate: &Figment| {
+        let merged = inherited.clone().merge(candidate.clone());
+
+        let scope = Scope::new(
+            &workspace.root,
+            merged,
+            language.clone(),
+            &workspace.overrides,
+        )?;
+
+        instar_bridge::validate_flags(super::host::flags(&scope.configuration))
+            .map_err(Error::Analysis)?;
+
+        Ok(scope)
+    };
+
+    let mut files = layers.files();
+    let entry = files.entry(file.to_owned()).or_default();
+
+    if !entry.is_loaded {
+        let candidate = layer(Figment::new(), file);
+
+        match validate(&candidate) {
+            Ok(scope) => {
+                entry.accepted = Some(candidate);
+                entry.is_loaded = true;
+
+                return Ok(scope);
+            }
+
+            Err(Error::Configuration(error)) => {
+                entry.error = Some(if error.path.is_empty() {
+                    error.kind.to_string()
+                } else {
+                    format!("{}: {}", error.path.join("."), error.kind)
+                });
+            }
+
+            Err(Error::Analysis(error)) => entry.error = Some(error.to_string()),
+            Err(error) => return Err(error),
+        }
+
+        entry.is_loaded = true;
+    }
+
+    if let Some(accepted) = &entry.accepted {
+        match validate(accepted) {
+            Ok(scope) => return Ok(scope),
+            Err(Error::Configuration(_) | Error::Analysis(_)) if entry.error.is_some() => {}
+            Err(error) => return Err(error),
+        }
+    }
+
+    Scope::new(&workspace.root, inherited, language, &workspace.overrides)
+}
 
 /// Return configuration discovery candidates, including missing files.
 #[must_use]
@@ -55,18 +183,30 @@ pub fn is_configuration(path: &Path) -> bool {
 pub(super) fn root(workspace: &Workspace) -> Result<Scope, Error> {
     let mut layers = Figment::new();
     let mut language = None;
+    let mut prepared = None;
     let directories: Vec<_> = workspace.root.ancestors().collect();
 
     for directory in directories.into_iter().rev() {
         if let Some(loaded) = load_language(directory, language.as_ref())? {
             language = Some(loaded);
+            prepared = None;
         }
 
         let file = directory.join(CONFIGURATIONS[0]);
 
         if workspace.files.is_empty() && paths::metadata(&file)?.is_some() {
-            layers = layer(layers, &file);
+            if workspace.layers.is_some() {
+                let scope = project(workspace, layers, &file, language.clone())?;
+                layers = scope.layers.clone();
+                prepared = Some(scope);
+            } else {
+                layers = layer(layers, &file);
+            }
         }
+    }
+
+    if let Some(scope) = prepared {
+        return Ok(scope);
     }
 
     for file in &workspace.files {
@@ -124,18 +264,18 @@ pub(super) fn directory(workspace: &Workspace, directory: &Path) -> Result<Rc<Sc
         let has_project = workspace.files.is_empty() && paths::metadata(&file)?.is_some();
 
         if has_project || language.is_some() {
-            let layers = if has_project {
-                layer(scope.layers.clone(), &file)
-            } else {
-                scope.layers.clone()
-            };
+            let language = language.or_else(|| scope.language.clone());
 
-            scope = Rc::new(Scope::new(
-                &workspace.root,
-                layers,
-                language.or_else(|| scope.language.clone()),
-                &workspace.overrides,
-            )?);
+            scope = Rc::new(if has_project {
+                project(workspace, scope.layers.clone(), &file, language)?
+            } else {
+                Scope::new(
+                    &workspace.root,
+                    scope.layers.clone(),
+                    language,
+                    &workspace.overrides,
+                )?
+            });
         }
 
         workspace
@@ -178,7 +318,16 @@ pub(super) fn filter(workspace: &Workspace, directory: &Path) -> Result<Rc<Filte
         let file = directory.join(CONFIGURATIONS[0]);
 
         if workspace.files.is_empty() && paths::metadata(&file)?.is_some() {
-            filter = filtered(workspace, layer(filter.layers.clone(), &file))?;
+            filter = if workspace.layers.is_some() {
+                let scope = project(workspace, filter.layers.clone(), &file, None)?;
+
+                Rc::new(Filter {
+                    layers: scope.layers,
+                    configuration: scope.configuration,
+                })
+            } else {
+                filtered(workspace, layer(filter.layers.clone(), &file))?
+            };
         }
 
         workspace

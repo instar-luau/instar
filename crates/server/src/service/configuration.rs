@@ -1,23 +1,83 @@
-use std::sync::atomic::Ordering;
+use std::{collections::BTreeMap, sync::atomic::Ordering};
 
+use instar_core::workspace::Layers;
 use serde_json::Value;
 
 use tower_lsp_server::{
-    gen_lsp_types::ConfigurationItem,
+    gen_lsp_types::{ConfigurationItem, Range, Uri},
     jsonrpc::{Error, Result},
 };
 
 use super::protocol::Service;
-use crate::{configuration::Configuration, document, error::failure};
+
+use crate::{
+    configuration::Configuration,
+    document,
+    output::{diagnostics, messages},
+};
 
 impl Service {
-    pub(super) async fn configuration(&self, settings: Option<Value>) -> Result<bool> {
-        let settings = settings
-            .map(|settings| settings.get("instar").cloned().unwrap_or(settings))
-            .filter(|settings| !settings.is_null())
-            .map(Configuration::load)
-            .transpose()?;
+    pub(super) async fn report_configurations(&self) -> Result<()> {
+        let changes = self
+            .connection
+            .control(|state| {
+                let current: BTreeMap<_, _> = state
+                    .projects
+                    .values()
+                    .filter_map(|project| project.workspace.layers())
+                    .flat_map(Layers::errors)
+                    .collect();
 
+                let mut changes = Vec::new();
+
+                for (path, error) in &current {
+                    if state.configuration_errors.get(path) != Some(error) {
+                        let diagnostic =
+                            diagnostics::error(Range::default(), "configuration", error.clone());
+
+                        changes.push((document::uri(path)?, vec![diagnostic]));
+                    }
+                }
+
+                for path in state.configuration_errors.keys() {
+                    if !current.contains_key(path) {
+                        changes.push((document::uri(path)?, Vec::new()));
+                    }
+                }
+
+                state.configuration_errors = current;
+
+                Ok(changes)
+            })
+            .await?;
+
+        for (uri, diagnostics) in changes {
+            self.client
+                .publish_diagnostics(uri, diagnostics, None)
+                .await;
+        }
+
+        Ok(())
+    }
+
+    async fn settings(&self, value: Value, root: Option<&Uri>) -> Option<Configuration> {
+        match Configuration::load(value) {
+            Ok(configuration) => Some(configuration),
+
+            Err(error) => {
+                let error = match root {
+                    Some(root) => Error::invalid_params(format!("{root}: {}", error.message)),
+                    None => error,
+                };
+
+                messages::report(&self.client, error).await;
+
+                None
+            }
+        }
+    }
+
+    pub(super) async fn configuration(&self, settings: Option<Value>) -> Result<bool> {
         let sequence = self
             .configuration_sequence
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |sequence| {
@@ -26,6 +86,14 @@ impl Service {
             .map_err(|_sequence| Error::internal_error())?;
 
         let result = async {
+            let settings = match settings
+                .map(|settings| settings.get("instar").cloned().unwrap_or(settings))
+                .filter(|settings| !settings.is_null())
+            {
+                Some(value) => self.settings(value, None).await,
+                None => None,
+            };
+
             let roots = self
                 .connection
                 .control(move |state| {
@@ -60,18 +128,19 @@ impl Service {
                     ));
                 }
 
-                values
-                    .into_iter()
-                    .map(|value| {
-                        if value.is_null() {
-                            Ok(None)
-                        } else {
-                            Configuration::load(value).map(Some)
-                        }
-                    })
-                    .collect::<Result<Vec<_>>>()?
+                let mut configurations = Vec::with_capacity(expected);
+
+                for (index, value) in values.into_iter().enumerate() {
+                    configurations.push(if value.is_null() {
+                        settings.clone()
+                    } else {
+                        self.settings(value, roots.get(index)).await
+                    });
+                }
+
+                configurations
             } else {
-                vec![None; roots.len().max(1)]
+                vec![settings.clone(); roots.len().max(1)]
             };
 
             self.connection
@@ -92,24 +161,20 @@ impl Service {
                     let mut has_changed = false;
 
                     let fallback = if roots.is_empty() {
-                        configurations
-                            .first()
-                            .and_then(Option::as_ref)
-                            .or(settings.as_ref())
+                        configurations.first().and_then(Option::as_ref)
                     } else {
                         settings.as_ref()
                     };
 
                     if let Some(configuration) = fallback
-                        && serde_json::to_value(&state.configuration).map_err(failure)?
-                            != serde_json::to_value(configuration).map_err(failure)?
+                        && &state.configuration != configuration
                     {
-                        state.configuration = configuration.clone();
+                        state.configuration.clone_from(configuration);
                         has_changed = true;
                     }
 
                     for (path, configuration) in paths.into_iter().zip(configurations) {
-                        let Some(configuration) = configuration.or_else(|| settings.clone()) else {
+                        let Some(configuration) = configuration else {
                             continue;
                         };
 
@@ -118,9 +183,7 @@ impl Service {
                             .get_mut(&path)
                             .ok_or_else(Error::content_modified)?;
 
-                        if serde_json::to_value(&project.configuration).map_err(failure)?
-                            != serde_json::to_value(&configuration).map_err(failure)?
-                        {
+                        if project.configuration != configuration {
                             project.changed()?;
                             project.configuration = configuration;
                             has_changed = true;

@@ -55,6 +55,7 @@ pub(super) fn run(
                 (
                     Project::new(
                         &root,
+                        work.snapshot.layers.clone(),
                         work.snapshot.configuration.clone(),
                         Arc::clone(&work.snapshot.capabilities),
                         work.snapshot.encoding,

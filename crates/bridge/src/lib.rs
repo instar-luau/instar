@@ -30,7 +30,7 @@ pub use self::{
     configuration::{Configuration, Mode},
     environment::{Class, Definition, Deprecation, Environment, Property, builtins},
     error::{Error, HostError, Operation},
-    flags::Flag,
+    flags::{Flag, validate_flags},
     frontend::Frontend,
     host::{Context, Host, Navigation, Progress},
     instances::{Instance, Location},
