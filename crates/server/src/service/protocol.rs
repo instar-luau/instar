@@ -984,11 +984,15 @@ impl Service {
 
     async fn did_change_configuration(&self, parameters: DidChangeConfigurationParams) {
         let result = async {
-            if !self.configuration(Some(parameters.settings)).await? {
+            let Some(refresh_hints) = self.configuration(Some(parameters.settings)).await? else {
                 return Ok(());
+            };
+
+            if refresh_hints {
+                self.refresh_hints().await;
             }
 
-            self.maintain(false).await
+            self.revalidate(false).await
         }
         .await;
 

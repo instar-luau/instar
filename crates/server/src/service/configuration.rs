@@ -80,7 +80,7 @@ impl Service {
         }
     }
 
-    pub(super) async fn configuration(&self, settings: Option<Value>) -> Result<bool> {
+    pub(super) async fn configuration(&self, settings: Option<Value>) -> Result<Option<bool>> {
         let sequence = self
             .configuration_sequence
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |sequence| {
@@ -149,7 +149,7 @@ impl Service {
             self.connection
                 .control(move |state| {
                     if sequence < state.configuration_revision {
-                        return Ok(false);
+                        return Ok(None);
                     }
 
                     let paths = roots
@@ -161,7 +161,7 @@ impl Service {
                         return Err(Error::content_modified());
                     }
 
-                    let mut has_changed = false;
+                    let mut refresh_hints = None;
 
                     let fallback = if roots.is_empty() {
                         configurations.first().and_then(Option::as_ref)
@@ -172,8 +172,8 @@ impl Service {
                     if let Some(configuration) = fallback
                         && &state.configuration != configuration
                     {
+                        refresh_hints = Some(state.configuration.hints != configuration.hints);
                         state.configuration.clone_from(configuration);
-                        has_changed = true;
                     }
 
                     for (path, configuration) in paths.into_iter().zip(configurations) {
@@ -187,13 +187,15 @@ impl Service {
                             .ok_or_else(Error::content_modified)?;
 
                         if project.configuration != configuration {
-                            project.changed()?;
+                            *refresh_hints.get_or_insert(false) |=
+                                project.configuration.hints != configuration.hints;
+
+                            project.edited()?;
                             project.configuration = configuration;
-                            has_changed = true;
                         }
                     }
 
-                    Ok(has_changed)
+                    Ok(refresh_hints)
                 })
                 .await
         }

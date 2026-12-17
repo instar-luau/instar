@@ -15,7 +15,7 @@ pub(super) struct Configuration {
     #[serde(rename = "import")]
     pub(super) imports: Imports,
 
-    hints: BTreeMap<Hint, bool>,
+    pub(super) hints: BTreeMap<Hint, bool>,
 }
 
 impl Configuration {
