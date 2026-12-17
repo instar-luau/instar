@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
     rc::Rc,
     sync::{Arc, Mutex, MutexGuard},
@@ -180,7 +180,7 @@ pub fn is_configuration(path: &Path) -> bool {
     })
 }
 
-pub(super) fn root(workspace: &Workspace) -> Result<Scope, Error> {
+pub(super) fn root(workspace: &Workspace, missing: &mut HashSet<PathBuf>) -> Result<Scope, Error> {
     let mut layers = Figment::new();
     let mut language = None;
     let mut prepared = None;
@@ -190,18 +190,26 @@ pub(super) fn root(workspace: &Workspace) -> Result<Scope, Error> {
         if let Some(loaded) = load_language(directory, language.as_ref())? {
             language = Some(loaded);
             prepared = None;
+        } else if workspace.layers.is_some() {
+            missing.extend(CONFIGURATIONS[1..].iter().map(|name| directory.join(name)));
+        }
+
+        if !workspace.files.is_empty() {
+            continue;
         }
 
         let file = directory.join(CONFIGURATIONS[0]);
 
-        if workspace.files.is_empty() && paths::metadata(&file)?.is_some() {
+        if paths::metadata(&file)?.is_none() {
             if workspace.layers.is_some() {
-                let scope = project(workspace, layers, &file, language.clone())?;
-                layers = scope.layers.clone();
-                prepared = Some(scope);
-            } else {
-                layers = layer(layers, &file);
+                missing.insert(file);
             }
+        } else if workspace.layers.is_some() {
+            let scope = project(workspace, layers, &file, language.clone())?;
+            layers = scope.layers.clone();
+            prepared = Some(scope);
+        } else {
+            layers = layer(layers, &file);
         }
     }
 

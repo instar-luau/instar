@@ -62,8 +62,8 @@ impl State {
         }
     }
 
-    pub(super) fn observe(&mut self, paths: &[PathBuf]) -> Result<()> {
-        self.history.record(paths)?;
+    pub(super) fn observe(&mut self, paths: &[PathBuf], is_content: bool) -> Result<()> {
+        self.history.record(paths, is_content)?;
         self.events.extend_from_slice(paths);
 
         Ok(())
@@ -426,7 +426,7 @@ impl State {
         let paths = self.watch.take();
 
         if !paths.is_empty() {
-            files::changed(self, &paths)?;
+            files::changed(self, &paths, false)?;
         }
 
         let project = self
@@ -679,7 +679,7 @@ pub(super) struct History {
 }
 
 impl History {
-    fn record(&mut self, paths: &[PathBuf]) -> Result<()> {
+    fn record(&mut self, paths: &[PathBuf], is_content: bool) -> Result<()> {
         if paths.is_empty() {
             return Ok(());
         }
@@ -692,6 +692,7 @@ impl History {
         self.entries.push_back(Change {
             sequence: self.sequence,
             paths: Arc::from(paths),
+            is_content,
         });
 
         if self.entries.len() > 256 {
@@ -701,7 +702,7 @@ impl History {
         Ok(())
     }
 
-    pub(super) fn since(&self, sequence: u64) -> Option<impl Iterator<Item = &Change>> {
+    pub(super) fn since(&self, sequence: u64) -> Option<impl Iterator<Item = &Change> + Clone> {
         if sequence > self.sequence
             || self
                 .entries
@@ -722,5 +723,6 @@ impl History {
 #[derive(Clone)]
 pub(super) struct Change {
     pub(super) paths: Arc<[PathBuf]>,
+    pub(super) is_content: bool,
     sequence: u64,
 }

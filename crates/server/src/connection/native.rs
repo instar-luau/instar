@@ -3,27 +3,21 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::PathBuf,
     rc::Rc,
-    sync::{
-        Arc, Mutex, Weak,
-        mpsc::{Receiver, Sender},
-    },
+    sync::{Arc, Mutex, Weak, mpsc::Receiver},
 };
 
 use instar_bridge::{Context, Frontend, Progress};
-use instar_core::workspace::{is_configuration, is_module};
+use instar_core::workspace::is_module;
 use tokio_util::sync::CancellationToken;
 use tower_lsp_server::jsonrpc::{Error, Result};
 
 use super::{
-    message::{Completion, Message, Work},
+    message::{Completion, Mailbox, Work},
     operation::Operation,
 };
 
 use crate::{
-    discovery::Discovery,
-    error::failure,
-    paths::{identity, is_intersecting},
-    project::Project,
+    discovery::Discovery, error::failure, files, paths::is_intersecting, project::Project,
     workspace::History,
 };
 
@@ -34,7 +28,7 @@ struct Cached {
 
 pub(super) fn run(
     receiver: &Receiver<Work>,
-    sender: &Sender<Message>,
+    sender: &Mailbox,
     current: &Mutex<Weak<Operation>>,
     should_retain_types: bool,
 ) {
@@ -82,12 +76,15 @@ pub(super) fn run(
             Err(error) => {
                 let (is_successful, deliver) = (work.action)(Err(error));
 
-                drop(sender.send(Message::Complete(Completion {
-                    identifier: work.identifier,
-                    feedback: None,
-                    is_successful,
-                    deliver,
-                })));
+                drop(sender.complete(
+                    work.sequence,
+                    Completion {
+                        identifier: work.identifier,
+                        feedback: None,
+                        is_successful,
+                        deliver: Some(deliver),
+                    },
+                ));
 
                 continue;
             }
@@ -172,12 +169,15 @@ pub(super) fn run(
                     .expect("Internal error: active operation mutex is poisoned.") = Weak::new();
 
                 if sender
-                    .send(Message::Complete(Completion {
-                        identifier: next.identifier,
-                        feedback: Some(project.feedback()),
-                        is_successful,
-                        deliver,
-                    }))
+                    .complete(
+                        next.sequence,
+                        Completion {
+                            identifier: next.identifier,
+                            feedback: Some(project.feedback()),
+                            is_successful,
+                            deliver: Some(deliver),
+                        },
+                    )
                     .is_err()
                 {
                     return;
@@ -226,27 +226,17 @@ fn is_reusable(project: &Project, sequence: u64, work: &Work) -> bool {
         return true;
     }
 
-    let Some(mut changes) = work.history.since(sequence) else {
+    let Some(changes) = work.history.since(sequence) else {
         return false;
     };
 
-    let Ok(dependencies) = project
-        .reload_dependencies()
-        .iter()
-        .map(|path| identity(path))
-        .collect::<Result<Vec<_>>>()
-    else {
-        return false;
-    };
+    let is_content = changes.clone().all(|change| change.is_content);
+    let paths = changes.flat_map(|change| change.paths.iter());
 
-    changes.all(|change| {
-        change.paths.iter().all(|path| {
-            !(is_configuration(path) && path.starts_with(project.workspace.directory())
-                || dependencies
-                    .iter()
-                    .any(|dependency| is_intersecting(dependency, path)))
-        })
-    })
+    matches!(
+        files::should_reload(project, &paths, &project.reload_dependencies(), is_content),
+        Ok(false)
+    )
 }
 
 fn invalidate(
@@ -263,9 +253,11 @@ fn invalidate(
         .since(sequence)
         .ok_or_else(Error::content_modified)?;
 
-    project.discovery = Discovery::default();
+    let mut should_refresh = false;
 
     for change in changes {
+        should_refresh |= !change.is_content;
+
         let modules: BTreeSet<_> = project
             .dependencies()
             .into_iter()
@@ -287,7 +279,10 @@ fn invalidate(
         }
     }
 
-    frontend.refresh().map_err(failure)?;
+    if should_refresh {
+        project.discovery = Discovery::default();
+        frontend.refresh().map_err(failure)?;
+    }
 
     Ok(())
 }

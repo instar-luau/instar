@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     path::{Path, PathBuf},
     rc::Rc,
     sync::Arc,
@@ -30,6 +30,7 @@ pub struct Workspace {
     pub(super) scopes: RefCell<BTreeMap<PathBuf, Rc<Scope>>>,
     pub(super) filters: RefCell<BTreeMap<PathBuf, Rc<Filter>>>,
     pub(super) configuration_paths: RefCell<BTreeSet<PathBuf>>,
+    missing_configurations: HashSet<PathBuf>,
     pub(super) instances: RefCell<instances::Registry>,
     pub(super) sources: RefCell<BTreeMap<String, Arc<str>>>,
     pub(super) snapshots: RefCell<BTreeMap<String, Option<Arc<str>>>>,
@@ -83,6 +84,7 @@ impl Workspace {
             scopes: RefCell::new(BTreeMap::new()),
             filters: RefCell::new(BTreeMap::new()),
             configuration_paths: RefCell::new(BTreeSet::new()),
+            missing_configurations: HashSet::new(),
             instances: RefCell::new(instances::Registry::default()),
             sources: RefCell::new(BTreeMap::new()),
             snapshots: RefCell::new(BTreeMap::new()),
@@ -142,7 +144,9 @@ impl Workspace {
     }
 
     fn load(&mut self) -> Result<(), Error> {
-        let scope = discovery::root(self)?;
+        let mut missing = HashSet::new();
+        let scope = discovery::root(self, &mut missing)?;
+        self.missing_configurations = missing;
 
         let filter = Filter {
             layers: scope.layers.clone(),
@@ -187,6 +191,12 @@ impl Workspace {
         );
 
         dependencies
+    }
+
+    /// Whether discovery found no settings file at this watch candidate.
+    #[must_use]
+    pub fn is_missing_configuration(&self, path: &Path) -> bool {
+        self.missing_configurations.contains(path)
     }
 
     /// Inputs whose changes require rebuilding native analysis state.

@@ -102,48 +102,27 @@ impl Service {
         Parameters: Send + 'static,
         Output: Send + 'static,
     {
-        self.perform(
-            consistency,
-            Priority::Interactive,
-            token,
-            |operation| async move {
-                let prepared = self
-                    .connection
-                    .source(
-                        uri.clone(),
-                        Arc::clone(&operation),
-                        move |project| match source(project, &parameters)? {
-                            ControlFlow::Break(output) => Ok(ControlFlow::Break(output)),
+        self.perform(consistency, Priority::Interactive, token, |operation| {
+            self.connection
+                .dispatch(uri.clone(), operation, move |project| {
+                    if let ControlFlow::Break(output) = source(project, &parameters)? {
+                        return Ok(ControlFlow::Break(output));
+                    }
 
-                            ControlFlow::Continue(()) => {
-                                let module = project.module(&uri)?;
-                                let document = project.snapshot(&module)?;
-                                let mut snapshot = project.capture();
+                    let module = project.module(&uri)?;
+                    let document = project.snapshot(&module)?;
+                    let mut snapshot = project.capture();
 
-                                if document.version.is_none() {
-                                    snapshot.borrowed.insert(module, document);
-                                }
+                    if document.version.is_none() {
+                        snapshot.borrowed.insert(module, document);
+                    }
 
-                                Ok(ControlFlow::Continue((parameters, Box::new(snapshot))))
-                            }
-                        },
-                    )
-                    .await?;
-
-                let (parameters, snapshot) = match prepared {
-                    ControlFlow::Break(output) => return Ok(output),
-                    ControlFlow::Continue(prepared) => prepared,
-                };
-
-                self.connection
-                    .query(
-                        Target::Snapshot(snapshot),
-                        operation,
-                        move |project, frontend| query(project, frontend, parameters),
-                    )
-                    .await
-            },
-        )
+                    Ok(ControlFlow::Continue((
+                        Box::new(snapshot),
+                        Box::new(move |project, frontend| query(project, frontend, parameters)),
+                    )))
+                })
+        })
         .await
     }
 

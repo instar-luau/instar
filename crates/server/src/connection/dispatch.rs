@@ -1,9 +1,7 @@
 use std::{
     mem,
-    sync::{
-        Arc, Mutex, Weak,
-        mpsc::{self, Sender},
-    },
+    ops::ControlFlow,
+    sync::{Arc, Mutex, Weak, mpsc},
     thread::{self, JoinHandle},
 };
 
@@ -22,23 +20,37 @@ use tower_lsp_server::{
 };
 
 use super::{
-    message::{Action, Delivery, Message, Target},
+    message::{Action, Delivery, Mailbox, Message, Target},
     native,
     operation::{Consistency, Guard, Operation},
     source::{self, Ticket},
 };
 
-use crate::{editing, error::failure, project::Project, workspace::State};
+use crate::{
+    editing,
+    error::failure,
+    project::{Project, Snapshot},
+    workspace::State,
+};
+
+type Deferred<Output> = (
+    Box<Snapshot>,
+    Box<dyn FnOnce(&mut Project, &mut Frontend<'_>) -> Result<Output> + Send>,
+);
 
 pub(crate) struct Connection {
-    sender: Sender<Message>,
+    sender: Mailbox,
     threads: Mutex<Vec<JoinHandle<()>>>,
     current: Arc<Mutex<Weak<Operation>>>,
 }
 
 impl Connection {
+    pub(crate) fn revision(&self) -> u64 {
+        self.sender.revision()
+    }
+
     pub(crate) fn new() -> eyre::Result<Self> {
-        let (sender, receiver) = mpsc::channel();
+        let (sender, receiver) = Mailbox::new();
         let (worker, requests) = mpsc::channel();
         let current = Arc::new(Mutex::new(Weak::new()));
         let active = Arc::clone(&current);
@@ -76,69 +88,99 @@ impl Connection {
         })
     }
 
+    async fn request<Output>(
+        &self,
+        operation: Arc<Operation>,
+        message: impl FnOnce(Arc<Operation>, oneshot::Sender<Result<Output>>) -> Message,
+    ) -> Result<Output> {
+        let (sender, receiver) = oneshot::channel();
+        let mut guard = Guard(Some(Arc::clone(&operation)));
+        self.sender.send(message(operation, sender))?;
+
+        let result = receiver.await.map_err(failure)?;
+        guard.0 = None;
+
+        result
+    }
+
     pub(crate) async fn source<ValueType: Send + 'static>(
         &self,
         uri: Uri,
         operation: Arc<Operation>,
         execute: impl FnOnce(&mut Project) -> Result<ValueType> + Send + 'static,
     ) -> Result<ValueType> {
-        let (sender, receiver) = oneshot::channel();
-        let pending = Arc::clone(&operation);
-        let validated = self.sender.clone();
-        let mut guard = Guard(Some(Arc::clone(&operation)));
+        self.dispatch(uri, operation, move |project| {
+            execute(project).map(ControlFlow::Break)
+        })
+        .await
+    }
 
-        self.sender
-            .send(Message::Source {
-                uri,
-                operation: Some(operation),
-                execute: Box::new(move |project| {
-                    let project = match project {
-                        Ok(project) => project,
+    pub(crate) async fn dispatch<ValueType: Send + 'static>(
+        &self,
+        uri: Uri,
+        operation: Arc<Operation>,
+        execute: impl FnOnce(&mut Project) -> Result<ControlFlow<ValueType, Deferred<ValueType>>>
+        + Send
+        + 'static,
+    ) -> Result<ValueType> {
+        let mailbox = self.sender.clone();
 
-                        Err(error) => {
-                            drop(sender.send(if pending.is_cancelled() {
-                                Err(Error::request_cancelled())
-                            } else {
-                                Err(error)
-                            }));
+        self.request(operation, move |pending, sender| Message::Source {
+            uri,
+            operation: Some(Arc::clone(&pending)),
+            execute: Box::new(move |project, sequence| {
+                let project = match project {
+                    Ok(project) => project,
 
-                            return;
-                        }
-                    };
+                    Err(error) => {
+                        drop(sender.send(pending.check().and(Err(error))));
 
-                    let root = project.workspace.directory().to_owned();
-                    let generation = project.generation;
-                    let invalidation = project.invalidation;
+                        return;
+                    }
+                };
 
-                    let result = if pending.is_cancelled() {
-                        Err(Error::request_cancelled())
-                    } else {
-                        execute(project)
-                    };
+                let generation = project.generation;
+                let invalidation = project.invalidation;
 
-                    drop(validated.send(Message::Control(Box::new(move |state| {
-                        let is_valid = state.projects.get(&root).is_some_and(|project| {
-                            project.invalidation == invalidation
-                                && (pending.consistency == Consistency::Snapshot
-                                    || project.generation == generation)
-                        });
+                let result = match pending.check().and_then(|()| execute(project)) {
+                    Ok(ControlFlow::Break(output)) => Ok(output),
+                    Err(error) => Err(error),
 
-                        drop(sender.send(if !is_valid {
-                            Err(Error::content_modified())
-                        } else if pending.is_cancelled() {
-                            Err(Error::request_cancelled())
-                        } else {
-                            result
+                    Ok(ControlFlow::Continue((snapshot, query))) => {
+                        drop(mailbox.send(Message::Query {
+                            target: Target::Snapshot(snapshot),
+                            action: action(Arc::clone(&pending), sender, query),
+                            operation: pending,
                         }));
-                    }))));
-                }),
-            })
-            .map_err(failure)?;
 
-        let result = receiver.await.map_err(failure)?;
-        guard.0 = None;
+                        return;
+                    }
+                };
 
-        result
+                if mailbox.is_current(sequence) {
+                    drop(sender.send(pending.check().and(result)));
+
+                    return;
+                }
+
+                let root = project.workspace.directory().to_owned();
+
+                drop(mailbox.send(Message::Control(Box::new(move |state| {
+                    let is_valid = state.projects.get(&root).is_some_and(|project| {
+                        project.invalidation == invalidation
+                            && (pending.consistency == Consistency::Snapshot
+                                || project.generation == generation)
+                    });
+
+                    drop(sender.send(if is_valid {
+                        pending.check().and(result)
+                    } else {
+                        Err(Error::content_modified())
+                    }));
+                }))));
+            }),
+        })
+        .await
     }
 
     pub(crate) async fn formatting(
@@ -153,9 +195,7 @@ impl Connection {
 
         let (document, encoding, settings, range, ticket, sequence) = self
             .control(move |state| {
-                if pending.is_cancelled() {
-                    return Err(Error::request_cancelled());
-                }
+                pending.check()?;
 
                 let root = state.select(&uri)?;
                 state.synchronize(&root)?;
@@ -201,11 +241,9 @@ impl Connection {
         let pending = Arc::clone(&operation);
 
         let result = task::spawn_blocking(move || {
-            let result = if pending.is_cancelled() {
-                Err(Error::request_cancelled())
-            } else {
-                editing::format(&document, encoding, &settings, range)
-            };
+            let result = pending
+                .check()
+                .and_then(|()| editing::format(&document, encoding, &settings, range));
 
             drop(permit);
 
@@ -218,10 +256,8 @@ impl Connection {
             .control(move |state| {
                 if !ticket.is_valid(state) || state.history.sequence != sequence {
                     Err(Error::content_modified())
-                } else if operation.is_cancelled() {
-                    Err(Error::request_cancelled())
                 } else {
-                    result
+                    operation.check().and(result)
                 }
             })
             .await;
@@ -237,46 +273,12 @@ impl Connection {
         operation: Arc<Operation>,
         execute: impl FnOnce(&mut Project, &mut Frontend<'_>) -> Result<ValueType> + Send + 'static,
     ) -> Result<ValueType> {
-        let (sender, receiver) = oneshot::channel();
-        let pending = Arc::clone(&operation);
-        let mut guard = Guard(Some(Arc::clone(&operation)));
-
-        let action: Action = Box::new(move |session| {
-            let result = if pending.is_cancelled() {
-                Err(Error::request_cancelled())
-            } else {
-                session.and_then(|(project, frontend)| execute(project, frontend))
-            };
-
-            let is_successful = result.is_ok();
-
-            let deliver: Delivery = Box::new(move |accepted| {
-                let result = accepted.and_then(|()| {
-                    if pending.is_cancelled() {
-                        Err(Error::request_cancelled())
-                    } else {
-                        result
-                    }
-                });
-
-                drop(sender.send(result));
-            });
-
-            (is_successful, deliver)
-        });
-
-        self.sender
-            .send(Message::Query {
-                target,
-                operation,
-                action,
-            })
-            .map_err(failure)?;
-
-        let result = receiver.await.map_err(failure)?;
-        guard.0 = None;
-
-        result
+        self.request(operation, move |pending, sender| Message::Query {
+            target,
+            action: action(Arc::clone(&pending), sender, execute),
+            operation: pending,
+        })
+        .await
     }
 
     pub(crate) async fn update<ValueType: Send + 'static>(
@@ -286,15 +288,13 @@ impl Connection {
     ) -> Result<ValueType> {
         let (sender, receiver) = oneshot::channel();
 
-        self.sender
-            .send(Message::Source {
-                uri,
-                operation: None,
-                execute: Box::new(move |project| {
-                    drop(sender.send(project.and_then(execute)));
-                }),
-            })
-            .map_err(failure)?;
+        self.sender.send(Message::Source {
+            uri,
+            operation: None,
+            execute: Box::new(move |project, _| {
+                drop(sender.send(project.and_then(execute)));
+            }),
+        })?;
 
         receiver.await.map_err(failure)?
     }
@@ -305,11 +305,9 @@ impl Connection {
     ) -> Result<ValueType> {
         let (sender, receiver) = oneshot::channel();
 
-        self.sender
-            .send(Message::Control(Box::new(move |state| {
-                drop(sender.send(execute(state)));
-            })))
-            .map_err(failure)?;
+        self.sender.send(Message::Control(Box::new(move |state| {
+            drop(sender.send(execute(state)));
+        })))?;
 
         receiver.await.map_err(failure)?
     }
@@ -349,6 +347,27 @@ impl Connection {
 
         failure.map_or(Ok(()), Err)
     }
+}
+
+fn action<ValueType: Send + 'static>(
+    pending: Arc<Operation>,
+    sender: oneshot::Sender<Result<ValueType>>,
+    execute: impl FnOnce(&mut Project, &mut Frontend<'_>) -> Result<ValueType> + Send + 'static,
+) -> Action {
+    Box::new(move |session| {
+        let result = pending
+            .check()
+            .and(session)
+            .and_then(|(project, frontend)| execute(project, frontend));
+
+        let is_successful = result.is_ok();
+
+        let deliver: Delivery = Box::new(move |accepted| {
+            drop(sender.send(accepted.and_then(|()| pending.check()).and(result)));
+        });
+
+        (is_successful, deliver)
+    })
 }
 
 impl Drop for Connection {

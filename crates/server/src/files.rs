@@ -13,7 +13,7 @@ use instar_bridge::Frontend;
 
 use instar_core::{
     analysis::{self, Edit, ImportExpression},
-    workspace::{Generators, ImportStyle, Workspace, is_configuration},
+    workspace::{Generators, ImportStyle, Workspace, is_configuration, is_source},
 };
 
 use tokio_util::sync::CancellationToken;
@@ -39,24 +39,35 @@ struct Relocation {
     is_retained: bool,
 }
 
-pub(super) fn changed(state: &mut State, paths: &[PathBuf]) -> Result<bool> {
-    let paths = paths
+#[derive(Default)]
+pub(super) struct Changes {
+    pub(super) roots: Vec<Uri>,
+    pub(super) is_structural: bool,
+}
+
+pub(super) fn changed(
+    state: &mut State,
+    inputs: &[PathBuf],
+    is_modification: bool,
+) -> Result<Changes> {
+    let paths = inputs
         .iter()
         .map(|path| identity(path))
         .collect::<Result<Vec<_>>>()?;
 
-    state.observe(&paths)?;
-    let mut has_changed = false;
+    let is_content = is_modification
+        && paths.iter().zip(inputs).all(|(path, input)| {
+            path == input && is_source(path) && !is_configuration(path) && path.is_file()
+        });
 
-    for project in state.projects.values_mut() {
-        if !is_affected(project, &paths)? {
-            continue;
-        }
+    state.observe(&paths, is_content)?;
+    let mut changes = Changes::default();
 
+    for (root, project) in &mut state.projects {
         let mut relevant = Vec::new();
 
         for path in &paths {
-            if is_affected(project, slice::from_ref(path))? && !is_unchanged(project, path)? {
+            if is_affected(project, slice::from_ref(path))? {
                 relevant.push(path.clone());
             }
         }
@@ -65,36 +76,85 @@ pub(super) fn changed(state: &mut State, paths: &[PathBuf]) -> Result<bool> {
             continue;
         }
 
-        let dependencies = project.reload_dependencies();
-        invalidate(project, &relevant, &dependencies)?;
-        has_changed = true;
+        if should_reload(
+            project,
+            &relevant.iter(),
+            &project.reload_dependencies(),
+            is_content,
+        )? {
+            project.reload()?;
+            changes.is_structural = true;
+        } else {
+            let mut modified = Vec::new();
+
+            for path in relevant {
+                if !is_unchanged(project, &path)? {
+                    modified.push(path);
+                }
+            }
+
+            if modified.is_empty() {
+                continue;
+            }
+
+            invalidate(project, &modified, is_content)?;
+            changes.is_structural |= !is_content;
+        }
+
+        changes.roots.push(document::uri(root)?);
     }
 
-    Ok(has_changed)
+    Ok(changes)
 }
 
-pub(super) fn invalidate(
-    project: &mut Project,
-    paths: &[PathBuf],
+pub(super) fn should_reload<'path>(
+    project: &Project,
+    paths: &(impl Iterator<Item = &'path PathBuf> + Clone),
     dependencies: &BTreeSet<PathBuf>,
-) -> Result<()> {
-    let should_reload = paths
-        .iter()
+    is_content: bool,
+) -> Result<bool> {
+    if paths
+        .clone()
         .any(|path| is_configuration(path) && path.starts_with(project.workspace.directory()))
-        || dependencies
-            .iter()
-            .map(|path| identity(path))
-            .collect::<Result<Vec<_>>>()?
-            .iter()
-            .any(|dependency| paths.iter().any(|path| is_intersecting(dependency, path)));
-
-    if should_reload {
-        project.reload()?;
-
-        return Ok(());
+    {
+        return Ok(true);
     }
 
-    project.changed()?;
+    for dependency in dependencies {
+        let dependency = if is_content {
+            if project.workspace.is_missing_configuration(dependency) {
+                continue;
+            }
+
+            match dependency.canonicalize() {
+                Ok(path) => lexical(&path)?,
+
+                Err(error)
+                    if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+                {
+                    continue;
+                }
+
+                Err(error) => return Err(failure(error)),
+            }
+        } else {
+            identity(dependency)?
+        };
+
+        if paths.clone().any(|path| is_intersecting(&dependency, path)) {
+            return Ok(true);
+        }
+    }
+
+    Ok(false)
+}
+
+pub(super) fn invalidate(project: &mut Project, paths: &[PathBuf], is_content: bool) -> Result<()> {
+    if is_content {
+        project.edited()?;
+    } else {
+        project.changed()?;
+    }
 
     let modules: BTreeSet<_> = project
         .dependencies()
@@ -361,7 +421,10 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
     Ok(cleared.into_iter().collect())
 }
 
-pub(super) fn deleted(state: &mut State, parameters: DeleteFilesParams) -> Result<Vec<Uri>> {
+pub(super) fn deleted(
+    state: &mut State,
+    parameters: DeleteFilesParams,
+) -> Result<(Vec<Uri>, Changes)> {
     let paths = parameters
         .files
         .into_iter()
@@ -378,7 +441,7 @@ pub(super) fn deleted(state: &mut State, parameters: DeleteFilesParams) -> Resul
         }
     }
 
-    changed(state, &paths)?;
+    let changes = changed(state, &paths, false)?;
 
     for project in state.projects.values_mut() {
         project
@@ -386,7 +449,7 @@ pub(super) fn deleted(state: &mut State, parameters: DeleteFilesParams) -> Resul
             .retain(|module| !paths.iter().any(|path| Path::new(module).starts_with(path)));
     }
 
-    Ok(cleared.into_iter().collect())
+    Ok((cleared.into_iter().collect(), changes))
 }
 
 pub(super) fn will_rename(
@@ -603,12 +666,6 @@ fn is_affected(project: &Project, paths: &[PathBuf]) -> Result<bool> {
 }
 
 fn is_unchanged(project: &Project, path: &Path) -> Result<bool> {
-    for dependency in project.reload_dependencies() {
-        if is_intersecting(&identity(&dependency)?, path) {
-            return Ok(false);
-        }
-    }
-
     let module = project.workspace.normalize(path).map_err(failure)?;
 
     let document = project.documents.get(&module);

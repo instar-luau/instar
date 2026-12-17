@@ -22,16 +22,17 @@ use tower_lsp_server::{
         DidSaveTextDocumentParams, DocumentColorParams, DocumentFormattingParams,
         DocumentHighlight, DocumentHighlightParams, DocumentLink, DocumentLinkParams,
         DocumentOnTypeFormattingParams, DocumentRangeFormattingParams, DocumentSymbolParams,
-        DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeParams, Hover,
-        HoverParams, InitializeParams, InitializeResult, InitializedParams, InlayHint,
-        InlayHintParams, Location, PrepareRenameResult, ReferenceParams, RenameFilesParams,
-        RenameParams, SelectionRange, SelectionRangeParams, SemanticTokens,
-        SemanticTokensDeltaParams, SemanticTokensDeltaResponse, SemanticTokensParams,
-        SemanticTokensRangeParams, ShowDocumentParams, SignatureHelp, SignatureHelpParams,
-        TextDocumentPositionParams, TextEdit, TypeDefinitionParams, TypeDefinitionResponse,
-        TypeHierarchyItem, TypeHierarchyPrepareParams, TypeHierarchySubtypesParams,
-        TypeHierarchySupertypesParams, Uri, WorkDoneProgressCancelParams, WorkspaceEdit,
-        WorkspaceSymbolParams, WorkspaceSymbolResponse,
+        DocumentSymbolResponse, ExecuteCommandParams, FileChangeType, FoldingRange,
+        FoldingRangeParams, Hover, HoverParams, InitializeParams, InitializeResult,
+        InitializedParams, InlayHint, InlayHintParams, Location, PrepareRenameResult,
+        ReferenceParams, RenameFilesParams, RenameParams, SelectionRange, SelectionRangeParams,
+        SemanticTokens, SemanticTokensDeltaParams, SemanticTokensDeltaResponse,
+        SemanticTokensParams, SemanticTokensRangeParams, ShowDocumentParams, SignatureHelp,
+        SignatureHelpParams, TextDocumentPositionParams, TextEdit, TypeDefinitionParams,
+        TypeDefinitionResponse, TypeHierarchyItem, TypeHierarchyPrepareParams,
+        TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
+        WorkDoneProgressCancelParams, WorkspaceEdit, WorkspaceSymbolParams,
+        WorkspaceSymbolResponse,
     },
     jsonrpc::{Error, IntoResponse, Result},
 };
@@ -1039,13 +1040,18 @@ impl Service {
 
     async fn did_change_watched_files(&self, parameters: DidChangeWatchedFilesParams) {
         let result = async {
+            let is_modification = parameters
+                .changes
+                .iter()
+                .all(|change| change.kind == FileChangeType::Changed);
+
             let paths = parameters
                 .changes
                 .into_iter()
                 .map(|change| document::path(&change.uri))
                 .collect::<Result<_>>()?;
 
-            self.changed(paths).await
+            self.changed(paths, is_modification).await
         }
         .await;
 
@@ -1062,7 +1068,7 @@ impl Service {
                 .map(|file| document::path(&file.uri))
                 .collect::<Result<_>>()?;
 
-            self.changed(paths).await
+            self.changed(paths, false).await
         }
         .await;
 
@@ -1093,7 +1099,7 @@ impl Service {
 
     async fn did_delete_files(&self, parameters: DeleteFilesParams) {
         let result = async {
-            let removed = self
+            let (removed, changes) = self
                 .connection
                 .control(move |state| files::deleted(state, parameters))
                 .await?;
@@ -1102,7 +1108,7 @@ impl Service {
                 self.clear(uri).await?;
             }
 
-            self.maintain(false).await
+            self.maintain_changes(changes).await
         }
         .await;
 

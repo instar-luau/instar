@@ -12,14 +12,14 @@ use tokio_util::sync::CancellationToken;
 use tower_lsp_server::jsonrpc::Error;
 
 use super::{
-    message::{Message, Target, Work},
+    message::{Completion, Message, Target, Work},
     operation::{Consistency, Operation, Priority},
 };
 
 use crate::{
     error::reason,
     files,
-    project::Feedback,
+    project::{Feedback, Project},
     workspace::{Documents, State},
 };
 
@@ -47,7 +47,7 @@ impl Ticket {
     pub(super) fn is_valid(&self, state: &State) -> bool {
         state.projects.get(&self.root).is_some_and(|project| {
             project.generation == self.generation && project.invalidation == self.invalidation
-        }) && self.documents == state.documents()
+        }) && Arc::ptr_eq(&self.documents, &state.documents())
     }
 
     fn is_consistent(&self, state: &State, consistency: Consistency) -> bool {
@@ -107,15 +107,84 @@ struct Pending {
     operation: Arc<Operation>,
 }
 
-pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery: &Sender<Work>) {
+impl Pending {
+    fn finish(self, state: &mut State, completion: Completion) {
+        let ticket = self.ticket;
+        let is_current = ticket.is_valid(state);
+
+        let mut is_valid = is_current || ticket.is_consistent(state, self.operation.consistency);
+
+        if let Some(feedback) = completion.feedback {
+            let has_current_observations = ticket.has_current_observations(state, &feedback);
+            is_valid &= has_current_observations;
+
+            if let Some(project) = state.projects.get_mut(&ticket.root)
+                && project.invalidation == ticket.invalidation
+            {
+                if !has_current_observations {
+                    invalidate(project, &state.events[ticket.events..], &feedback);
+                }
+
+                project.accept(
+                    feedback,
+                    has_current_observations,
+                    !self.is_discovery
+                        && is_current
+                        && is_valid
+                        && completion.is_successful
+                        && !self.operation.is_cancelled(),
+                );
+            }
+        }
+
+        if let Some(deliver) = completion.deliver {
+            deliver(if is_valid {
+                Ok(())
+            } else {
+                Err(Error::content_modified())
+            });
+        }
+    }
+}
+
+fn invalidate(project: &mut Project, paths: &[PathBuf], feedback: &Feedback) {
+    let mut dependencies = project.reload_dependencies();
+    dependencies.extend(feedback.observations.reload_dependencies.iter().cloned());
+
+    let result =
+        files::should_reload(project, &paths.iter(), &dependencies, false).and_then(|reload| {
+            if reload {
+                project.reload()
+            } else {
+                files::invalidate(project, paths, false)
+            }
+        });
+
+    if let Err(error) = result {
+        tracing::error!(%error, "Could not invalidate changed native dependencies.");
+
+        match project.changed() {
+            Ok(()) => project.invalidation = project.generation,
+
+            Err(error) => {
+                tracing::error!(%error, "Could not invalidate changed native dependencies.");
+            }
+        }
+    }
+}
+
+pub(super) fn run(
+    receiver: &Receiver<(u64, Message)>,
+    worker: &Sender<Work>,
+    discovery: &Sender<Work>,
+) {
     let mut state = State::new();
     let mut pending = BTreeMap::<u64, Pending>::new();
     let mut queued = VecDeque::<Work>::new();
     let mut is_busy = false;
-    let mut identifier = 0_u64;
 
-    while let Ok(message) = receiver.recv() {
-        let previous = state.documents();
+    while let Ok((sequence, message)) = receiver.recv() {
+        let previous = (!matches!(message, Message::Complete(_))).then(|| state.documents());
 
         match message {
             Message::Stop => {
@@ -154,11 +223,11 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
                             project.workspace.set_cancellation(CancellationToken::new());
                         }
 
-                        execute(Ok(project));
+                        execute(Ok(project), sequence);
                         project.workspace.set_cancellation(CancellationToken::new());
                     }
 
-                    Err(error) => execute(Err(error)),
+                    Err(error) => execute(Err(error), sequence),
                 }
             }
 
@@ -187,13 +256,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
 
                 match snapshot {
                     Ok(snapshot) => {
-                        let Some(next) = identifier.checked_add(1) else {
-                            let (_, deliver) = action(Err(Error::internal_error()));
-                            deliver(Ok(()));
-                            continue;
-                        };
-
-                        identifier = next;
+                        let identifier = sequence;
 
                         let ticket = Ticket {
                             generation: snapshot.generation,
@@ -202,6 +265,8 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
                         };
 
                         let work = Work {
+                            sequence: (!is_discovery && ticket.is_valid(&state))
+                                .then_some(sequence),
                             identifier,
                             snapshot,
                             history: state.history.clone(),
@@ -241,7 +306,10 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
 
             Message::Complete(completion) => {
                 let Some(request) = pending.remove(&completion.identifier) else {
-                    (completion.deliver)(Err(Error::request_cancelled()));
+                    if let Some(deliver) = completion.deliver {
+                        deliver(Err(Error::request_cancelled()));
+                    }
+
                     continue;
                 };
 
@@ -249,63 +317,13 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
                     is_busy = false;
                 }
 
-                let is_current = request.ticket.is_valid(&state);
-
-                let mut is_valid = request
-                    .ticket
-                    .is_consistent(&state, request.operation.consistency);
-
-                if let Some(feedback) = completion.feedback {
-                    let has_current_observations =
-                        request.ticket.has_current_observations(&state, &feedback);
-
-                    is_valid &= has_current_observations;
-
-                    if let Some(project) = state.projects.get_mut(&request.ticket.root)
-                        && project.invalidation == request.ticket.invalidation
-                    {
-                        if !has_current_observations {
-                            let mut dependencies = project.reload_dependencies();
-
-                            dependencies
-                                .extend(feedback.observations.reload_dependencies.iter().cloned());
-
-                            let paths = &state.events[request.ticket.events..];
-
-                            if let Err(error) = files::invalidate(project, paths, &dependencies) {
-                                tracing::error!(%error, "Could not invalidate changed native dependencies.");
-
-                                match project.changed() {
-                                    Ok(()) => project.invalidation = project.generation,
-
-                                    Err(error) => {
-                                        tracing::error!(%error, "Could not invalidate changed native dependencies.");
-                                    }
-                                }
-                            }
-                        }
-
-                        project.accept(
-                            feedback,
-                            has_current_observations,
-                            !request.is_discovery
-                                && is_current
-                                && is_valid
-                                && completion.is_successful
-                                && !request.operation.is_cancelled(),
-                        );
-                    }
-                }
-
-                (completion.deliver)(if is_valid {
-                    Ok(())
-                } else {
-                    Err(Error::content_modified())
-                });
+                request.finish(&mut state, completion);
             }
         }
 
-        if let Err(error) = state.propagate(&previous) {
+        if let Some(previous) = previous
+            && let Err(error) = state.propagate(&previous)
+        {
             tracing::error!(%error, "Could not share edits across workspaces.");
 
             for request in pending.values() {

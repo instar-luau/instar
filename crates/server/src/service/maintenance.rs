@@ -116,6 +116,10 @@ impl Service {
         self.report_configurations().await?;
         let roots = self.connection.control(|state| state.roots()).await?;
 
+        self.publish_roots(roots, should_report_progress).await
+    }
+
+    async fn publish_roots(&self, roots: Vec<Uri>, should_report_progress: bool) -> Result<()> {
         for root in roots {
             if let Err(error) = self.publish(root, should_report_progress).await {
                 messages::report(&self.client, error).await;
@@ -166,16 +170,27 @@ impl Service {
         Ok(())
     }
 
-    pub(super) async fn changed(&self, paths: Vec<PathBuf>) -> Result<()> {
-        let has_changed = self
+    pub(super) async fn changed(&self, paths: Vec<PathBuf>, is_modification: bool) -> Result<()> {
+        let changes = self
             .connection
-            .control(move |state| files::changed(state, &paths))
+            .control(move |state| files::changed(state, &paths, is_modification))
             .await?;
 
-        if !has_changed {
+        self.maintain_changes(changes).await
+    }
+
+    pub(super) async fn maintain_changes(&self, changes: files::Changes) -> Result<()> {
+        if changes.roots.is_empty() {
             return Ok(());
         }
 
-        self.maintain(false).await
+        if changes.is_structural {
+            self.register(true).await?;
+            self.report_configurations().await?;
+        }
+
+        self.refresh(changes.is_structural).await;
+
+        self.publish_roots(changes.roots, false).await
     }
 }
