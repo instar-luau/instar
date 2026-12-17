@@ -26,7 +26,7 @@ pub(crate) fn run(options: &Assets) -> Result<u8> {
     {
         return Err(output::Validation::new(
             "--associate requires the schema target.",
-            "Include schema in the selected targets, or remove --associate.",
+            "Add `schema` or omit `--associate`.",
         )
         .into());
     }
@@ -51,10 +51,10 @@ pub(crate) fn run(options: &Assets) -> Result<u8> {
         && let Some(tool) = options.associate
     {
         interrupt::check()?;
-        output::phase("Preparing association", None)?;
+        output::phase("Reading TOML settings", None)?;
         let association = association::prepare(&root, tool, None)?;
         interrupt::check()?;
-        output::phase("Finalizing association", None)?;
+        output::phase("Updating TOML settings", None)?;
         association.apply()?;
         interrupt::check()?;
         output::associated(&association.path, &root, started);
@@ -71,7 +71,6 @@ pub(crate) fn run(options: &Assets) -> Result<u8> {
         .wrap_err_with(|| format!("Could not resolve output directory `{}`.", output.display()))?;
 
     interrupt::check()?;
-    output::phase("Preparing generation", None)?;
 
     let association = options
         .associate
@@ -94,9 +93,9 @@ pub(crate) fn run(options: &Assets) -> Result<u8> {
     let generated = assets::generate(&output, &options.targets, &interrupt::CANCELLATION)?;
 
     interrupt::check()?;
-    output::phase("Finalizing generation", None)?;
 
     if let Some(configuration) = &association {
+        output::phase("Updating TOML settings", None)?;
         configuration.apply()?;
     }
 

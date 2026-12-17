@@ -45,17 +45,15 @@ pub(crate) fn run(operation: &Operation) -> Result<u8> {
         .count();
 
     if stdin_count > 1 {
-        return Err(output::Validation::new(
-            "Stdin (-) can be selected only once.",
-            "Remove the repeated - input.",
-        )
-        .into());
+        return Err(
+            output::Validation::new("Duplicate stdin input.", "Pass `-` only once.").into(),
+        );
     }
 
     if stdin_count == 0 && options.stdin_filepath.is_some() {
         return Err(output::Validation::new(
             "--stdin-filepath requires stdin input.",
-            "Add - to the input list.",
+            "Pass `-` to read stdin.",
         )
         .into());
     }

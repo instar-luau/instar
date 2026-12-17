@@ -9,7 +9,7 @@ use super::{assets::Association, output};
 #[command(
     name = "instar",
     version,
-    about = "Check, format, lint, and serve Luau projects",
+    about = "Luau checker, formatter, linter, and language server",
     styles = output::styles()
 )]
 pub(super) struct Arguments {
@@ -17,7 +17,7 @@ pub(super) struct Arguments {
         id = "verbose",
         long = "verbose",
         global = true,
-        help = "Show project details and file activity",
+        help = "Show project root, workers, and files",
         conflicts_with = "quiet"
     )]
     pub(super) is_verbose: bool,
@@ -26,7 +26,7 @@ pub(super) struct Arguments {
         id = "debug",
         long = "debug",
         global = true,
-        help = "Show verbose output and internal debug logs",
+        help = "Include verbose output and debug logs",
         conflicts_with = "quiet"
     )]
     pub(super) is_debug: bool,
@@ -44,7 +44,7 @@ pub(super) struct Arguments {
         global = true,
         value_enum,
         value_name = "WHEN",
-        help = "Control terminal colors: auto, always, never"
+        help = "Control terminal colors"
     )]
     pub(super) color: Option<ColorChoice>,
 
@@ -94,22 +94,22 @@ pub(super) enum Command {
     #[command(flatten)]
     Files(Box<Operation>),
 
-    #[command(about = "Generate assets, associate schemas, or refresh the downloaded asset cache")]
+    #[command(about = "Manage schemas, declarations, and cached assets")]
     Assets(Assets),
 
-    #[command(about = "Serve the Language Server Protocol over stdin and stdout")]
+    #[command(about = "Run the language server over stdio")]
     Server,
 }
 
 #[derive(Subcommand)]
 pub(super) enum Operation {
-    #[command(about = "Check files, directories, patterns, or stdin (-)")]
+    #[command(about = "Report syntax and type errors")]
     Check(Check),
 
-    #[command(about = "Format files, directories, patterns, or stdin (-)")]
+    #[command(about = "Rewrite files or print formatted stdin")]
     Format(Format),
 
-    #[command(about = "Lint files, directories, patterns, or stdin (-)")]
+    #[command(about = "Report violations or apply safe fixes")]
     Lint(Lint),
 }
 
@@ -175,7 +175,7 @@ pub(super) struct Assets {
         id = "generate",
         long = "generate",
         requires = "output",
-        help = "Generate local schema, Luau, and Roblox files"
+        help = "Generate local assets"
     )]
     pub(super) should_generate: bool,
 
@@ -183,14 +183,14 @@ pub(super) struct Assets {
         id = "refresh",
         long = "refresh",
         conflicts_with_all = ["generate", "targets", "output", "root", "associate"],
-        help = "Download fresh assets into the disk cache"
+        help = "Redownload published declarations and documentation"
     )]
     pub(super) should_refresh: bool,
 
     #[arg(
         value_name = "TARGET",
         requires = "generate",
-        help = "Select schema or environments. Defaults to all targets"
+        help = "schema or environments (default: both)"
     )]
     pub(super) targets: Vec<Target>,
 
@@ -198,14 +198,14 @@ pub(super) struct Assets {
         long,
         value_name = "DIRECTORY",
         requires = "generate",
-        help = "Write generated files to this directory"
+        help = "Directory for generated files"
     )]
     pub(super) output: Option<PathBuf>,
 
     #[arg(
         long,
         value_name = "PATH",
-        help = "Resolve output and TOML tool configuration from this project directory"
+        help = "Base directory for output and TOML settings"
     )]
     pub(super) root: Option<PathBuf>,
 
@@ -213,7 +213,7 @@ pub(super) struct Assets {
         long,
         value_enum,
         value_name = "TOOL",
-        help = "Associate a generated or published schema with the project's TOML tool configuration"
+        help = "Configure Tombi or Taplo to validate instar.toml"
     )]
     pub(super) associate: Option<Association>,
 }
@@ -222,36 +222,36 @@ pub(super) struct Assets {
 pub(super) struct Options {
     #[arg(
         value_name = "INPUT",
-        help = "Select files, directories, patterns, or - for stdin. Defaults to ."
+        help = "Files, directories, globs, or - for stdin (default: project root)"
     )]
     pub(super) inputs: Vec<PathBuf>,
 
-    #[arg(long, value_name = "PATH", help = "Use this module path for stdin")]
+    #[arg(
+        long,
+        value_name = "PATH",
+        help = "Resolve stdin imports and settings from this path"
+    )]
     pub(super) stdin_filepath: Option<PathBuf>,
 
-    #[arg(id = "watch", long = "watch", help = "Run again when files change")]
+    #[arg(id = "watch", long = "watch", help = "Rerun on file changes")]
     pub(super) should_watch: bool,
 
     #[arg(
         long,
         value_name = "MILLISECONDS",
         default_value_t = 75,
-        help = "Wait for filesystem changes to settle before running. Use 0 for no delay",
+        help = "Wait for changes to settle (0 disables the delay)",
         requires = "watch"
     )]
     pub(super) debounce: u64,
 
-    #[arg(
-        long,
-        value_name = "PATH",
-        help = "Resolve inputs from this project directory"
-    )]
+    #[arg(long, value_name = "PATH", help = "Base directory for input paths")]
     pub(super) root: Option<PathBuf>,
 
     #[arg(
         long,
         value_name = "PATH",
-        help = "Use a configuration file. Repeat to layer files"
+        help = "Replace instar.toml discovery. Repeat to layer files"
     )]
     pub(super) configuration: Vec<PathBuf>,
 
@@ -264,7 +264,7 @@ pub(super) struct Options {
     #[arg(
         long,
         value_name = "FIELD=JSON",
-        help = "Override a configuration field with JSON. Repeat for multiple fields"
+        help = "Override a field with JSON. Repeatable"
     )]
     pub(super) set: Vec<String>,
 }
@@ -274,13 +274,13 @@ pub(super) struct Check {
     #[command(flatten)]
     pub(super) options: Options,
 
-    #[arg(long, value_name = "MODE", value_parser = ["strict", "nonstrict", "nocheck"], help = "Override the default checking mode")]
+    #[arg(long, value_name = "MODE", value_parser = ["strict", "nonstrict", "nocheck"], help = "Fallback mode for files without directives")]
     pub(super) mode: Option<String>,
 
     #[arg(
         id = "json",
         long = "json",
-        help = "Print findings to stdout as JSON, one object per line"
+        help = "Print one JSON finding per line on stdout"
     )]
     pub(super) should_print_json: bool,
 }
@@ -293,7 +293,7 @@ pub(super) struct Format {
     #[arg(
         long,
         value_name = "COUNT",
-        help = "Limit worker count. Defaults to available parallelism"
+        help = "Worker limit (default: available parallelism)"
     )]
     pub(super) jobs: Option<NonZeroUsize>,
 
@@ -301,14 +301,14 @@ pub(super) struct Format {
         id = "check",
         long = "check",
         conflicts_with = "preview",
-        help = "Report files that need formatting without writing changes"
+        help = "Fail on unformatted files without writing"
     )]
     pub(super) should_check: bool,
 
     #[arg(
         id = "preview",
         long = "preview",
-        help = "Show formatting changes as a unified diff without writing"
+        help = "Print a unified diff without writing"
     )]
     pub(super) should_preview: bool,
 }
@@ -321,35 +321,35 @@ pub(super) struct Lint {
     #[arg(
         long,
         value_name = "COUNT",
-        help = "Limit worker count. Defaults to available parallelism"
+        help = "Worker limit (default: available parallelism)"
     )]
     pub(super) jobs: Option<NonZeroUsize>,
 
-    #[arg(long, value_name = "RULE", num_args = 1.., help = "Run only the selected lint rules")]
+    #[arg(long, value_name = "RULE", num_args = 1.., help = "Run only these rules")]
     pub(super) rule: Vec<String>,
 
     #[arg(
         id = "json",
         long = "json",
-        help = "Print findings to stdout as JSON, one object per line"
+        help = "Print one JSON finding per line on stdout"
     )]
     pub(super) should_print_json: bool,
 
-    #[arg(
-        long,
-        value_name = "COUNT",
-        help = "Exit with failure when more than COUNT warnings are reported"
-    )]
+    #[arg(long, value_name = "COUNT", help = "Fail above this warning count")]
     pub(super) warning_limit: Option<usize>,
 
-    #[arg(id = "corrections", long = "fix", help = "Apply safe fixes")]
+    #[arg(
+        id = "corrections",
+        long = "fix",
+        help = "Apply safe fixes in place or print corrected stdin"
+    )]
     pub(super) should_fix: bool,
 
     #[arg(
         id = "preview",
         long = "preview",
         requires = "corrections",
-        help = "Show safe fixes as a unified diff without writing"
+        help = "Preview --fix as a unified diff without writing"
     )]
     pub(super) should_preview: bool,
 }
