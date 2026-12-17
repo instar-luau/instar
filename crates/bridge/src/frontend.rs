@@ -232,6 +232,25 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
+    /// Find calls whose inferred function originates at the selected declaration.
+    ///
+    /// # Errors
+    /// Analysis or dependency traversal failed.
+    pub fn callers(
+        &mut self,
+        candidates: &[String],
+        module: &str,
+        line: u32,
+        column: u32,
+    ) -> Result<Vec<SourceLocation>, Error> {
+        let result = self
+            .native
+            .pin_mut()
+            .callers(candidates, module, line, column);
+
+        self.context.complete(result)
+    }
+
     /// Find uses of `declarations` among dependent candidates.
     ///
     /// # Errors

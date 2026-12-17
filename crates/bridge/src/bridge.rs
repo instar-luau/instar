@@ -628,6 +628,14 @@ pub(crate) mod bindings {
 
         fn occurrences(self: Pin<&mut Frontend<'_>>, module: &str) -> Result<Vec<Occurrence>>;
 
+        fn callers(
+            self: Pin<&mut Frontend<'_>>,
+            candidates: &[String],
+            module: &str,
+            line: u32,
+            column: u32,
+        ) -> Result<Vec<SourceLocation>>;
+
         fn references(
             self: Pin<&mut Frontend<'_>>,
             candidates: &[String],

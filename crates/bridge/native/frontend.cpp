@@ -4,6 +4,7 @@
 #include "Luau/BuiltinDefinitions.h"
 #include "Luau/Common.h"
 #include "Luau/RequireTracer.h"
+#include "Luau/TypePack.h"
 #include "diagnostic.hpp"
 #include "environment.hpp"
 #include "exports.hpp"
@@ -30,6 +31,55 @@ namespace instar::luau {
         struct CheckedModule {
             Luau::ModulePtr module;
             const Luau::SourceModule &source;
+        };
+
+        bool has_scalar_interface(Luau::Frontend &frontend, const std::string &identity) {
+            if (frontend.isDirty(identity)) {
+                return false;
+            }
+
+            const auto module = frontend.moduleResolver.getModule(identity);
+
+            if (!module || !module->returnType || module->constraintGenerationDidNotComplete ||
+                !module->declaredGlobals.empty() || !module->exportedTypeBindings.empty()) {
+                return false;
+            }
+
+            const auto result = Luau::first(module->returnType);
+
+            return result && Luau::get<Luau::PrimitiveType>(Luau::follow(*result));
+        }
+
+        class Calls final : public Luau::AstVisitor {
+        public:
+            Calls(
+                const Luau::Module &module, const Host &host, const std::string &target, Luau::Position position,
+                rust::Vec<SourceLocation> &result
+            )
+                : module(module), host(host), target(target), position(position), result(result) {}
+
+            bool visit(Luau::AstExprCall *call) override {
+                const auto *type = module.astTypes.find(call->func);
+                const auto declaration = type ? definition(*type) : std::nullopt;
+
+                if (declaration && declaration->location.begin == position &&
+                    host.getHumanReadableModuleName(declaration->identity) == target) {
+                    const auto *field = call->func->as<Luau::AstExprIndexName>();
+
+                    result.push_back(
+                        query::locate(host, module.name, field ? field->indexLocation : call->func->location)
+                    );
+                }
+
+                return true;
+            }
+
+        private:
+            const Luau::Module &module;
+            const Host &host;
+            const std::string &target;
+            Luau::Position position;
+            rust::Vec<SourceLocation> &result;
         };
 
         class Checking {
@@ -458,6 +508,23 @@ namespace instar::luau {
     ) {
         std::set<std::string> selected;
 
+        if (roots.size() == 1) {
+            const auto module = host.getHumanReadableModuleName(*roots.begin());
+            const auto contexts = host.contexts(module);
+
+            if (!contexts.empty() && std::all_of(contexts.begin(), contexts.end(), [&](const auto &identity) {
+                    return has_scalar_interface(*frontend, identity);
+                })) {
+                if (std::any_of(candidates.begin(), candidates.end(), [&](const auto &candidate) {
+                        return std::string_view(candidate.data(), candidate.size()) == module;
+                    })) {
+                    selected.insert(module);
+                }
+
+                return selected;
+            }
+        }
+
         for (const auto &candidate : candidates) {
             const auto [module, inserted] = selected.emplace(std::string(candidate));
 
@@ -509,6 +576,25 @@ namespace instar::luau {
         }
 
         return reachable;
+    }
+
+    rust::Vec<SourceLocation> Frontend::callers(
+        rust::Slice<const rust::String> candidates, rust::Str module, std::uint32_t line, std::uint32_t column
+    ) {
+        const std::string target(module);
+        const auto roots = prepare(module);
+        rust::Vec<SourceLocation> result;
+
+        for (const auto &dependent : dependents(candidates, {roots.begin(), roots.end()}, {})) {
+            for (const auto &identity : host.contexts(dependent)) {
+                prepare(identity);
+                const auto [checked, source] = checked_module(*frontend, identity);
+                Calls calls(*checked, host, target, {line, column}, result);
+                source.root->visit(&calls);
+            }
+        }
+
+        return result;
     }
 
     rust::Vec<Occurrence>

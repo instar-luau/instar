@@ -62,6 +62,9 @@ namespace instar::luau {
 
         rust::Vec<Occurrence> occurrences(rust::Str module);
 
+        rust::Vec<SourceLocation>
+        callers(rust::Slice<const rust::String> candidates, rust::Str module, std::uint32_t line, std::uint32_t column);
+
         rust::Vec<Occurrence>
         references(rust::Slice<const rust::String> candidates, rust::Slice<const Occurrence> declarations);
 

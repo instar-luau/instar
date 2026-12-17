@@ -16,6 +16,7 @@ use tower_lsp_server::{
 
 use super::{
     document::{self, Document, Encoding},
+    error::failure,
     navigation::{kind, local, targets, usages},
     project::Project,
 };
@@ -46,23 +47,43 @@ pub(super) fn incoming_calls(
     let item = &parameters.item;
     let mut calls: Vec<(CallHierarchyItem, Vec<ProtocolRange>)> = Vec::new();
 
-    for usage in usages(project, frontend, &item.uri, item.selection_range.start)? {
-        let document = &usage.document;
+    let encoding = project.encoding;
+    let mut has_indirect_uses = false;
 
-        if usage.is_declaration || !document.outline().calls.contains(&usage.range) {
-            continue;
-        }
-
-        let caller = match container(document.symbols(), &usage.range, CALLABLE) {
-            Some(symbol) => self::item(document, symbol, project.encoding)?,
-            None => module(document, project.encoding)?,
+    let mut record = |document: &Document, range: Range<usize>| -> Result<()> {
+        let caller = match container(document.symbols(), &range, CALLABLE) {
+            Some(symbol) => self::item(document, symbol, encoding)?,
+            None => module(document, encoding)?,
         };
 
-        group(
-            &mut calls,
-            caller,
-            document.range(usage.range.clone(), project.encoding)?,
-        );
+        group(&mut calls, caller, document.range(range, encoding)?);
+
+        Ok(())
+    };
+
+    for usage in usages(project, frontend, &item.uri, item.selection_range.start)? {
+        if !usage.is_declaration {
+            if usage.document.outline().calls.contains(&usage.range) {
+                record(&usage.document, usage.range)?;
+            } else {
+                has_indirect_uses = true;
+            }
+        }
+    }
+
+    if has_indirect_uses {
+        let module = project.module(&item.uri)?;
+        let document = project.snapshot(&module)?;
+        let offset = document.offset(item.selection_range.start, encoding)?;
+        let (line, column) = document.native_offset(offset)?;
+
+        for site in frontend
+            .callers(&project.index()?, &module, line, column)
+            .map_err(failure)?
+        {
+            let document = project.snapshot(&site.module)?;
+            record(&document, document.native_bytes(site.range)?)?;
+        }
     }
 
     Ok(Some(
@@ -296,7 +317,12 @@ fn group(
     range: ProtocolRange,
 ) {
     match calls.iter_mut().find(|(existing, _)| *existing == item) {
-        Some((_, ranges)) => ranges.push(range),
+        Some((_, ranges)) => {
+            if !ranges.contains(&range) {
+                ranges.push(range);
+            }
+        }
+
         None => calls.push((item, vec![range])),
     }
 }
