@@ -1,5 +1,83 @@
 # Changelog
 
+## [0.4.0](https://github.com/instar-luau/instar/compare/v0.3.0...v0.4.0) - 2026-12-17
+
+### Added
+
+- insert end and until on Enter
+- **completion:** rank by expected type, match quality, then origin
+- **cli:** add --warning-limit
+- **resolve:** support explicit generator arguments and parallel project maps
+- **workspace:** require Rojo data modules
+- **completion:** complete Roblox child, ancestor, property, and BrickColor names
+- make code actions consistent and add rule suppression
+- **server:** fold --#region blocks
+
+### Fixed
+
+- **hierarchy:** find callers through imports and function aliases
+- **navigation:** restrict references and rename checks to relevant dependents
+- **hierarchy:** follow imported calls to their function declarations
+- **workspace:** refresh watched data modules and report parse errors
+- **imports:** insert one import line instead of reformatting the block
+- **completion:** rank strings by their whole text
+- **completion:** suggest only require paths that lead to a module
+- **workspace:** select files from instar.toml and flags only
+- **workspace:** resolve explicit configuration directories through symlinks
+- **assets:** reuse documentation published by concurrent cache writers
+- **workspace:** match observed sources across Windows path spellings
+- **lint:** distinguish truthy and falsy conditions and clarify diagnostics
+- **server:** retain valid settings when configuration fails to load
+- **assets:** guard coupled cache files against interrupted updates
+- **assets:** accept additive Roblox metadata fields
+- **format:** preserve bindings when imports shadow earlier locals
+- **imports:** choose the shortest resolvable require path in Roblox projects
+- **lint:** report each unused binding once by default
+- **syntax:** skip a leading shebang line
+- **completion:** bracket non-identifier keys
+- **resolution:** resolve aliases that point at other aliases
+- **completion:** reject require paths when traversal runs out of budget
+- **server:** fall back to local file watching when registration fails
+- **server:** stop generators and release native workers on shutdown
+- **server:** resolve requests at the end of an identifier
+
+### Other
+
+- **cli:** wait for watcher registration before sending file changes
+- streamline setup and align configuration and lint tables
+- clarify API contracts and failure conditions
+- **cli:** shorten command help and input errors
+- **server:** cover settings recovery, hierarchies, tokens and hints
+- **server:** add a language server fixture harness
+- **core:** parse Luau oracle records with LF or CRLF endings
+- **server:** order worker feedback and scope file invalidation to affected projects
+- **workspace:** reuse known document paths and source overlays
+- **diagnostics:** select check and lint inputs in one workspace walk
+- **navigation:** narrow occurrence queries and batch workspace symbol searches
+- **workspace:** share module lists until file events change membership
+- **symbols:** read workspace sources and prepare outlines in parallel
+- **server:** share document outlines and binding analysis across editor requests
+- **assets:** index bundled documentation and decode articles on demand
+- **lint:** cover the remaining 31 custom rules
+- **imports:** index bindings and token usage for insertion
+- **completion:** defer candidate details and compact resolution data
+- **bridge:** reuse native indexes for rename validation
+- use LLVM 22 for native formatting and analysis
+- **bridge:** resolve hover and definition targets directly from the AST
+- **tokens:** transfer highlight spans instead of full declaration paths
+- **hints:** reuse inferred types and defer resolution metadata
+- **server:** isolate export discovery and refine imports on demand
+- **bridge:** reuse clean analysis and indexes across semantic queries
+- **bridge:** materialize Roblox instance types on demand
+- **server:** reuse typed results within a watched workspace revision
+- **settings:** revalidate diagnostics and refresh only changed hints
+- **server:** stream typed replies, diagnostics and progress through bounded stdio
+- **discovery:** retain module lists across edits to indexed sources
+- **navigation:** compute definition link ranges only when requested
+- **server:** reuse open document paths and active worker observations
+- **editors:** clarify settings and language server messages
+- **completion:** match ASCII prefixes without allocating lowercase strings
+
 ## [0.3.0](https://github.com/instar-luau/instar/compare/v0.2.8...v0.3.0) - 2026-12-16
 
 ### Added
