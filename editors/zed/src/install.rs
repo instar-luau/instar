@@ -157,7 +157,7 @@ fn download(url: &str, limit: usize) -> Result<Vec<u8>> {
 
     while let Some(chunk) = stream.next_chunk()? {
         if chunk.len() > limit - contents.len() {
-            return Err("Instar release download exceeds the size limit.".to_owned());
+            return Err(format!("Instar release download exceeds {limit} bytes."));
         }
 
         contents.extend_from_slice(&chunk);
@@ -240,7 +240,7 @@ fn read_executable(executable: &mut Option<Vec<u8>>, entry: impl Read) -> io::Re
     if contents.is_empty() || contents.len() as u64 > MAXIMUM_EXECUTABLE {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Invalid Instar executable size",
+            format!("Expected an Instar executable of 1 to {MAXIMUM_EXECUTABLE} bytes"),
         ));
     }
 

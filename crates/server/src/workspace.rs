@@ -297,7 +297,9 @@ impl State {
                         .get(module)
                         .is_some_and(|document| document.version.is_some())
                 {
-                    return Err(Error::invalid_params("Open document owners collide."));
+                    return Err(Error::invalid_params(
+                        "Two workspaces claim the same open document.",
+                    ));
                 }
 
                 transfers.push((
@@ -427,7 +429,9 @@ impl State {
                 if document.version.is_some()
                     && borrowed.insert(module.clone(), document.clone()).is_some()
                 {
-                    return Err(Error::invalid_params("Open document owners collide."));
+                    return Err(Error::invalid_params(
+                        "Two workspaces claim the same open document.",
+                    ));
                 }
             }
         }
@@ -441,7 +445,9 @@ impl State {
                 .get(module)
                 .is_some_and(|document| document.version.is_some())
         }) {
-            return Err(Error::invalid_params("Open document owners collide."));
+            return Err(Error::invalid_params(
+                "Two workspaces claim the same open document.",
+            ));
         }
 
         let has_changed = project.documents.borrowed().len() != borrowed.len()

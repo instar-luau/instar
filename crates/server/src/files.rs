@@ -145,7 +145,9 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
 
     for root in roots.values() {
         if !unique.insert(root.clone()) {
-            return Err(Error::invalid_params("Renamed workspace roots collide."));
+            return Err(Error::invalid_params(
+                "Rename would duplicate a workspace root.",
+            ));
         }
     }
 
@@ -192,7 +194,9 @@ pub(super) fn renamed(state: &mut State, parameters: RenameFilesParams) -> Resul
                 .insert(module, document)
                 .is_some()
             {
-                return Err(Error::invalid_params("Renamed open documents collide."));
+                return Err(Error::invalid_params(
+                    "Rename would duplicate an open document path.",
+                ));
             }
         }
     }
@@ -435,9 +439,7 @@ pub(super) fn will_rename(
                     .any(|(start, end)| *start <= import.range.start && import.range.end <= *end)
             })
         {
-            return Err(reason(
-                "An unresolved import in the moved source cannot be updated safely.",
-            ));
+            return Err(reason("Resolve missing imports before moving this file."));
         }
 
         let mut edits = Vec::new();
@@ -452,9 +454,7 @@ pub(super) fn will_rename(
             }
 
             if targets.len() != 1 {
-                return Err(reason(
-                    "An import with multiple runtime targets cannot be updated safely.",
-                ));
+                return Err(reason("Import resolves to multiple runtime targets."));
             }
 
             let (target, _, uses_instances) = targets
@@ -472,19 +472,17 @@ pub(super) fn will_rename(
 
             let style = styles
                 .next()
-                .ok_or_else(|| reason("Unsupported import expression cannot be updated safely."))?;
+                .ok_or_else(|| reason("Cannot rewrite this form of `require`."))?;
 
             if styles.next().is_some() {
-                return Err(reason(
-                    "Overlapping import expressions cannot be updated safely.",
-                ));
+                return Err(reason("Overlapping `require` expressions."));
             }
 
             let is_instance = matches!(style.expression, ImportExpression::Instance(_));
 
             if matches!(&style.expression, ImportExpression::Path(_)) && uses_instances {
                 return Err(reason(
-                    "An instance-backed string import cannot be updated safely before its sourcemap is updated.",
+                    "Update the sourcemap before rewriting this instance path.",
                 ));
             }
 
@@ -521,7 +519,7 @@ pub(super) fn will_rename(
 
             if is_instance && !is_unshadowed(&document, &replacement) {
                 return Err(reason(
-                    "Renamed instance import would use a shadowed or written global.",
+                    "New import depends on a shadowed or reassigned global.",
                 ));
             }
 
@@ -662,9 +660,7 @@ fn mappings(parameters: RenameFilesParams, is_pending: bool) -> Result<Vec<(Path
                 is_intersecting(old, previous_old) || is_intersecting(new, previous_new)
             })
         {
-            return Err(Error::invalid_params(
-                "File rename mappings overlap or collide.",
-            ));
+            return Err(Error::invalid_params("Rename paths overlap."));
         }
 
         if is_pending

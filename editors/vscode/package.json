@@ -3,7 +3,7 @@
   "displayName": "Instar",
   "version": "0.0.0",
   "private": true,
-  "description": "Luau language support powered by Instar.",
+  "description": "Luau and Roblox diagnostics, formatting, and completion.",
   "categories": [
     "Formatters",
     "Linters",
@@ -119,7 +119,7 @@
         "instar.executable": {
           "type": "string",
           "scope": "machine",
-          "description": "Absolute path to an Instar executable. Leave empty to use bundled Instar. Reload the window after changing this setting."
+          "description": "Absolute server path. Leave blank for bundled Instar. Reload after changes."
         },
         "instar.diagnostic_scope": {
           "type": "string",
@@ -129,19 +129,19 @@
           ],
           "default": "open_files",
           "scope": "resource",
-          "description": "Files for which Instar publishes diagnostics."
+          "description": "Check open files only or include workspace files selected by instar.toml."
         },
         "instar.completion_snippets": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Include snippets in completions."
+          "description": "Position the cursor for arguments when completing calls."
         },
         "instar.import.enabled": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Suggest imports in completions."
+          "description": "Insert missing imports on completion."
         },
         "instar.import.require": {
           "type": "string",
@@ -151,7 +151,7 @@
           ],
           "default": "string",
           "scope": "resource",
-          "description": "Use string paths or Roblox instance paths for suggested imports."
+          "description": "Use quoted paths or Roblox instance expressions."
         },
         "instar.import.binding": {
           "type": "string",
@@ -161,7 +161,7 @@
           ],
           "default": "local",
           "scope": "resource",
-          "description": "Declaration keyword for suggested imports."
+          "description": "Use local or const for imported values."
         },
         "instar.import.members": {
           "type": "string",
@@ -173,31 +173,31 @@
           ],
           "default": "all",
           "scope": "resource",
-          "description": "Modules whose members are suggested as imports. Restrict import suggestions with [import] in instar.toml."
+          "description": "The project option includes imported dependencies and modules outside the dependency roots in instar.toml."
         },
         "instar.hints.variable_types": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show inferred variable type hints."
+          "description": "Show inferred types on locals and parameters."
         },
         "instar.hints.parameter_names": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show parameter name hints at call sites."
+          "description": "Label arguments at call sites."
         },
         "instar.hints.return_types": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show inferred function return type hints."
+          "description": "Show inferred returns after parameter lists."
         },
         "instar.hints.hide_obvious": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Hide hints that are evident from the surrounding code."
+          "description": "Skip types for nil, boolean, numeric, and string literals and labels matching argument names."
         }
       }
     }
@@ -209,11 +209,11 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Instar can execute sourcemap generators defined by project configuration."
+      "description": "Project settings can run sourcemap generators."
     },
     "virtualWorkspaces": {
       "supported": false,
-      "description": "Instar requires access to files on the workspace host."
+      "description": "Instar needs local workspace files."
     }
   }
 }

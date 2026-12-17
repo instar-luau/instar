@@ -246,8 +246,6 @@ fn category(kind: HintKind) -> Result<&'static str> {
         HintKind::Parameter => Ok("parameter"),
         HintKind::Return => Ok("return"),
 
-        _ => Err(Error::invalid_params(
-            "Unknown inlay hint kind cannot be classified.",
-        )),
+        _ => Err(Error::invalid_params("Unknown inlay hint kind.")),
     }
 }

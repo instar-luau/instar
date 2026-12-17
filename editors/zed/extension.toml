@@ -1,6 +1,6 @@
 id = "instar"
 name = "Instar"
-description = "Luau language support powered by Instar."
+description = "Luau and Roblox diagnostics, formatting, and completion."
 version = "0.1.0"
 schema_version = 1
 authors = ["ohirume"]

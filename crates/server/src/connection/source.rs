@@ -306,7 +306,7 @@ pub(super) fn run(receiver: &Receiver<Message>, worker: &Sender<Work>, discovery
         }
 
         if let Err(error) = state.propagate(&previous) {
-            tracing::error!(%error, "Could not advance the borrowed document generation.");
+            tracing::error!(%error, "Could not share edits across workspaces.");
 
             for request in pending.values() {
                 request.operation.cancel();

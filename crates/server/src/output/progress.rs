@@ -50,7 +50,7 @@ impl Progress {
             self.client
                 .send_notification::<ProgressNotification>(ProgressParams {
                     token: token.clone(),
-                    value: json!({"kind":"begin","title":"Processing request","cancellable":true}),
+                    value: json!({"kind":"begin","title":"Instar","cancellable":true}),
                 })
                 .await;
         }

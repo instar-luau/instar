@@ -237,7 +237,7 @@ impl Project {
         data: Option<Value>,
     ) -> Result<Option<(String, ValueType)>> {
         let resolve: Resolve = serde_json::from_value(
-            data.ok_or_else(|| Error::invalid_params("Resolve data is missing."))?,
+            data.ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
         )
         .map_err(|error| Error::invalid_params(error.to_string()))?;
 
@@ -344,7 +344,7 @@ impl Project {
 
     pub(super) fn reload(&mut self) -> Result<()> {
         let workspace = Rc::get_mut(&mut self.workspace)
-            .ok_or_else(|| reason("Cannot reload a borrowed workspace."))?;
+            .ok_or_else(|| reason("Workspace in use during settings reload."))?;
 
         workspace.reload().map_err(failure)?;
 
@@ -370,7 +370,7 @@ impl Project {
 
     pub(super) fn advance_generators(&mut self) -> Result<()> {
         let workspace = Rc::get_mut(&mut self.workspace)
-            .ok_or_else(|| reason("Cannot refresh a borrowed workspace."))?;
+            .ok_or_else(|| reason("Workspace in use during sourcemap refresh."))?;
 
         if self.generators.advance().map_err(failure)? {
             workspace.set_generated(self.generators.snapshots());
@@ -587,7 +587,7 @@ struct Resolve {
 pub(super) fn resolved_uri(data: Option<&Value>) -> Result<Uri> {
     let resolve: Resolve = serde_json::from_value(
         data.cloned()
-            .ok_or_else(|| Error::invalid_params("Resolve data is missing."))?,
+            .ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
     )
     .map_err(|error| Error::invalid_params(error.to_string()))?;
 

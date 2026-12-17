@@ -14,9 +14,7 @@ pub(crate) fn annotation(position: Position, hint: &Hint) -> Result<InlayHint> {
         HintKind::Parameter => format!("{}:", hint.name),
 
         _ => {
-            return Err(Error::invalid_params(
-                "Unknown inlay hint kind cannot be displayed.",
-            ));
+            return Err(Error::invalid_params("Unknown inlay hint kind."));
         }
     };
 
