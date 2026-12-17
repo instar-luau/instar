@@ -1,6 +1,5 @@
 use std::{
     collections::HashMap,
-    mem,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -250,9 +249,15 @@ impl LanguageServer for Service {
 
         self.connection
             .control(|state| {
-                mem::forget(mem::take(&mut state.projects));
+                let mut result = Ok(());
 
-                Ok(())
+                for project in state.projects.values() {
+                    result = result.and(project.generators.shutdown().map_err(failure));
+                }
+
+                state.projects.clear();
+
+                result
             })
             .await?;
 
