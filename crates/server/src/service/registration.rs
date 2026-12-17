@@ -9,15 +9,24 @@ use tower_lsp_server::{
 };
 
 use super::protocol::Service;
-use crate::project::Project;
+use crate::{output::messages, project::Project};
 
 #[derive(Default)]
-pub(super) struct Registrations {
-    pub(super) installed: Vec<Registration>,
+pub(crate) struct Registrations {
+    installed: Vec<Registration>,
+    pub(crate) is_initialized: bool,
     pub(super) is_stopping: bool,
 }
 
 impl Registrations {
+    pub(crate) fn watches_files(&self) -> bool {
+        !self.is_stopping
+            && self
+                .installed
+                .iter()
+                .any(|entry| entry.id == "instar.files")
+    }
+
     pub(super) async fn unregister(
         &mut self,
         client: &Client,
@@ -110,12 +119,17 @@ impl Service {
 
         registrations.retain(|registration| !acknowledged.installed.contains(registration));
 
-        if !registrations.is_empty() {
-            self.client
-                .register_capability(registrations.clone())
-                .await?;
+        acknowledged.is_initialized = true;
 
-            acknowledged.installed.extend(registrations);
+        if !registrations.is_empty() {
+            match self.client.register_capability(registrations.clone()).await {
+                Ok(()) => acknowledged.installed.extend(registrations),
+
+                Err(error) => {
+                    drop(acknowledged);
+                    messages::report(&self.client, error).await;
+                }
+            }
         }
 
         Ok(())

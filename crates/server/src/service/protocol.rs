@@ -56,7 +56,7 @@ pub(crate) struct Service {
     pub(super) connection: Arc<Connection>,
     pub(super) has_shutdown: Arc<AtomicBool>,
     pub(super) capabilities: Mutex<Arc<Value>>,
-    pub(super) registrations: sync::Mutex<Registrations>,
+    pub(super) registrations: Arc<sync::Mutex<Registrations>>,
     pub(super) formatting: Arc<sync::Semaphore>,
     pub(super) progress: Registry,
     pub(super) sequence: AtomicU64,
@@ -76,7 +76,7 @@ impl Service {
             connection,
             has_shutdown,
             capabilities: Mutex::new(Arc::new(Value::Null)),
-            registrations: sync::Mutex::new(Registrations::default()),
+            registrations: Arc::default(),
             formatting: Arc::new(sync::Semaphore::new(1)),
             progress: Arc::new(Mutex::new(HashMap::new())),
             sequence: AtomicU64::new(0),
@@ -168,6 +168,7 @@ impl LanguageServer for Service {
             Arc::clone(&capabilities);
 
         let client = Arc::clone(&capabilities);
+        let registrations = Arc::clone(&self.registrations);
         let report = messages::generator(&self.client);
 
         if self.has_capability("/workspace/configuration") {
@@ -177,6 +178,7 @@ impl LanguageServer for Service {
         self.connection
             .control(move |state| {
                 state.capabilities = client;
+                state.registrations = registrations;
                 state.configuration = configuration;
                 state.encoding = encoding;
                 state.report = Some(report);

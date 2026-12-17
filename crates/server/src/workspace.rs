@@ -7,6 +7,7 @@ use std::{
 
 use instar_core::workspace::{GeneratorReporter, Generators};
 use serde_json::Value;
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use tower_lsp_server::{
@@ -20,6 +21,7 @@ use super::{
     error::failure,
     files,
     project::Project,
+    service::Registrations,
     watch::Watch,
 };
 
@@ -31,6 +33,7 @@ pub(super) struct State {
     pub(super) configuration_revision: u64,
     pub(super) configuration_errors: BTreeMap<PathBuf, String>,
     pub(super) capabilities: Arc<Value>,
+    pub(super) registrations: Arc<Mutex<Registrations>>,
     pub(super) encoding: Encoding,
     pub(super) events: Vec<PathBuf>,
     pub(super) history: History,
@@ -48,6 +51,7 @@ impl State {
             configuration_revision: 0,
             configuration_errors: BTreeMap::new(),
             capabilities: Arc::new(Value::Null),
+            registrations: Arc::default(),
             encoding: Encoding::default(),
             events: Vec::new(),
             history: History::default(),
@@ -433,9 +437,10 @@ impl State {
         project.advance_generators()?;
 
         if project.should_index
+            && let Ok(registrations) = self.registrations.try_lock()
+            && registrations.is_initialized
+            && (registrations.watches_files() || self.watch.start(root))
             && project.discovery.index.is_none()
-            && (project.has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
-                || self.watch.start(root))
         {
             project.discovery.index = Some(Arc::default());
         }

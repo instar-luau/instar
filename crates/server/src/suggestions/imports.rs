@@ -155,10 +155,7 @@ fn resolve(
                         None
                     };
 
-                    if should_defer
-                        && project
-                            .has_capability("/workspace/didChangeWatchedFiles/dynamicRegistration")
-                    {
+                    if should_defer && project.discovery.index.is_some() {
                         project.discovery.imports.insert(key, expression.clone());
                     }
 
