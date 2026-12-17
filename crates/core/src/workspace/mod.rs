@@ -25,8 +25,8 @@ pub use self::{
     instances::Sourcemap,
     model::Workspace,
     observations::Observations,
-    paths::is_module,
-    selection::{Access, Purpose},
+    paths::{is_module, is_source},
+    selection::{Access, Diagnostics, Purpose},
     symbols::{InvalidSource, SymbolOutcome},
     write::replace,
 };

@@ -1,14 +1,10 @@
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-    sync::Arc,
-};
+use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 use instar_bridge::{Frontend, Position as NativePosition, Range as NativeRange};
 
 use instar_core::{
     lint,
-    workspace::{Access, InvalidSource, Purpose, SymbolOutcome},
+    workspace::{Diagnostics, InvalidSource, Purpose, SymbolOutcome},
 };
 
 use tower_lsp_server::{
@@ -25,9 +21,7 @@ use crate::{
 };
 
 pub(crate) struct Batch {
-    checked: BTreeSet<String>,
-    open: BTreeSet<String>,
-    environments: BTreeMap<String, SymbolOutcome>,
+    checked: BTreeMap<String, SymbolOutcome>,
     sources: BTreeMap<String, Arc<str>>,
     findings: BTreeMap<String, Vec<Diagnostic>>,
     syntax: BTreeMap<String, Vec<Diagnostic>>,
@@ -36,14 +30,6 @@ pub(crate) struct Batch {
 }
 
 pub(crate) fn prepare(project: &mut Project) -> Result<(Batch, Vec<PublishDiagnosticsParams>)> {
-    let open: BTreeSet<_> = project
-        .documents
-        .owned()
-        .iter()
-        .filter(|(module, document)| document.version.is_some() && project.is_owner(module))
-        .map(|(module, _)| module.clone())
-        .collect();
-
     let should_check_workspace = project.should_index
         && project.configuration.diagnostic_scope == Scope::Workspace
         && project
@@ -52,88 +38,79 @@ pub(crate) fn prepare(project: &mut Project) -> Result<(Batch, Vec<PublishDiagno
             .try_exists()
             .map_err(failure)?;
 
-    let checked: BTreeSet<_> = if should_check_workspace {
-        project
-            .workspace
-            .select(&[], Purpose::Check, Access::Read)
-            .map_err(failure)?
-            .into_keys()
-            .chain(open.iter().cloned())
-            .filter(|module| project.is_owner(module))
-            .collect()
+    let mut modules = if should_check_workspace {
+        project.workspace.diagnostics().map_err(failure)?
     } else {
-        open.clone()
+        BTreeMap::new()
     };
 
-    let linted: BTreeSet<_> = if should_check_workspace {
-        project
-            .workspace
-            .select(&[], Purpose::Lint, Access::Read)
-            .map_err(failure)?
-            .into_keys()
-            .chain(open.iter().cloned())
-            .filter(|module| project.is_owner(module))
-            .collect()
-    } else {
-        open.clone()
-    };
+    for (module, _) in project
+        .documents
+        .owned()
+        .iter()
+        .filter(|(_, document)| document.version.is_some())
+    {
+        modules.insert(
+            module.clone(),
+            Diagnostics {
+                check: true,
+                lint: true,
+            },
+        );
+    }
 
-    let mut findings: BTreeMap<String, Vec<Diagnostic>> = checked
-        .union(&linted)
-        .map(|module| (module.clone(), Vec::new()))
-        .collect();
-
+    let mut checked = BTreeMap::new();
+    let mut findings = BTreeMap::new();
     let mut syntax: BTreeMap<String, Vec<Diagnostic>> = BTreeMap::new();
 
     let mut versions = BTreeMap::new();
     let mut sources = BTreeMap::new();
 
-    let mut environments = BTreeMap::new();
-
-    for module in checked.union(&linted) {
-        let symbols = project.workspace.symbols(module).map_err(failure)?;
-
-        environments.insert(module.clone(), symbols);
-    }
-
-    for (module, symbols) in &environments {
-        if let SymbolOutcome::Invalid(invalid) = symbols
-            && ((checked.contains(module)
-                && !project
-                    .workspace
-                    .is_excluded(module, Purpose::Check)
-                    .map_err(failure)?)
-                || (linted.contains(module)
-                    && !project
-                        .workspace
-                        .is_excluded(module, Purpose::Lint)
-                        .map_err(failure)?))
-        {
-            environment(project, module, invalid, &mut findings, &mut versions)?;
-        }
-    }
-
-    for module in &linted {
-        if project
-            .workspace
-            .is_excluded(module, Purpose::Lint)
-            .map_err(failure)?
-        {
+    for (module, selection) in modules {
+        if !project.is_owner(&module) {
             continue;
         }
 
-        let source = project.snapshot(module)?;
-        sources.insert(module.clone(), Arc::clone(&source.text));
-        let settings = project.workspace.linting(module).map_err(failure)?;
+        findings.entry(module.clone()).or_default();
+        let symbols = project.workspace.symbols(&module).map_err(failure)?;
 
-        let symbols = match &environments[module] {
-            SymbolOutcome::Ready(symbols) => symbols,
-            SymbolOutcome::Invalid(_) => continue,
+        let symbols: &SymbolOutcome = if selection.check {
+            checked.entry(module.clone()).or_insert(symbols)
+        } else {
+            &symbols
+        };
+
+        let should_lint = selection.lint
+            && !project
+                .workspace
+                .is_excluded(&module, Purpose::Lint)
+                .map_err(failure)?;
+
+        if let SymbolOutcome::Invalid(invalid) = symbols
+            && (should_lint
+                || selection.check
+                    && !project
+                        .workspace
+                        .is_excluded(&module, Purpose::Check)
+                        .map_err(failure)?)
+        {
+            environment(project, &module, invalid, &mut findings, &mut versions)?;
+        }
+
+        if !should_lint {
+            continue;
+        }
+
+        let source = project.snapshot(&module)?;
+        sources.insert(module.clone(), Arc::clone(&source.text));
+        let settings = project.workspace.linting(&module).map_err(failure)?;
+
+        let SymbolOutcome::Ready(symbols) = symbols else {
+            continue;
         };
 
         let result = source.findings(settings, Arc::clone(symbols));
-
-        let diagnostics = syntax.entry(module.clone()).or_default();
+        let diagnostics = syntax.entry(module).or_default();
 
         match result {
             Ok(findings) => {
@@ -162,28 +139,28 @@ pub(crate) fn prepare(project: &mut Project) -> Result<(Batch, Vec<PublishDiagno
         }
     }
 
-    let publications = publications(project, findings.clone(), syntax.clone(), &versions)?;
+    let mut preview = Vec::new();
 
-    project.published.extend(
-        findings
-            .iter()
-            .chain(&syntax)
-            .filter(|(_, diagnostics)| !diagnostics.is_empty())
-            .map(|(module, _)| module.clone()),
-    );
+    for (module, diagnostics) in &findings {
+        let lint = syntax.get(module).map_or(&[][..], Vec::as_slice);
+
+        if !diagnostics.is_empty() || !lint.is_empty() {
+            project.published.insert(module.clone());
+            let diagnostics = diagnostics.iter().chain(lint).cloned().collect();
+            preview.push(publication(project, module, diagnostics, &versions)?);
+        }
+    }
 
     Ok((
         Batch {
             checked,
-            open,
-            environments,
             sources,
             findings,
             syntax,
             versions,
             should_check_workspace,
         },
-        publications,
+        preview,
     ))
 }
 
@@ -194,8 +171,6 @@ pub(crate) fn check(
 ) -> Result<Vec<PublishDiagnosticsParams>> {
     let Batch {
         checked,
-        open,
-        environments,
         sources,
         mut findings,
         syntax,
@@ -209,11 +184,11 @@ pub(crate) fn check(
         }
     }
 
-    for module in &checked {
+    for module in checked.keys().skip(1) {
         frontend.queue(module).map_err(failure)?;
     }
 
-    for module in &checked {
+    for (module, symbols) in &checked {
         for diagnostic in frontend.check(module).map_err(failure)? {
             let is_physical =
                 !diagnostic.module.is_empty() && Path::new(&diagnostic.module).is_absolute();
@@ -224,7 +199,7 @@ pub(crate) fn check(
                 module
             };
 
-            let invalid = match &environments[module] {
+            let invalid = match symbols {
                 SymbolOutcome::Invalid(invalid) if invalid.path == Path::new(target) => {
                     Some(invalid)
                 }
@@ -245,7 +220,7 @@ pub(crate) fn check(
             };
 
             if !project.is_owner(destination)
-                || (!should_check_workspace && !open.contains(destination))
+                || (!should_check_workspace && !checked.contains_key(destination))
                 || project
                     .workspace
                     .is_excluded(destination, Purpose::Check)
@@ -326,22 +301,31 @@ fn publications(
         findings.entry(module.clone()).or_default();
     }
 
-    let mut publications = Vec::new();
+    findings
+        .into_iter()
+        .map(|(module, diagnostics)| publication(project, &module, diagnostics, versions))
+        .collect()
+}
 
-    for (module, diagnostics) in findings {
-        let uri = document::uri(Path::new(&module))?;
+fn publication(
+    project: &Project,
+    module: &str,
+    diagnostics: Vec<Diagnostic>,
+    versions: &BTreeMap<String, Option<i32>>,
+) -> Result<PublishDiagnosticsParams> {
+    let document = project.documents.get(module);
 
-        let version = versions.get(&module).copied().unwrap_or_else(|| {
-            project
-                .documents
-                .get(&module)
-                .and_then(|source| source.version)
-        });
+    let uri = match document {
+        Some(document) => document.uri.clone(),
+        None => document::uri(Path::new(module))?,
+    };
 
-        publications.push(diagnostics::publication(uri, version, diagnostics));
-    }
+    let version = versions
+        .get(module)
+        .copied()
+        .unwrap_or_else(|| document.and_then(|source| source.version));
 
-    Ok(publications)
+    Ok(diagnostics::publication(uri, version, diagnostics))
 }
 
 fn environment(

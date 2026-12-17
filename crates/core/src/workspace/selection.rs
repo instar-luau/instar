@@ -36,6 +36,16 @@ pub enum Access {
     Write,
 }
 
+/// Operations selected for a workspace diagnostic pass.
+#[derive(Clone, Copy)]
+pub struct Diagnostics {
+    /// Include this module in type checking.
+    pub check: bool,
+
+    /// Include this module in linting.
+    pub lint: bool,
+}
+
 pub(super) struct Selection<'configuration> {
     include: Option<&'configuration Patterns>,
     exclude: Option<&'configuration Patterns>,
@@ -84,6 +94,28 @@ impl Workspace {
         access: Access,
     ) -> Result<BTreeMap<String, PathBuf>, Error> {
         select(self, inputs, purpose, access)
+    }
+
+    /// Select check and lint inputs together, preserving their separate filters.
+    ///
+    /// # Errors
+    /// Inaccessible paths, invalid settings, or interrupted traversal.
+    pub fn diagnostics(&self) -> Result<BTreeMap<String, Diagnostics>, Error> {
+        let mut modules = BTreeMap::new();
+
+        visit(self, &self.root, None, |path| {
+            let filter = self.filter(path)?;
+            let check = Selection::new(&filter.configuration, Purpose::Check).is_match(path);
+            let lint = Selection::new(&filter.configuration, Purpose::Lint).is_match(path);
+
+            if check || lint {
+                modules.insert(paths::text(path)?, Diagnostics { check, lint });
+            }
+
+            Ok(())
+        })?;
+
+        Ok(modules)
     }
 
     /// Test exclusions independently of inclusion patterns.
@@ -206,15 +238,15 @@ pub(super) fn select(
     Ok(selected)
 }
 
-fn walk(
+fn visit(
     workspace: &Workspace,
     root: &Path,
     pattern: Option<&GlobMatcher>,
-    purpose: Purpose,
-    selected: &mut BTreeMap<String, PathBuf>,
+    mut accept: impl FnMut(&Path) -> Result<(), Error>,
 ) -> Result<(), Error> {
     let cancellation = workspace.cancellation.borrow().clone();
     let is_cancelled = &|| cancellation.is_cancelled();
+    process::interrupted(is_cancelled)?;
 
     for entry in WalkBuilder::new(root).standard_filters(false).build() {
         process::interrupted(is_cancelled)?;
@@ -224,15 +256,35 @@ fn walk(
         if entry.file_type().is_some_and(|kind| kind.is_file())
             && paths::is_source(path)
             && pattern.is_none_or(|pattern| pattern.is_match(path))
-            && is_selected(workspace, path, purpose)?
         {
+            accept(path)?;
+        }
+    }
+
+    Ok(())
+}
+
+fn walk(
+    workspace: &Workspace,
+    root: &Path,
+    pattern: Option<&GlobMatcher>,
+    purpose: Purpose,
+    selected: &mut BTreeMap<String, PathBuf>,
+) -> Result<(), Error> {
+    visit(workspace, root, pattern, |path| {
+        if is_selected(workspace, path, purpose)? {
             selected
                 .entry(paths::text(path)?)
                 .or_insert_with(|| root.to_owned());
         }
-    }
+
+        Ok(())
+    })?;
 
     if matches!(purpose, Purpose::Index) {
+        let cancellation = workspace.cancellation.borrow().clone();
+        let is_cancelled = &|| cancellation.is_cancelled();
+
         for module in workspace.sources.borrow().keys() {
             process::interrupted(is_cancelled)?;
             let path = Path::new(module);
