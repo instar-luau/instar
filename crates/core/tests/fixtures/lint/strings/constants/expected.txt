@@ -3,7 +3,7 @@
         rule: "UnknownType",
         severity: Warning,
         range: 78..85,
-        message: "Type name `strng` is not recognized by this check.",
+        message: "`strng` is not a known result of this type query.",
         fixes: [],
     },
     Finding {

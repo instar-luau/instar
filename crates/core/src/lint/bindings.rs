@@ -373,7 +373,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                     context.emit(
                         binding.declaration,
                         "ignored_pcall_result",
-                        "The success result of this protected call is never read.",
+                        "Unchecked success flag; failures go unnoticed.",
                     );
                 }
             }
@@ -415,7 +415,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                     context.emit(
                         *write,
                         "BuiltinGlobalWrite",
-                        &format!("Assignment writes to declared global `{name}`."),
+                        &format!("Overwrites declared global `{name}`."),
                     );
                 }
             }
@@ -425,7 +425,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                     context.emit(
                         *write,
                         "unscoped_variables",
-                        &format!("Assignment writes to undeclared global `{name}`."),
+                        &format!("Creates global `{name}`. Use `local` for block scope."),
                     );
                 }
             }
@@ -441,7 +441,7 @@ pub(super) fn finish(context: &mut Context<'_, '_>) {
                 context.emit(
                     *first,
                     "GlobalUsedAsLocal",
-                    &format!("Global `{name}` may be intended as a local binding."),
+                    &format!("Use `local` to keep `{name}` inside this function."),
                 );
             }
 

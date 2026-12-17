@@ -83,7 +83,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         node,
                         "compare_nan",
-                        "Comparison with NaN has a fixed result.",
+                        "With NaN, `==` is false and `~=` is true.",
                     );
                 }
 
@@ -94,7 +94,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         node,
                         "constant_table_comparison",
-                        "Fresh tables are compared by identity.",
+                        "Comparing with `{}` tests identity, not emptiness.",
                     );
                 }
             }
@@ -129,7 +129,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                 context.emit(
                     node,
                     "mixed_table",
-                    "Table mixes positional and keyed entries.",
+                    "Mixed list and keyed entries. Length ignores named fields.",
                 );
             }
         }
@@ -197,7 +197,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                         context.emit_with_fixes(
                             if is_fixable { node } else { target.node },
                             "self_assignment",
-                            "Assignment leaves a value unchanged.",
+                            "This assignment leaves the value unchanged.",
                             fixes,
                         );
                     }
@@ -214,7 +214,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         node,
                         "string_concat_in_loop",
-                        "String concatenation inside a loop can cause quadratic copying.",
+                        "Use `table.concat` to avoid copying the growing string each iteration.",
                     );
                 }
             }
@@ -229,7 +229,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             context.emit(
                 node,
                 "string_concat_in_loop",
-                "String concatenation inside a loop can cause quadratic copying.",
+                "Use `table.concat` to avoid copying the growing string each iteration.",
             );
         }
 
@@ -324,7 +324,7 @@ fn binary(
                     context.emit(
                         literal,
                         "UnknownType",
-                        &format!("Type name `{name}` is not recognized by this check."),
+                        &format!("`{name}` is not a known result of this type query."),
                     );
                 }
             }
@@ -346,7 +346,7 @@ fn binary(
         context.emit(
             node,
             "MisleadingAndOr",
-            "This `and`/`or` expression always evaluates its second alternative.",
+            "The `or` branch always runs because the `and` result is falsy.",
         );
     }
 }

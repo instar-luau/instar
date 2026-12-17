@@ -79,7 +79,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
 fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
     let tree = context.tree;
     let is_zero = |node| is_constant(tree, node, 0.0);
-    let base = "uses index 0 but arrays are 1-based; did you mean 1 instead?";
+    let base = "uses index 0; arrays start at 1.";
 
     match (name, arguments) {
         (b"insert", [target, position, _, ..]) => {
@@ -95,7 +95,7 @@ fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
                 context.emit(
                     *position,
                     "TableOperations",
-                    "`table.insert` inserts the value before the last element; remove the position or parenthesize it to silence.",
+                    "`#t` inserts before the last item. Omit it to append.",
                 );
             }
 
@@ -103,7 +103,7 @@ fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
                 context.emit(
                     *position,
                     "TableOperations",
-                    "`table.insert` appends the value; remove the position for efficiency.",
+                    "`table.insert(t, value)` already appends at `#t + 1`.",
                 );
             }
         }
@@ -121,7 +121,7 @@ fn table(context: &mut Context<'_, '_>, name: &[u8], arguments: &[NodeIndex]) {
                 context.emit(
                     *position,
                     "TableOperations",
-                    "`table.remove` removes the value before the last element; remove the position or parenthesize it to silence.",
+                    "`#t - 1` removes the second-to-last item. Omit it to remove the last.",
                 );
             }
         }

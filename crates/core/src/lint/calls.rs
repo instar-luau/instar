@@ -82,7 +82,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                 context.emit(
                     node,
                     "roblox_prefer_get_players",
-                    "This call uses `GetChildren` on the `Players` service; use `Players:GetPlayers()` to select players.",
+                    "`GetChildren()` can include non-players. Use `Players:GetPlayers()`.",
                 );
             }
         }
@@ -100,7 +100,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         *call,
                         "ignored_pcall_result",
-                        "Protected-call result is discarded.",
+                        "Check the success flag to catch errors.",
                     );
                 }
 
@@ -135,7 +135,7 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
         context.emit(
             node,
             "type_check_inside_call",
-            "A comparison is passed to `type` or `typeof`; check whether the comparison belongs outside the call.",
+            "Compare outside the call: `type(x) == 'number'`.",
         );
     }
 
@@ -161,14 +161,14 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
                 context.emit(
                     node,
                     "non_const_require",
-                    "The `require` argument is not statically known.",
+                    "Expected a known path or instance in `require`.",
                 );
             }
         } else {
             context.emit(
                 node,
                 "non_const_require",
-                "This `require` call does not have exactly one argument.",
+                "`require` expects one path or instance.",
             );
         }
     }
@@ -193,14 +193,14 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
                 context.emit(
                     node,
                     "roblox_incorrect_color3_new_bounds",
-                    "A `Color3.new` argument is outside the range from 0 to 1.",
+                    "`Color3.new` takes 0–1. Use `Color3.fromRGB` for 0–255.",
                 );
             } else if path == "UDim2.new" {
                 if arguments.len() == 2 {
                     context.emit(
                         node,
                         "roblox_suspicious_udim2_new",
-                        "This `UDim2.new` call has two arguments; check the constructor overload.",
+                        "Two numbers set X scale and offset. Both axes need two `UDim` values or four numbers.",
                     );
                 } else if let [
                     horizontal_scale,
@@ -217,7 +217,7 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
                     context.emit(
                         node,
                         "roblox_manual_fromscale_or_fromoffset",
-                        "This `UDim2.new` call has zero scale or offset components; consider `UDim2.fromScale` or `UDim2.fromOffset`.",
+                        "Zero offsets: use `UDim2.fromScale`. Zero scales: use `UDim2.fromOffset`.",
                     );
                 }
             }
@@ -240,7 +240,7 @@ fn call(context: &mut Context<'_, '_>, node: NodeIndex, callee: NodeIndex, argum
         context.emit(
             node,
             "loop_invariant_call",
-            "This numeric call has a loop-invariant argument.",
+            "The argument is constant. Compute this before the loop.",
         );
     }
 }

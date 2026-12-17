@@ -10,7 +10,7 @@
         rule: "ignored_pcall_result",
         severity: Warning,
         range: 47..67,
-        message: "Protected-call result is discarded.",
+        message: "Check the success flag to catch errors.",
         fixes: [],
     },
     Finding {
@@ -59,7 +59,7 @@
         rule: "unscoped_variables",
         severity: Warning,
         range: 24..30,
-        message: "Assignment writes to undeclared global `shared`.",
+        message: "Creates global `shared`. Use `local` for block scope.",
         fixes: [],
     },
     Finding {

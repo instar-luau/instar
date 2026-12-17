@@ -162,9 +162,7 @@ fn format(data: &[u8]) -> Option<&'static str> {
                 None => return Some("unfinished format specifier"),
 
                 Some(byte) if !is_member(b"cdiouxXeEfgGqs*", *byte) => {
-                    return Some(
-                        "invalid format specifier: must be a string format specifier or %",
-                    );
+                    return Some("expected a conversion like `%s` or a literal `%%`");
                 }
 
                 Some(_) => {}
@@ -188,7 +186,7 @@ fn pack(data: &[u8], is_fixed: bool) -> Option<&'static str> {
         }
 
         if byte == b'c' && !is_digit(data, index + 1) {
-            return Some("fixed-sized string format must specify the size");
+            return Some("`c` needs a byte count, e.g. `c8`");
         }
 
         if byte == b'X'
@@ -200,7 +198,7 @@ fn pack(data: &[u8], is_fixed: bool) -> Option<&'static str> {
         }
 
         if is_fixed && matches!(byte, b'z' | b's') {
-            return Some("pack specifier must be fixed-size");
+            return Some("`string.packsize` requires fixed sizes, excluding `s` and `z`");
         }
 
         if matches!(byte, b'!' | b'i' | b'I' | b'c' | b's') && is_digit(data, index + 1) {
@@ -212,7 +210,7 @@ fn pack(data: &[u8], is_fixed: bool) -> Option<&'static str> {
             }
 
             if is_digit(data, index + 1) {
-                return Some("size specifier is too large");
+                return Some("size exceeds the integer range");
             }
 
             if byte != b'c' && !(1..=16).contains(&size) {
@@ -249,7 +247,7 @@ fn set(data: &[u8]) -> Option<&'static str> {
             }
 
             if data[index].is_ascii_digit() {
-                return Some("sets can not contain capture references");
+                return Some("sets cannot contain capture references");
             }
 
             if let Some(error) = class(data, index) {
@@ -287,15 +285,15 @@ fn pattern(data: &[u8]) -> Result<u8, &'static str> {
                     let capture = byte - b'0';
 
                     if capture == 0 {
-                        return Err("invalid capture reference, must be 1-9");
+                        return Err("capture references must be 1–9");
                     }
 
                     if capture > total {
-                        return Err("invalid capture reference, must refer to a valid capture");
+                        return Err("the referenced capture does not exist");
                     }
 
                     if open.contains(&capture) {
-                        return Err("invalid capture reference, must refer to a closed capture");
+                        return Err("the referenced capture is still open");
                     }
                 } else if byte == b'b' {
                     if index + 2 >= data.len() {
@@ -371,7 +369,7 @@ fn replacement(data: &[u8], captures: Option<u8>) -> Option<&'static str> {
             }
 
             if byte.is_ascii_digit() && captures.is_some_and(|count| byte - b'0' > count) {
-                return Some("invalid capture index, must refer to pattern capture");
+                return Some("no matching capture in the pattern");
             }
         }
 
@@ -393,14 +391,12 @@ fn date(data: &[u8]) -> Option<&'static str> {
             };
 
             if byte != b'%' && !is_member(b"aAbBcdHIjmMpSUwWxXyYzZ", byte) {
-                return Some(
-                    "unexpected replacement character; must be a date format specifier or %",
-                );
+                return Some("expected a date conversion like `%Y` or a literal `%%`");
             }
         }
 
         if data[index] == 0 {
-            return Some("date format can not contain null characters");
+            return Some("date formats cannot contain null characters");
         }
 
         index += 1;

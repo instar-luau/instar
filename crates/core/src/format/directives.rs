@@ -185,10 +185,7 @@ pub(crate) fn collect(tree: &Tree<'_>) -> Result<Directives, Error> {
             let (scope, kind) = match command.trim() {
                 "off" | "ignore start" => {
                     if formatting.is_some() {
-                        return Err(Error::input(
-                            location,
-                            "Formatting regions cannot be nested.",
-                        ));
+                        return Err(Error::input(location, "Formatting regions cannot nest."));
                     }
 
                     formatting = Some(Directive {
@@ -231,7 +228,13 @@ pub(crate) fn collect(tree: &Tree<'_>) -> Result<Directives, Error> {
                 ),
 
                 "ignore all" => (0..tree.source.len(), Kind::Remainder),
-                _ => return Err(Error::input(location, "Unknown formatting directive.")),
+
+                _ => {
+                    return Err(Error::input(
+                        location,
+                        "Expected `off`, `on`, `ignore`, `ignore all`, `ignore start` or `ignore end`.",
+                    ));
+                }
             };
 
             Directive { scope, kind }
@@ -277,7 +280,7 @@ pub(crate) fn collect(tree: &Tree<'_>) -> Result<Directives, Error> {
                 _ => {
                     return Err(Error::input(
                         location,
-                        "Lint suppression directive is not recognized.",
+                        "Expected `ignore`, `off` or `on` after `instar-lint`.",
                     ));
                 }
             };

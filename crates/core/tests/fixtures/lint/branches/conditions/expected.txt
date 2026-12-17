@@ -3,7 +3,7 @@
         rule: "constant_condition",
         severity: Warning,
         range: 16..20,
-        message: "Condition has a fixed truth value.",
+        message: "This condition is always truthy.",
         fixes: [],
     },
     Finding {
@@ -69,7 +69,7 @@
         rule: "else_after_return",
         severity: Warning,
         range: 170..188,
-        message: "An `else` branch follows branches that return.",
+        message: "All earlier branches return. Drop the `else`.",
         fixes: [],
     },
     Finding {

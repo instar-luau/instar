@@ -331,10 +331,10 @@ pub(super) fn comments(context: &mut Context<'_, '_>) {
                 }
 
                 ["native", ..] => Some("The `native` directive has unexpected trailing arguments."),
-                _ => Some("Comment directive is not recognized."),
+                _ => Some("Unknown `--!` directive."),
             }
         } else {
-            Some("Comment directive appears after the first non-comment token.")
+            Some("Move the directive above the first line of code.")
         };
 
         if let Some(message) = message {

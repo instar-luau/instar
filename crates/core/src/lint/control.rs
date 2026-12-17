@@ -45,7 +45,11 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
         NodeKind::NumericFor {
             step: Some(step), ..
         } if context.is_active(&["zero_step_loop"]) && number(tree, *step) == Some(0.0) => {
-            context.emit(*step, "zero_step_loop", "Numeric loop step is zero.");
+            context.emit(
+                *step,
+                "zero_step_loop",
+                "A zero step never advances the counter.",
+            );
         }
 
         NodeKind::While { body, .. }
@@ -121,7 +125,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         *otherwise,
                         "else_after_return",
-                        "An `else` branch follows branches that return.",
+                        "All earlier branches return. Drop the `else`.",
                     );
                 }
 
@@ -206,7 +210,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     context.emit(
                         statement.node,
                         "almost_swapped",
-                        "Sequential assignments overwrite a value instead of swapping the values.",
+                        "Swap before overwriting either value: `a, b = b, a`.",
                     );
                 }
 
@@ -285,12 +289,10 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
             let message = if is_length(*start)
                 && (end_number == Some(0.0) || end_number == Some(1.0))
             {
-                Some(
-                    "This loop starts at a length and uses the default positive step; check the direction.",
-                )
+                Some("Use step -1 to count down from the length.")
             } else if let Some((start, end)) = start_number.zip(end_number) {
                 if start > end {
-                    Some("Loop start exceeds its end, but the default step is positive.")
+                    Some("Descending bounds with step +1 skip the loop.")
                 } else if (start + (end - start).floor()).partial_cmp(&end) != Some(Ordering::Equal)
                 {
                     Some("The default loop step does not reach the end value exactly.")
@@ -298,9 +300,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                     None
                 }
             } else if start_number == Some(0.0) && is_length(*end) {
-                Some(
-                    "This loop starts at `0` and ends at a length; check whether indexing should start at `1`.",
-                )
+                Some("Looping from 0 through `#t` adds an extra iteration.")
             } else {
                 None
             };
@@ -334,7 +334,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                 context.emit_range(
                     range,
                     "ImplicitReturn",
-                    "Function can implicitly return no values despite an explicit value return.",
+                    "Only some paths return a value.",
                     Vec::new(),
                 );
             }
@@ -373,7 +373,7 @@ pub(super) fn check(context: &mut Context<'_, '_>, node: NodeIndex) {
                 context.emit(
                     node,
                     "manual_table_clone",
-                    "This loop copies table entries; consider `table.clone`.",
+                    "Use `table.clone` for a shallow copy.",
                 );
             }
         }
@@ -386,11 +386,17 @@ fn condition(context: &mut Context<'_, '_>, condition: NodeIndex) {
     let tree = context.tree;
     let unwrapped = unwrap(tree, condition);
 
-    if context.is_active(&["constant_condition"]) && is_truthy(tree, unwrapped).is_some() {
+    if context.is_active(&["constant_condition"])
+        && let Some(is_true) = is_truthy(tree, unwrapped)
+    {
         context.emit(
             condition,
             "constant_condition",
-            "Condition has a fixed truth value.",
+            if is_true {
+                "This condition is always truthy."
+            } else {
+                "This condition is always falsy."
+            },
         );
     }
 

@@ -10,7 +10,7 @@
         rule: "mixed_table",
         severity: Warning,
         range: 15..33,
-        message: "Table mixes positional and keyed entries.",
+        message: "Mixed list and keyed entries. Length ignores named fields.",
         fixes: [],
     },
     Finding {
@@ -24,14 +24,14 @@
         rule: "type_check_inside_call",
         severity: Warning,
         range: 88..115,
-        message: "A comparison is passed to `type` or `typeof`; check whether the comparison belongs outside the call.",
+        message: "Compare outside the call: `type(x) == 'number'`.",
         fixes: [],
     },
     Finding {
         rule: "constant_table_comparison",
         severity: Warning,
         range: 123..135,
-        message: "Fresh tables are compared by identity.",
+        message: "Comparing with `{}` tests identity, not emptiness.",
         fixes: [],
     },
     Finding {
@@ -45,7 +45,7 @@
         rule: "compare_nan",
         severity: Warning,
         range: 137..151,
-        message: "Comparison with NaN has a fixed result.",
+        message: "With NaN, `==` is false and `~=` is true.",
         fixes: [],
     },
     Finding {

@@ -117,7 +117,12 @@ pub(super) fn suppress(
 
                 ["ignore", "all", rules @ ..] => (0..source.len(), rules.join(" "), false),
                 ["ignore", rules @ ..] => (following()?, rules.join(" "), false),
-                _ => return Err(invalid("Lint suppression directive is not recognized.")),
+
+                _ => {
+                    return Err(invalid(
+                        "Expected `ignore`, `off` or `on` after `instar-lint`.",
+                    ));
+                }
             }
         } else if let Some(names) = body.strip_prefix("instar-ignore") {
             (following()?, names.to_owned(), false)
@@ -173,7 +178,7 @@ pub(super) fn suppress(
     Ok(())
 }
 
-/// Return the edit that disables a finding's rule for its innermost statement starting a line.
+/// Suppress the finding on the innermost enclosing statement that starts a line.
 #[must_use]
 pub fn suppression(source: &str, finding: &Finding) -> Option<Fix> {
     let prefix = prefix(source);
