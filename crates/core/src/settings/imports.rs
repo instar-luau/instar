@@ -1,4 +1,4 @@
-//! Automatic import discovery boundaries and filters.
+//! Filters for automatic import suggestions.
 
 use std::path::{Path, PathBuf};
 
@@ -9,17 +9,17 @@ use serde::{Deserialize, Serialize};
 
 use super::source::Source;
 
-/// Project-owned automatic import discovery policy.
+/// Modules and exports eligible for completion.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Dependency directory globs relative to their defining configuration file.
+    /// Dependency directory globs relative to this file.
     pub roots: Vec<String>,
 
-    /// Allowed auto-import candidates; an empty list allows all candidates.
+    /// Allow matching suggestions. `[]` allows all.
     pub include: Vec<Selector>,
 
-    /// Excluded auto-import candidates, taking precedence over inclusions.
+    /// Hide matches even when explicitly included.
     pub exclude: Vec<Selector>,
 
     #[serde(skip)]
@@ -32,42 +32,42 @@ pub struct Configuration {
     exclusion: Vec<Filter>,
 }
 
-/// A module glob or a selector for individual auto-import candidates.
+/// Select a whole module or individual exports.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(untagged)]
 pub enum Selector {
-    /// Match all candidates from modules matching this glob.
+    /// Match a path and all its exports.
     Module(String),
 
-    /// Match candidates that satisfy every supplied field.
+    /// Require every supplied condition.
     Candidate(Candidate),
 }
 
-/// Conditions for a module-backed auto-import candidate.
+/// Specify at least one of `module`, `name` and `kind`.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Candidate {
-    /// Module path glob relative to the defining configuration file.
+    /// Path glob relative to this file.
     pub module: Option<String>,
 
-    /// Exact, case-sensitive candidate name.
+    /// Exact, case-sensitive import name.
     pub name: Option<String>,
 
-    /// Auto-import candidate kind.
+    /// Limit matches by declaration type.
     pub kind: Option<Kind>,
 }
 
-/// The declaration that a module-backed auto-import introduces.
+/// Binding introduced by the import.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
-    /// A binding for the whole module.
+    /// Bind the result of `require`.
     Module,
 
-    /// A binding for a runtime export.
+    /// Bind a property of the returned value.
     Member,
 
-    /// An exported type alias.
+    /// Forward an exported type alias.
     Type,
 }
 
@@ -87,7 +87,7 @@ impl Configuration {
         Ok(())
     }
 
-    /// Return whether the filters allow this auto-import candidate.
+    /// A match must pass inclusion and avoid all exclusions.
     #[must_use]
     pub fn can_import(&self, path: &Path, kind: Kind, name: &str) -> bool {
         let matches = |filter: &Filter| {
@@ -102,7 +102,8 @@ impl Configuration {
             && !self.exclusion.iter().any(matches)
     }
 
-    /// Return whether any member or type could be suggested before inspecting the module.
+    /// Check for possible suggestions before inspecting exports. Name-only exclusions cannot rule
+    /// out a module.
     #[must_use]
     pub fn can_discover_exports(&self, path: &Path) -> bool {
         [Kind::Member, Kind::Type].into_iter().any(|kind| {
@@ -118,7 +119,7 @@ impl Configuration {
         })
     }
 
-    /// Return the outermost configured dependency root containing a module.
+    /// Outermost dependency root containing the module.
     #[must_use]
     pub fn dependency_root<'path>(&self, path: &'path Path) -> Option<&'path Path> {
         path.parent()?

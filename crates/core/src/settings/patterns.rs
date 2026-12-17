@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use super::source::Source;
 
-/// Ordered selection rules relative to their defining configuration file.
+/// Ordered matches relative to the defining configuration file.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(transparent)]
 pub struct Patterns {

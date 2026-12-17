@@ -16,10 +16,10 @@ struct Selection {
     proposed: Range<usize>,
 }
 
-/// Format a selected byte range, expanding it to complete syntax statements.
+/// Expand the byte range to whole statements before formatting.
 ///
 /// # Errors
-/// Returns invalid ranges, malformed syntax or directives, or failed preservation checks.
+/// Invalid range, syntax or directives, or failed preservation checks.
 pub fn range(
     source: &str,
     configuration: &Prepared,

@@ -1,69 +1,69 @@
 use std::{error::Error as Failure, fmt};
 
-/// A host callback or native frontend failure.
+/// Failure preventing normal source diagnostics.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// An operational failure reported by the host.
+    /// Host callback failed; retains its cause.
     #[error(transparent)]
     Host(HostError),
 
-    /// An incompatible frontend temporarily owns the process-wide native flags.
+    /// A live frontend holds incompatible process-wide flags.
     #[error("Different Luau flag settings are already in use by another frontend.")]
     FlagsBusy,
 
-    /// A failure raised by native Luau analysis.
+    /// Luau failed or returned invalid data.
     #[error("{reason}")]
     Native {
-        /// The native failure message.
+        /// Explanation from Luau or bridge validation.
         reason: String,
     },
 }
 
-/// An operational host failure with its module and callback context.
+/// Failed host request and its original cause.
 #[derive(Debug, thiserror::Error)]
 #[error("Could not {operation} for module `{module}`.")]
 pub struct HostError {
-    /// The host module identifier involved in the failure.
+    /// Key passed to the failed callback.
     pub module: String,
 
-    /// The callback operation that failed.
+    /// Lookup that triggered the error.
     pub operation: Operation,
 
-    /// The underlying host failure.
+    /// Original host error for downcasting.
     pub source: Box<dyn Failure + Send + Sync>,
 }
 
-/// A host callback operation.
+/// Host request identified in an error.
 #[derive(Copy, Clone, Debug, Eq, Hash, PartialEq)]
 pub enum Operation {
-    /// Load module source text.
+    /// Read the module snapshot.
     Source,
 
-    /// Find a parent navigation context.
+    /// Follow `..` from a module.
     Parent,
 
-    /// Find a child navigation context.
+    /// Look up one path component.
     Child,
 
-    /// List child navigation contexts.
+    /// List possible path completions.
     Children,
 
-    /// Resolve an alias.
+    /// Resolve an `@` prefix.
     Alias,
 
-    /// List aliases in a module's scope.
+    /// List visible alias prefixes.
     Aliases,
 
-    /// Resolve type-checking configuration.
+    /// Resolve inherited module settings.
     Configuration,
 
-    /// Load declarations and capabilities for a named environment.
+    /// Load named declarations and permissions.
     Environment,
 
-    /// Resolve frontend-wide native flags.
+    /// Read process-wide Luau settings.
     Flags,
 
-    /// Load an instance hierarchy.
+    /// Load the tree for `script` and `game`.
     Hierarchy,
 }
 

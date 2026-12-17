@@ -1,4 +1,4 @@
-//! Source selection across folder configurations.
+//! Nested exclusions and re-inclusion of files excluded by parents.
 
 use std::{error::Error, fs, process::Command};
 

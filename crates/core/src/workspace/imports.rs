@@ -12,28 +12,28 @@ use crate::syntax::literal::quoted;
 
 use super::{Error, Workspace, environment, host, instances, paths};
 
-/// Navigation and expression form for a generated require argument.
+/// Navigation used to generate a `require` argument.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ImportStyle {
-    /// An instance expression in the source's hierarchy.
+    /// Instance expression targeting one `ModuleScript`.
     Instance,
 
-    /// A string using the source's default navigation context.
+    /// String path using instance navigation when mapped.
     String,
 
-    /// A filesystem string regardless of the source's instance mappings.
+    /// String path ignoring instance mappings.
     Filesystem,
 }
 
 impl Workspace {
-    /// Generate a require argument for a source, using strings or instance navigation.
+    /// Generate an unambiguous `require` argument. Self-imports and unreachable targets
+    /// return `None`.
     ///
-    /// String targets use the shortest path that resolves to the target, checked with the resolver.
-    /// Future filesystem paths use lexical navigation beneath their nearest existing ancestor.
-    /// Instance targets must identify one `ModuleScript` in the requiring source's hierarchy.
+    /// Prefer the shortest string path, breaking ties alphabetically. Planned moves use the nearest existing
+    /// ancestor.
     ///
     /// # Errors
-    /// Returns inaccessible paths, invalid configuration, or unavailable sourcemaps.
+    /// Inaccessible paths, invalid settings, missing maps or resolution errors.
     pub fn import(
         &self,
         frontend: &mut Frontend<'_>,
@@ -131,10 +131,11 @@ impl Workspace {
         Ok(None)
     }
 
-    /// Check an auto-import's client/server compatibility.
+    /// Reject client-to-server and server-to-client imports. Shared modules work on either side.
+    /// `Script` uses `.client.lua` or `.client.luau` for client execution, otherwise server.
     ///
     /// # Errors
-    /// Returns path, configuration, or sourcemap errors.
+    /// Inaccessible paths, invalid settings or unavailable instance trees.
     pub fn can_import(&self, module: &str, target: &str) -> Result<bool, Error> {
         let module = identity(&self.root.join(module))?;
         let target = paths::text(&identity(&self.root.join(target))?)?;
@@ -179,7 +180,6 @@ impl Runtime {
             "LocalScript" => return Self::Client,
 
             "Script" => {
-                // shortcut: missing RunContext metadata, use it when available.
                 return if instances[index].module.as_deref().is_some_and(|path| {
                     path.ends_with(".client.lua") || path.ends_with(".client.luau")
                 }) {

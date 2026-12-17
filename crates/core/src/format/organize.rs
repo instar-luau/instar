@@ -11,10 +11,10 @@ use crate::{
     syntax,
 };
 
-/// Reorder recognized imports without formatting other source text.
+/// Reorder imports without reformatting other code.
 ///
 /// # Errors
-/// Returns malformed syntax or directives, or a failed preservation check.
+/// Invalid syntax or directives, overlapping edits or failed preservation checks.
 pub fn organize(source: &str, configuration: &Prepared) -> Result<Vec<Edit>, Error> {
     let prefix = syntax::prefix(source);
     let result = organized(&source[prefix..], configuration);

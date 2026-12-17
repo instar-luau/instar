@@ -1,4 +1,4 @@
-//! Configured lint rules and validated source corrections.
+//! Luau diagnostics and source-checked fixes.
 
 mod bindings;
 mod calls;

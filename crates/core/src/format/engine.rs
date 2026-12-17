@@ -10,12 +10,10 @@ use crate::{
     syntax,
 };
 
-/// Format a complete UTF-8 Luau source using the supplied configuration.
-///
-/// Preserves an encoding marker and formatting-disabled regions.
+/// Format the document, preserving its byte order mark and disabled regions.
 ///
 /// # Errors
-/// Returns malformed syntax or directives, or a failed preservation check.
+/// Invalid syntax, conflicting directives or failed preservation checks.
 pub fn format(source: &str, configuration: &Prepared) -> Result<String, Error> {
     let prefix = syntax::prefix(source);
     let result = formatted(&source[prefix..], configuration);

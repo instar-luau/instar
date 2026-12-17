@@ -1,4 +1,4 @@
-//! Typed `instar.toml` configuration, schema generation, and layered loading.
+//! Layered `instar.toml` loading and schema generation.
 
 pub mod check;
 pub mod environment;

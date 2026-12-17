@@ -5,17 +5,17 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::settings::format::{Configuration, Group, StandardGroup};
 
-/// Immutable formatting settings with validated module-path matchers.
+/// Formatting options with reusable import matchers.
 pub struct Prepared {
     configuration: Configuration,
     groups: Vec<Matcher>,
 }
 
 impl Prepared {
-    /// Validate settings and compile module-path groups for reuse.
+    /// Compile import groups in priority order.
     ///
     /// # Errors
-    /// Returns invalid group names, duplicate names, or malformed patterns.
+    /// Blank, reserved or duplicate names, missing patterns or invalid globs.
     pub fn new(configuration: &Configuration) -> Result<Self, Box<Error>> {
         let mut names = BTreeSet::new();
         let mut groups = Vec::with_capacity(configuration.require.groups.len());
@@ -74,13 +74,13 @@ impl Prepared {
         })
     }
 
-    /// Return the settings used to prepare this configuration.
+    /// Original options used to compile the matchers.
     #[must_use]
     pub fn settings(&self) -> &Configuration {
         &self.configuration
     }
 
-    /// Return the first matching require group, or the trailing unclassified group.
+    /// First matching index, or the group count for unmatched paths.
     #[must_use]
     pub fn group(&self, path: &str) -> usize {
         self.groups

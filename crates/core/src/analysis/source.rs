@@ -85,7 +85,7 @@ pub(super) fn resolve(source: &str) -> Resolution {
     Resolution::new(&tree, &Bindings::new(&tree))
 }
 
-/// Outlines complete or incomplete source, producing the same symbols as [`analyze`].
+/// Extract the same outline as [`analyze`] without full analysis.
 #[must_use]
 pub fn symbols(source: &str) -> Vec<Symbol> {
     let (tree, prefix) = parse(source);
@@ -93,7 +93,7 @@ pub fn symbols(source: &str) -> Vec<Symbol> {
     outline(&tree, tree.root, prefix)
 }
 
-/// Analyzes complete or incomplete source without applying strict lint or format validation.
+/// Extract editor data even from incomplete source.
 #[must_use]
 pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
     let source = source.into();
@@ -337,7 +337,7 @@ pub fn analyze(source: impl Into<Arc<str>>) -> Analysis {
 }
 
 impl Analysis {
-    /// Returns nested source selections from the smallest token to the complete document.
+    /// Nested selections, smallest first. Invalid byte offsets yield no ranges.
     #[must_use]
     pub fn selection(&self, offset: usize) -> Vec<Range<usize>> {
         if !self.source.is_char_boundary(offset) {

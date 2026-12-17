@@ -5,147 +5,147 @@ use crate::{
     SourceLocation, bridge::bindings, error::Error,
 };
 
-/// Luau-printed type or declaration text.
+/// Inline and expanded renderings of one type or declaration.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Presentation {
-    /// Single-line editor text.
+    /// Single line for lists and hints.
     pub compact: String,
 
-    /// Expanded editor text.
+    /// Multiline text for inspection.
     pub expanded: String,
 
-    /// Whether the printer produced complete, valid type information.
+    /// False for abbreviated or invalid types.
     pub is_complete: bool,
 }
 
-/// Owned semantic hover information.
+/// Declaration and help for a hovered name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Hover {
-    /// Exact selected source component.
+    /// Highlight only the selected name component.
     pub location: SourceLocation,
 
-    /// Printed declaration or selected type.
+    /// Declaration or inferred type above the help text.
     pub presentation: String,
 
-    /// Catalog and declaration documentation references.
+    /// Catalog key and fallback declarations.
     pub documentation: Documentation,
 
-    /// Whether the presentation names a documented library or constructor namespace.
+    /// Identifies a library or constructor namespace.
     pub is_namespace: bool,
 
-    /// Whether the method signature has an implicit receiver.
+    /// Method takes an implicit `self`.
     pub has_receiver: bool,
 }
 
-/// An owned native completion candidate.
+/// Display, insertion and ranking data for one suggestion.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Completion {
-    /// Candidate name.
+    /// Display name; insert `insert_text` instead.
     pub label: String,
 
-    /// Candidate category.
+    /// Kind of item to insert.
     pub kind: CompletionKind,
 
-    /// Native syntax context at the completion cursor.
+    /// Cursor syntax before insertion.
     pub context: CompletionContext,
 
-    /// Whether the candidate is callable.
+    /// Candidate can be called.
     pub is_function: bool,
 
-    /// Whether every callable overload has an implicit receiver.
+    /// Every overload has an implicit receiver.
     pub has_receiver: bool,
 
-    /// Available printed type.
+    /// Display type, if available.
     pub presentation: Option<String>,
 
-    /// Request-local semantic equivalence group, or zero when unproven.
+    /// Request-local type group; zero means equivalence is unknown.
     pub equivalence: usize,
 
-    /// Catalog and declaration documentation references.
+    /// Help sources for this candidate.
     pub documentation: Documentation,
 
-    /// Exact insertion text, never presentation text.
+    /// Source text to insert verbatim.
     pub insert_text: String,
 
-    /// Recommended call parentheses following the insertion text.
+    /// Cursor placement after call completion.
     pub parentheses: Parentheses,
 
-    /// Source replacement range.
+    /// Partial name to replace.
     pub replacement: SourceLocation,
 
-    /// Range of a preceding dot to replace with a colon.
+    /// Dot to replace with a colon.
     pub operation: Option<Range>,
 
-    /// Whether the candidate is deprecated.
+    /// Mark as deprecated in the list.
     pub is_deprecated: bool,
 
-    /// How the candidate fits the type expected at the cursor.
+    /// Match against the expected type before or after calling.
     pub fit: Fit,
 
-    /// Where the candidate is declared.
+    /// Locality for ranking suggestions.
     pub origin: Origin,
 }
 
-/// One visible call parameter.
+/// Caller-visible parameter after receiver removal.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Parameter {
-    /// Argument name when available.
+    /// Declared name, if available.
     pub name: String,
 
-    /// Exact byte range in the containing signature label.
+    /// Byte span in the signature label.
     pub range: ops::Range<usize>,
 
-    /// Original native argument index for documentation lookup.
+    /// Original parameter index for documentation lookup.
     pub source_index: u32,
 
-    /// Whether this is the visible variadic tail.
+    /// Marks the variadic tail.
     pub is_variadic: bool,
 }
 
-/// One native overload with its visible parameter sequence.
+/// Call overload with offsets into its displayed signature.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Signature {
-    /// Printed single-line signature.
+    /// Single line indexed by `parameters`.
     pub label: String,
 
-    /// Expanded signature text.
+    /// Longer form for signature help.
     pub expanded: String,
 
-    /// Selected overload's catalog and declaration documentation references.
+    /// Help for this overload.
     pub documentation: Documentation,
 
-    /// Visible parameters with the colon receiver removed exactly once.
+    /// Colon calls omit the implicit receiver.
     pub parameters: Vec<Parameter>,
 
-    /// Active visible argument.
+    /// Visible argument index under the cursor.
     pub active_parameter: u32,
 
-    /// Whether native overload resolution selected this overload.
+    /// Overload chosen by Luau.
     pub is_selected: bool,
 }
 
-/// An inferred inlay subject and its printed type.
+/// Inferred annotation displayed without editing source.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Hint {
-    /// Zero-width insertion location and native identity.
+    /// Insertion point and instance key.
     pub location: SourceLocation,
 
-    /// Selected call parameter name, empty for type and return hints.
+    /// Parameter name, empty for type hints.
     pub name: String,
 
-    /// Printed binding type, return pack, or selected call parameter.
+    /// Inferred type, return pack or parameter type.
     pub presentation: Presentation,
 
-    /// Inlay subject category.
+    /// Binding, argument or return annotation.
     pub kind: HintKind,
 
-    /// Whether the source makes the information obvious.
+    /// Literal initializer or argument matching the parameter name.
     pub is_obvious: bool,
 
-    /// Selected subject's catalog and declaration documentation references.
+    /// Tooltip sources for this hint.
     pub documentation: Documentation,
 
-    /// Original callable parameter index for metadata lookup.
+    /// Original parameter index for metadata lookup.
     pub parameter_index: Option<u32>,
 }
 
@@ -158,7 +158,7 @@ impl TryFrom<bindings::NativePresentation> for Presentation {
 
         if value.compact.contains(['\n', '\r']) {
             return Err(Error::Native {
-                reason: "Invalid compact presentation.".to_owned(),
+                reason: "Inline type text contains a line break.".to_owned(),
             });
         }
 
@@ -180,7 +180,7 @@ impl TryFrom<bindings::NativeHover> for Hover {
 
         if (range.start.line, range.start.column) >= (range.end.line, range.end.column) {
             return Err(Error::Native {
-                reason: "Invalid hover component range.".to_owned(),
+                reason: "The hover range is empty or reversed.".to_owned(),
             });
         }
 
@@ -200,7 +200,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
     fn try_from(value: bindings::NativeCompletion) -> Result<Self, Error> {
         if value.presentations.len() > 1 {
             return Err(Error::Native {
-                reason: "Invalid completion presentation cardinality.".to_owned(),
+                reason: "Luau returned multiple type descriptions for one completion.".to_owned(),
             });
         }
 
@@ -217,7 +217,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
                 | CompletionKind::HotComment
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion category.".to_owned(),
+                reason: "Luau returned an unknown completion kind.".to_owned(),
             });
         }
 
@@ -233,7 +233,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
                 | CompletionContext::HotComment
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion context.".to_owned(),
+                reason: "Luau returned an unknown completion context.".to_owned(),
             });
         }
 
@@ -242,7 +242,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             Parentheses::None | Parentheses::CursorAfter | Parentheses::CursorInside
         ) {
             return Err(Error::Native {
-                reason: "Invalid completion parentheses recommendation.".to_owned(),
+                reason: "Luau returned an unknown cursor position for a completed call.".to_owned(),
             });
         }
 
@@ -250,7 +250,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
             || !matches!(value.origin, Origin::Module | Origin::External)
         {
             return Err(Error::Native {
-                reason: "Invalid completion ranking metadata.".to_owned(),
+                reason: "Unknown type match or origin in completion ranking.".to_owned(),
             });
         }
 
@@ -258,7 +258,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
 
         if value.equivalence != 0 && (presentation.is_none() || !value.is_complete) {
             return Err(Error::Native {
-                reason: "Invalid completion type identity.".to_owned(),
+                reason: "Only complete types can be grouped as equivalent completions.".to_owned(),
             });
         }
 
@@ -267,7 +267,7 @@ impl TryFrom<bindings::NativeCompletion> for Completion {
 
             if presentation.contains(['\n', '\r']) {
                 return Err(Error::Native {
-                    reason: "Invalid compact presentation.".to_owned(),
+                    reason: "Inline type text contains a line break.".to_owned(),
                 });
             }
         }
@@ -301,7 +301,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
 
         if value.label.contains(['\n', '\r']) {
             return Err(Error::Native {
-                reason: "Invalid signature label.".to_owned(),
+                reason: "The signature label contains a line break.".to_owned(),
             });
         }
 
@@ -313,7 +313,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
 
                 if range.is_empty() || value.label.get(range.clone()).is_none() {
                     return Err(Error::Native {
-                        reason: "Invalid signature parameter span.".to_owned(),
+                        reason: "Invalid parameter range in the signature.".to_owned(),
                     });
                 }
 
@@ -336,7 +336,7 @@ impl TryFrom<bindings::NativeSignature> for Signature {
             })
         {
             return Err(Error::Native {
-                reason: "Invalid signature parameter sequence.".to_owned(),
+                reason: "Parameters overlap, skip an index or follow `...`.".to_owned(),
             });
         }
 
@@ -360,7 +360,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             HintKind::Type | HintKind::Return | HintKind::Parameter
         ) {
             return Err(Error::Native {
-                reason: "Invalid inlay subject kind.".to_owned(),
+                reason: "Luau returned an unknown inlay hint kind.".to_owned(),
             });
         }
 
@@ -369,7 +369,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             || value.location.range.start != value.location.range.end
         {
             return Err(Error::Native {
-                reason: "Invalid inlay parameter metadata.".to_owned(),
+                reason: "Invalid hint position or parameter index.".to_owned(),
             });
         }
 
@@ -377,7 +377,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
             || (value.kind == HintKind::Return && !value.presentation.is_pack)
         {
             return Err(Error::Native {
-                reason: "Invalid inlay type subject.".to_owned(),
+                reason: "Expected one binding type or a return type pack.".to_owned(),
             });
         }
 
@@ -396,7 +396,7 @@ impl TryFrom<bindings::NativeHint> for Hint {
 fn validate_text(value: &str) -> Result<(), Error> {
     if value.is_empty() || value.len() > 32 * 1024 || value.lines().count() > 256 {
         return Err(Error::Native {
-            reason: "Invalid native presentation bounds.".to_owned(),
+            reason: "Display text must be nonempty and fit within 32 KiB and 256 lines.".to_owned(),
         });
     }
 

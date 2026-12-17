@@ -5,38 +5,38 @@ use crate::{
     syntax::is_identifier,
 };
 
-/// A validated lexical rename target.
+/// Local eligible for a rename prompt.
 #[derive(Clone, Debug)]
 pub struct RenameTarget {
-    /// Selected identifier range.
+    /// Identifier bytes to select.
     pub range: Range<usize>,
 
-    /// Existing name for a rename prompt.
+    /// Initial text for the prompt.
     pub name: String,
 }
 
-/// A rejected lexical rename.
+/// Why a lexical rename was rejected.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum RenameError {
-    /// The position does not identify a renameable local binding.
+    /// No renameable local at the cursor.
     #[error("No renameable lexical binding at this position.")]
     Target,
 
-    /// The replacement is not a valid Luau identifier.
+    /// Invalid identifier or reserved word.
     #[error("The replacement is not a valid Luau identifier.")]
     Name,
 
-    /// The document is incomplete and lexical safety cannot be established.
+    /// Incomplete source prevents checking for capture.
     #[error("Renaming requires a syntactically complete document.")]
     Incomplete,
 
-    /// Renaming would conflict with or capture another binding.
+    /// The rename would change name resolution.
     #[error("The replacement conflicts with or captures another binding.")]
     Conflict,
 }
 
 impl Analysis {
-    /// Identifies an explicit local value or type name without selecting properties or globals.
+    /// Select an explicit local value or type, excluding properties and globals.
     #[must_use]
     pub fn prepare_rename(&self, offset: usize) -> Option<RenameTarget> {
         if !self.resolution.is_complete || !self.source.is_char_boundary(offset) {
@@ -58,11 +58,10 @@ impl Analysis {
             })
     }
 
-    /// Renames a lexical binding only when all value and type resolutions remain unchanged.
+    /// Rename a local while preserving value and type resolution.
     ///
     /// # Errors
-    ///
-    /// Rejects incomplete source, invalid names, nonlocal targets, and binding conflicts or captures.
+    /// Rejects incomplete source, invalid names, nonlocal targets and binding conflicts.
     pub fn rename(&self, offset: usize, name: &str) -> Result<Vec<Edit>, RenameError> {
         if !self.resolution.is_complete {
             return Err(RenameError::Incomplete);

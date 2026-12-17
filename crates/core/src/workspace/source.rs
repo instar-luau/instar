@@ -8,10 +8,11 @@ use std::{
 use super::{Error, Workspace, data, paths};
 
 impl Workspace {
-    /// Read a source snapshot, retaining it until invalidation or configuration reload.
+    /// Prefer overlays to disk and convert data modules to Luau. Cache both hits and misses
+    /// (`None`) until invalidation or reload.
     ///
     /// # Errors
-    /// Returns inaccessible paths or non-UTF-8 source contents.
+    /// Unreadable files, invalid UTF-8 or failed data conversion.
     pub fn source(&self, module: &str) -> Result<Option<Arc<str>>, Error> {
         self.observe(PathBuf::from(module));
 
@@ -67,22 +68,22 @@ impl Workspace {
         Ok(source)
     }
 
-    /// Return the source snapshot already supplied to an engine.
+    /// Get previously read text without disk access.
     #[must_use]
     pub fn snapshot(&self, module: &str) -> Option<Arc<str>> {
         self.snapshots.borrow().get(module).cloned().flatten()
     }
 
-    /// Discard a cached source snapshot while retaining any source overlay.
+    /// Drop cached text while keeping the overlay.
     pub fn invalidate(&self, module: &str) {
         self.snapshots.borrow_mut().remove(module);
         self.observations.borrow_mut().take();
     }
 
-    /// Refresh a source snapshot and report whether its contents changed.
+    /// Reread and report changes to content or availability. Overlays still win.
     ///
     /// # Errors
-    /// Returns inaccessible paths or non-UTF-8 source contents.
+    /// File read or data conversion failed.
     pub fn refresh(&self, module: &str) -> Result<bool, Error> {
         let previous = self.snapshot(module);
         self.invalidate(module);
@@ -90,12 +91,11 @@ impl Workspace {
         Ok(previous != self.source(module)?)
     }
 
-    /// Replace a source snapshot without writing it to disk.
-    ///
-    /// New files require an existing parent directory. The snapshot survives reloads.
+    /// Overlay text without writing to disk. Returns the module key. Overlays survive reloads.
     ///
     /// # Errors
-    /// Returns inaccessible, non-UTF-8, or unsupported source paths.
+    /// Requires a UTF-8 `.lua` or `.luau` path with an existing parent. Rejects directories and
+    /// other non-file destinations.
     pub fn set_source(&self, path: &Path, source: impl Into<Arc<str>>) -> Result<String, Error> {
         let path = paths::identity(&self.root.join(path))?;
 
@@ -118,9 +118,7 @@ impl Workspace {
         Ok(module)
     }
 
-    /// Remove a source overlay and discard its cached snapshot.
-    ///
-    /// Returns whether an overlay was present. Subsequent reads use the disk source.
+    /// Remove the overlay and cached text. Returns whether an overlay existed.
     pub fn remove_source(&self, module: &str) -> bool {
         self.invalidate(module);
 

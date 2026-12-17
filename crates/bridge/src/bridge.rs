@@ -48,22 +48,22 @@ pub(crate) mod bindings {
         scoped: &'flags [Flag],
     }
 
-    /// A symbol and its documentation identity from Luau's builtin registries.
+    /// Builtin paired with its documentation key.
     #[derive(Clone, Debug)]
     pub struct Builtin {
-        /// Qualified symbol name.
+        /// Qualified name, such as `math.floor`.
         name: String,
 
-        /// Documentation identity assigned by Luau, or empty when absent.
+        /// Luau catalog key, empty if undocumented.
         documentation: String,
 
-        /// Whether the symbol belongs to a type.
+        /// Distinguishes types from identically named values.
         is_type: bool,
 
-        /// Whether the symbol is a member rather than a root binding.
+        /// True for members such as `floor` in `math.floor`.
         is_member: bool,
 
-        /// Whether the symbol belongs to the type-function environment.
+        /// Belongs to the type-function environment.
         is_type_function: bool,
     }
 
@@ -124,42 +124,42 @@ pub(crate) mod bindings {
         script: usize,
     }
 
-    /// A native parse or type-checking diagnostic.
+    /// Syntax or type error with its source span.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct Diagnostic {
-        /// Host module identifier.
+        /// Affected source, possibly a dependency.
         module: String,
 
-        /// Upstream Luau diagnostic code.
+        /// Luau code for grouping equivalent diagnostics.
         code: i32,
 
         /// Zero-based start line.
         start_line: u32,
 
-        /// Zero-based start byte column.
+        /// Byte offset within the start line.
         start_column: u32,
 
-        /// Zero-based exclusive end line.
+        /// Zero-based line of the exclusive endpoint.
         end_line: u32,
 
-        /// Zero-based exclusive end byte column.
+        /// Exclusive byte offset within the end line.
         end_column: u32,
 
-        /// Upstream diagnostic message.
+        /// Luau's explanation without location details.
         message: String,
     }
 
-    /// A zero-based native byte position.
+    /// Zero-based line and UTF-8 byte coordinates.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub struct Position {
-        /// Zero-based line.
+        /// First line is zero.
         line: u32,
 
-        /// Zero-based byte column.
+        /// Bytes from line start.
         column: u32,
     }
 
-    /// A half-open native byte range.
+    /// Half-open span. Equal endpoints mark an insertion.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub struct Range {
         /// Inclusive start.
@@ -169,39 +169,39 @@ pub(crate) mod bindings {
         end: Position,
     }
 
-    /// A source range retaining its physical and instantiated module identities.
+    /// Source span in a particular instance tree.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct SourceLocation {
-        /// Physical host source identifier.
+        /// Host key shared by all instances.
         module: String,
 
-        /// Native module identity, including instance context.
+        /// Instance-specific key for Luau queries.
         identity: String,
 
-        /// Native byte range.
+        /// Bytes to select in the source.
         range: Range,
     }
 
-    /// A reference resolved from a builtin or environment declaration.
+    /// Reference to a builtin or environment declaration.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct BuiltinReference {
-        /// Reference location.
+        /// Span of the reference, not the declaration.
         location: SourceLocation,
 
-        /// Whether the referenced global is a library table.
+        /// Highlight library globals as namespaces.
         is_library: bool,
     }
 
-    /// Catalog identity and ordered source declarations for semantic documentation.
+    /// Catalog and source lookup keys for editor help.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct Documentation {
-        /// Native documentation catalog symbol.
+        /// Symbol key in the active environment.
         symbol: String,
 
-        /// Canonical selected overload signature, empty for an unselected overload set.
+        /// Selected signature, empty for unresolved overloads.
         signature: String,
 
-        /// Source declarations in lookup priority order.
+        /// Fallback declarations in lookup order.
         declarations: Vec<SourceLocation>,
     }
 
@@ -213,98 +213,98 @@ pub(crate) mod bindings {
         has_receiver: bool,
     }
 
-    /// Native completion category.
+    /// What accepting a suggestion inserts.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum CompletionKind {
-        /// A table or external property.
+        /// Field of a table or external type.
         Property,
 
-        /// A value binding.
+        /// Value visible in scope.
         Binding,
 
-        /// A language keyword.
+        /// Keyword valid here, such as `then`.
         Keyword,
 
-        /// A string value.
+        /// String value, such as a service name.
         String,
 
-        /// A type binding.
+        /// Type name visible in scope.
         Type,
 
-        /// A module.
+        /// Module qualifier for exported names.
         Module,
 
-        /// An inferred anonymous function.
+        /// Anonymous function matching the expected signature.
         GeneratedFunction,
 
-        /// An import path.
+        /// Path component inside `require`.
         RequirePath,
 
-        /// A hot comment.
+        /// Directive following `--!`.
         HotComment,
     }
 
-    /// Native syntax context at the completion cursor.
+    /// Syntax surrounding the completion cursor.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum CompletionContext {
-        /// No recognized completion context.
+        /// Luau could not classify the position.
         Unknown,
 
-        /// A value expression.
+        /// Value position, such as after `=`.
         Expression,
 
-        /// A statement.
+        /// Start of a new statement.
         Statement,
 
-        /// A receiver property.
+        /// Member access after `.` or `:`.
         Property,
 
-        /// A type expression.
+        /// Type position, such as an annotation.
         Type,
 
-        /// A language keyword.
+        /// A keyword must continue the construct.
         Keyword,
 
-        /// A string literal.
+        /// Inside a quoted value.
         String,
 
-        /// A hot comment.
+        /// Inside a `--!` directive.
         HotComment,
     }
 
-    /// How a completion candidate fits the type expected at the cursor.
+    /// How a suggestion satisfies the expected type.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum Fit {
-        /// The candidate does not fit or nothing is expected.
+        /// Incompatible or no expected type.
         Mismatch,
 
-        /// The candidate's value fits.
+        /// The value itself matches.
         Value,
 
-        /// Calling the candidate produces a fitting value.
+        /// The call result matches.
         Result,
     }
 
-    /// Where a completion candidate is declared.
+    /// Binding locality for completion ranking.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum Origin {
-        /// Declared in the current module.
+        /// Declared in the current source.
         Module,
 
         /// Declared elsewhere or not a binding.
         External,
     }
 
-    /// Recommended call parentheses for a completion insertion.
+    /// Cursor placement for callable suggestions.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum Parentheses {
-        /// Insert the completion text alone.
+        /// Insert the name alone.
         None,
 
-        /// Place the cursor after the closing parenthesis.
+        /// Append `()` and move past it.
         CursorAfter,
 
-        /// Place the cursor between the parentheses.
+        /// Append `()` and select the argument position.
         CursorInside,
     }
 
@@ -345,64 +345,64 @@ pub(crate) mod bindings {
         is_selected: bool,
     }
 
-    /// Semantic occurrence role.
+    /// How this occurrence uses the name.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum OccurrenceRole {
-        /// Introduces the declaration.
+        /// Introduces the binding.
         Declaration,
 
-        /// Reads a value.
+        /// Uses the current value.
         Read,
 
-        /// Writes a value.
+        /// Replaces the value without reading it.
         Write,
 
-        /// Reads and writes a value.
+        /// Updates the value, as in `x += 1`.
         ReadWrite,
 
-        /// References the type namespace.
+        /// Refers to the type namespace.
         Type,
     }
 
-    /// An occurrence linked to a stable source declaration.
+    /// A use paired with its resolved declaration.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct Occurrence {
-        /// Occurrence source range.
+        /// Name at the use site.
         location: SourceLocation,
 
-        /// Declaration identity and range.
+        /// Definition, possibly in another module.
         declaration: SourceLocation,
 
-        /// Semantic access role.
+        /// Access at the use site.
         role: OccurrenceRole,
 
-        /// Whether the declaration belongs to the type namespace.
+        /// Distinguishes types and values sharing a span.
         is_type_namespace: bool,
     }
 
-    /// Inferred inlay hint category.
+    /// What the inlay describes.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum HintKind {
-        /// Inferred binding or parameter type.
+        /// Inferred local or parameter type.
         Type,
 
-        /// Argument name.
+        /// Parameter name beside a call argument.
         Parameter,
 
-        /// Inferred function return type.
+        /// Inferred function return types.
         Return,
     }
 
-    /// A direct semantic inlay selector.
+    /// Key for fetching a hint's details later.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct HintSelector {
-        /// Exact native module identity.
+        /// Instance key from the original hint.
         identity: String,
 
-        /// Zero-width native insertion position.
+        /// Insertion point in source bytes.
         position: Position,
 
-        /// Selected subject category.
+        /// Disambiguates hints at one position.
         kind: HintKind,
     }
 
@@ -424,68 +424,68 @@ pub(crate) mod bindings {
         is_pack: bool,
     }
 
-    /// An authoritatively resolved native require argument.
+    /// `require` argument and its resolved destination.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub struct Import {
-        /// Source range of the require argument.
+        /// Argument span to rewrite on rename.
         location: SourceLocation,
 
-        /// Resolved physical source identifier.
+        /// Host key for the destination file.
         target: String,
 
-        /// Resolved native module identity.
+        /// Destination in the importing instance's context.
         identity: String,
 
-        /// Whether the target uses instance navigation.
+        /// Resolution followed the instance tree.
         is_instance: bool,
     }
 
-    /// Classification of a discovered module member.
+    /// Callability known during export discovery.
     #[derive(Copy, Clone, Debug, Eq, PartialEq)]
     pub enum ExportKind {
-        /// A callable member.
+        /// Can be called after import.
         Function,
 
-        /// A non-callable member.
+        /// Known to be noncallable.
         Value,
 
-        /// A member awaiting type inference.
+        /// Requires type inference.
         Unresolved,
     }
 
-    /// A readable member of a module's public return type.
+    /// Readable property of a module's return value.
     #[derive(Clone, Debug)]
     pub struct Export {
-        /// Exported property name.
+        /// Field to select on the imported module.
         name: String,
 
-        /// The classification available at discovery time.
+        /// Callability at discovery time.
         kind: ExportKind,
     }
 
-    /// An exported type alias and its forwarding signature.
+    /// Generic lists for forwarding an exported type.
     #[derive(Clone, Debug)]
     pub struct ExportType {
-        /// Exported type name.
+        /// Name after `Module.` in the alias.
         name: String,
 
-        /// Generic parameter declarations, including defaults and angle brackets.
+        /// Declaration list with defaults and angle brackets.
         parameters: String,
 
-        /// Forwarded generic arguments, including angle brackets.
+        /// Argument list with angle brackets.
         arguments: String,
     }
 
-    /// Owned exports and the sources contributing to their types.
+    /// Exports common to every instance of a source.
     #[derive(Clone, Debug)]
     pub struct Exports {
-        /// Members shared by the module's analysis contexts.
+        /// Shared return-value properties.
         members: Vec<Export>,
 
-        /// Type aliases shared by the module's analysis contexts.
+        /// Shared exported type aliases.
         types: Vec<ExportType>,
 
-        /// Physical source identifiers whose changes invalidate these exports.
+        /// Sources whose changes invalidate these exports.
         dependencies: Vec<String>,
     }
 

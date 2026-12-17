@@ -1,4 +1,4 @@
-//! Exact-output checks for rename fixtures.
+//! Expected edits for valid renames and diagnostics for rejected ones.
 
 use std::{fs, path::Path};
 

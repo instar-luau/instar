@@ -18,9 +18,9 @@ use crate::{
     syntax,
 };
 
-/// An import block that can be extended without changing the rest of a document.
+/// Leading import block and names to avoid shadowing.
 pub struct Insertion<'source> {
-    /// The original byte range occupied by the import block.
+    /// Bytes occupied by existing imports.
     pub range: Range<usize>,
 
     source: &'source str,
@@ -34,25 +34,25 @@ pub struct Insertion<'source> {
 }
 
 impl Insertion<'_> {
-    /// Find an unchanged module binding in this block by its require argument.
+    /// Find a reusable binding by its `require` argument span.
     #[must_use]
     pub fn binding(&self, argument: &Range<usize>) -> Option<String> {
         self.arguments.get(argument).map(|name| (*name).to_owned())
     }
 
-    /// Whether a value name is declared locally or assigned globally.
+    /// Declared locally or assigned globally.
     #[must_use]
     pub fn is_bound(&self, name: &str) -> bool {
         self.values.contains(name)
     }
 
-    /// Whether a type name is already declared in the document.
+    /// Already declared in the type namespace.
     #[must_use]
     pub fn is_type_bound(&self, name: &str) -> bool {
         self.types.contains(name)
     }
 
-    /// Whether a generated binding name is already present in the document.
+    /// Bound or present as a token anywhere in the document.
     #[must_use]
     pub fn is_used(&self, name: &str) -> bool {
         self.is_bound(name)
@@ -68,16 +68,16 @@ impl Insertion<'_> {
                 .contains(name.as_bytes())
     }
 
-    /// The line start where a declaration after every existing import would be inserted.
+    /// Byte offset for appending an import.
     #[must_use]
     pub const fn end(&self) -> usize {
         self.end
     }
 
-    /// Insert a formatted declaration at its sorted position without changing existing lines.
+    /// Insert in sort order without reformatting existing imports.
     ///
     /// # Errors
-    /// Returns invalid declaration syntax or failed formatting preservation checks.
+    /// Invalid declaration or failed preservation check.
     pub fn format(&self, declaration: &str, configuration: &Prepared) -> Result<Edit, Error> {
         let ending = match configuration.settings().line_ending {
             LineEnding::LineFeed => "\n",
@@ -166,10 +166,10 @@ fn line_after(source: &str, position: usize) -> usize {
         .map_or(source.len(), |found| position + found + 1)
 }
 
-/// Plan an import insertion before a completion without requiring a complete document.
+/// Locate the leading import block before the cursor, or `None` if unsafe to extend.
 ///
 /// # Errors
-/// Returns an invalid completion offset.
+/// `before` is out of bounds or splits a UTF-8 character.
 pub fn insertion(source: &str, before: usize) -> Result<Option<Insertion<'_>>, Error> {
     if !source.is_char_boundary(before) {
         return Err(Error::input(before..before, "Invalid completion offset."));

@@ -1,12 +1,12 @@
 use std::ops::Range;
 
-/// Invalid source syntax.
+/// Syntax failure preventing a complete parse.
 #[derive(Debug, thiserror::Error)]
 #[error("{message}")]
 pub struct Error {
-    /// Source byte range involved in the failure.
+    /// Original bytes to highlight.
     pub range: Range<usize>,
 
-    /// Explanation of the rejected syntax.
+    /// Parser explanation for the highlighted span.
     pub message: String,
 }

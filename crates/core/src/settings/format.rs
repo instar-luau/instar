@@ -1,4 +1,4 @@
-//! Formatting and require grouping configuration.
+//! Source layout and import order.
 
 use std::num::NonZeroUsize;
 
@@ -7,36 +7,36 @@ use serde::{Deserialize, Serialize};
 
 use super::{Patterns, schema};
 
-/// Formatting settings and file selection.
+/// Formatting overrides for selected files.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Replacement inclusion patterns.
+    /// Replace shared inclusions. `[]` selects nothing.
     pub include: Option<Patterns>,
 
-    /// Replacement exclusion patterns.
+    /// Replace shared exclusions. `[]` clears them.
     pub exclude: Option<Patterns>,
 
-    /// Positive target line width.
+    /// Target columns per line; tokens can exceed it.
     pub width: NonZeroUsize,
 
-    /// Indentation characters.
+    /// One tab or `indent_width` spaces per level.
     pub indent_style: Indentation,
 
-    /// Positive indentation width.
+    /// Columns per level, including tabs when wrapping.
     pub indent_width: NonZeroUsize,
 
-    /// Output line endings.
+    /// Bytes emitted at line breaks.
     pub line_ending: LineEnding,
 
-    /// String quoting policy.
+    /// Delimiter choice and escape preferences.
     pub quote_style: Quotes,
 
-    /// Emit a final line ending for whole-source formatting.
+    /// End whole files with a newline.
     #[serde(rename = "final_newline")]
     pub should_emit_final_newline: bool,
 
-    /// Require ordering and grouping.
+    /// Sort and separate import declarations.
     pub require: Requires,
 }
 
@@ -57,64 +57,64 @@ impl Default for Configuration {
     }
 }
 
-/// Indentation characters.
+/// Characters emitted per nesting level.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Indentation {
-    /// Indent with tabs.
+    /// One tab measured at `indent_width` columns.
     #[default]
     Tabs,
 
-    /// Indent with spaces.
+    /// `indent_width` spaces per level.
     Spaces,
 }
 
-/// Output line ending convention.
+/// Output newline encoding.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 pub enum LineEnding {
-    /// Line feed.
+    /// Single line feed (`\n`).
     #[default]
     #[serde(rename = "lf")]
     LineFeed,
 
-    /// Carriage return followed by line feed.
+    /// Carriage return and line feed (`\r\n`).
     #[serde(rename = "crlf")]
     CarriageReturnLineFeed,
 }
 
-/// Quoting policy for string literals.
+/// Delimiters for quoted string literals.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Quotes {
-    /// Prefer double quotes unless single quotes avoid escaping.
+    /// Prefer double quotes unless single quotes avoid escapes.
     #[default]
     PreferDouble,
 
-    /// Prefer single quotes unless double quotes avoid escaping.
+    /// Prefer single quotes unless double quotes avoid escapes.
     PreferSingle,
 
-    /// Always use double quotes.
+    /// Force double quotes, escaping as needed.
     Double,
 
-    /// Always use single quotes.
+    /// Force single quotes, escaping as needed.
     Single,
 
-    /// Preserve existing quotes.
+    /// Keep original delimiters.
     Preserve,
 }
 
-/// Require ordering and grouping settings.
+/// Order and spacing within import blocks.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Requires {
-    /// Require ordering policy.
+    /// Keep source order or sort by path or group.
     pub order: Order,
 
-    /// Ordered groups, with the first matching group taking precedence.
+    /// First match wins; unmatched imports come last.
     #[schemars(extend("uniqueItems" = true))]
     pub groups: Vec<Group>,
 
-    /// Blank lines between groups.
+    /// Spacing between adjacent groups.
     pub blank_lines: BlankLines,
 }
 
@@ -132,67 +132,67 @@ impl Default for Requires {
     }
 }
 
-/// Require ordering policy.
+/// Sorting within service, module and member blocks.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Order {
-    /// Preserve existing order.
+    /// Keep source order within blocks.
     #[default]
     Preserve,
 
-    /// Sort alphabetically.
+    /// Sort by path, not binding name.
     Alphabetical,
 
-    /// Group requires and sort alphabetically within each group.
+    /// Sort by group, then path.
     Grouped,
 }
 
-/// Blank line policy between require groups.
+/// Separation at group boundaries.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BlankLines {
-    /// Separate groups with a blank line.
+    /// Insert one blank line.
     #[default]
     BetweenGroups,
 
-    /// Do not insert blank lines between groups.
+    /// Keep groups adjacent.
     None,
 }
 
-/// A standard require classification or a custom named pattern group.
+/// Match by built-in prefix or custom glob.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(untagged)]
 pub enum Group {
-    /// A standard classification.
+    /// Built-in category such as `relative`.
     Standard(StandardGroup),
 
-    /// A named module-path pattern group.
+    /// Named group of path globs.
     Custom(CustomGroup),
 }
 
-/// Standard require classifications.
+/// Prefixes checked in configured order.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StandardGroup {
-    /// Alias-based require paths.
+    /// Paths starting with `@`.
     Alias,
 
-    /// Relative require paths.
+    /// Paths starting with `./` or `../`.
     Relative,
 
-    /// Require paths unmatched by earlier groups.
+    /// Catch all remaining paths, shadowing later groups.
     Other,
 }
 
-/// A named group matching module paths against glob patterns.
+/// Membership requires any matching glob.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CustomGroup {
-    /// Nonempty custom group name.
+    /// Unique nonblank name outside `alias`, `relative`, `other`.
     #[schemars(extend("allOf" = [schema::pattern()], "not" = { "enum": ["alias", "relative", "other"] }))]
     pub name: String,
 
-    /// Nonempty module-path pattern list.
+    /// One or more globs matching `require` paths.
     #[schemars(length(min = 1), extend("items" = schema::pattern()))]
     pub patterns: Vec<String>,
 }

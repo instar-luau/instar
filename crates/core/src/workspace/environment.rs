@@ -20,10 +20,10 @@ use crate::{
 };
 
 impl Workspace {
-    /// Look up a configured documentation symbol in the module's environment.
+    /// Search custom files last to first, then builtin catalogs. Unknown symbols return `None`.
     ///
     /// # Errors
-    /// Returns unavailable, malformed, or inconsistent environment inputs.
+    /// Unreadable or malformed settings or documentation.
     pub fn documentation(&self, module: &str, symbol: &str) -> Result<Option<Arc<Value>>, Error> {
         let scope = self.scope(Path::new(module))?;
         let mut registry = self.environments.borrow_mut();
@@ -50,10 +50,10 @@ impl Workspace {
         Ok(registry.document(self, namespace)?.get(symbol).cloned())
     }
 
-    /// Return service class names available in the module's Roblox environment.
+    /// List `GetService` classes, empty when Roblox support is disabled.
     ///
     /// # Errors
-    /// Returns unavailable or invalid configuration and environment inputs.
+    /// Unavailable settings or class permissions.
     pub fn services(&self, module: &str) -> Result<Vec<String>, Error> {
         let module = Path::new(module);
         let scope = self.scope(module)?;

@@ -1,4 +1,4 @@
-//! Workspace discovery and project services.
+//! Project discovery, import resolution and source overlays.
 
 mod data;
 mod discovery;

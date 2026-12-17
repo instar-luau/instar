@@ -1,4 +1,4 @@
-//! Lint selection and rule configuration.
+//! Rule selection and severity overrides.
 
 use std::{collections::BTreeMap, mem};
 
@@ -8,86 +8,86 @@ use serde::{Deserialize, Serialize};
 
 use super::{Patterns, schema};
 
-/// Lint settings and file selection.
+/// Lint rules and the files they apply to.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Replacement inclusion patterns.
+    /// Replace shared inclusions. `[]` selects nothing.
     pub include: Option<Patterns>,
 
-    /// Replacement exclusion patterns.
+    /// Replace shared exclusions. `[]` clears them.
     pub exclude: Option<Patterns>,
 
-    /// Presets applied in order over the rule catalog's defaults.
+    /// Last preset wins. `[]` selects correctness rules.
     pub presets: Vec<Preset>,
 
-    /// Named rule overrides, merged by rule and parameter name.
+    /// Case-sensitive overrides. A severity string also enables the rule.
     #[schemars(schema_with = "rules", extend("propertyNames" = schema::identifier()))]
     pub rules: BTreeMap<String, Rule>,
 }
 
-/// Named rule-selection presets.
+/// Starting selection before individual overrides.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Preset {
-    /// Correctness rules.
+    /// Correctness group only.
     Correctness,
 
-    /// Recommended rules.
+    /// Correctness and recommended groups.
     Recommended,
 
-    /// Every rule.
+    /// Includes optional style rules.
     All,
 
-    /// No rules.
+    /// Enable only explicitly selected rules.
     None,
 }
 
-/// A rule's explicit overrides, retaining omitted catalog defaults.
+/// Omitted fields keep inherited settings.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Rule {
-    /// Enablement override.
+    /// Override the preset's selection for this rule.
     #[serde(rename = "enabled")]
     pub is_enabled: Option<bool>,
 
-    /// Diagnostic severity override.
+    /// Changing severity alone leaves disabled rules off.
     pub severity: Option<Severity>,
 
-    /// Rule-owned parameter input.
+    /// Rule options such as `unused_variable`'s ignore pattern.
     pub settings: Option<Settings>,
 }
 
-/// Rule-specific parameter input.
+/// Options tagged with the rule they configure.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
-    /// Rule name.
+    /// Must match the enclosing rule name exactly.
     #[schemars(extend("allOf" = [schema::identifier()]))]
     pub rule: String,
 
-    /// Rule-specific parameter table.
+    /// Unknown options are errors.
     #[serde(default)]
     #[schemars(with = "BTreeMap<String, serde_json::Value>")]
     pub parameters: BTreeMap<String, Value>,
 }
 
-/// Diagnostic severity.
+/// Effect on diagnostics and exit status.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
-    /// Error diagnostic.
+    /// Fail the lint command.
     Error,
 
-    /// Warning diagnostic.
+    /// Count toward `--warning-limit`.
     #[serde(rename = "warn")]
     Warning,
 
-    /// Informational diagnostic.
+    /// Informational finding outside the warning count.
     #[serde(rename = "info")]
     Information,
 
-    /// Hint diagnostic.
+    /// Editor suggestion outside the warning count.
     Hint,
 }
 

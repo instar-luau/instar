@@ -15,10 +15,10 @@ use super::{Error, Workspace, generation, model::Scope, paths};
 use crate::settings::resolution::Generator;
 
 impl Workspace {
-    /// Return whether Roblox instance support is enabled for a module.
+    /// Use explicit Roblox settings before inferring support from sourcemaps.
     ///
     /// # Errors
-    /// Returns inaccessible configuration or sourcemap discovery paths.
+    /// Settings or map discovery, generation or loading failed.
     pub fn is_roblox(&self, module: &str) -> Result<bool, Error> {
         let module = Path::new(module);
         let scope = self.scope(module)?;
@@ -343,7 +343,7 @@ impl Map {
     }
 }
 
-/// Parsed sourcemap shared by generator sessions and workspace workers.
+/// Parsed instance tree shared by workers.
 #[derive(Deserialize, Eq, PartialEq)]
 #[serde(transparent)]
 pub struct Sourcemap {

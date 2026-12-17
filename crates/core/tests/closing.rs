@@ -1,4 +1,4 @@
-//! Exact-output checks for closing a block after a typed newline.
+//! Block completion must preserve everything before the cursor.
 
 use std::{fs, path::Path};
 

@@ -1,35 +1,35 @@
-//! Type-checking configuration.
+//! Type inference and source selection.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::Patterns;
 
-/// Type-checking settings and file selection.
+/// Overrides shared file selection for type checking.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Replacement inclusion patterns.
+    /// Replace shared inclusions. `[]` selects nothing.
     pub include: Option<Patterns>,
 
-    /// Replacement exclusion patterns.
+    /// Replace shared exclusions. `[]` clears them.
     pub exclude: Option<Patterns>,
 
-    /// Checking mode for sources without an overriding directive.
+    /// Fallback for files without mode directives.
     pub mode: Mode,
 }
 
-/// Luau type-checking mode.
+/// Treatment of unannotated code.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
-    /// Strict type inference.
+    /// Check uses against inferred types.
     Strict,
 
-    /// Non-strict type inference.
+    /// Allow unannotated values to default to `any`.
     #[default]
     NonStrict,
 
-    /// Disable ordinary type diagnostics.
+    /// Report syntax errors only.
     NoCheck,
 }

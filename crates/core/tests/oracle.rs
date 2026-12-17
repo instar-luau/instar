@@ -1,4 +1,4 @@
-//! Comparison of Luau-named lint rules against Luau's own linter.
+//! Compare `PascalCase` diagnostics with Luau's linter.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -15,9 +15,7 @@ const REFERENCE: &str = "tests/oracle/reference";
 
 type Position = (usize, usize);
 
-/// Rules whose Luau results are wrong in any input with a class declaration: Luau's linter has no
-/// class handler, so it reads a class name instead of assigning it and never declares a
-/// `local class` binding.
+/// Luau reads class names as uses and misses `local class` bindings.
 const CLASS_DEFECTS: &[&str] = &[
     "GlobalUsedAsLocal",
     "LocalShadow",
@@ -26,12 +24,10 @@ const CLASS_DEFECTS: &[&str] = &[
     "UnknownGlobal",
 ];
 
-/// Rules Luau reports for every exported binding because its linter does not know importers use
-/// them.
+/// Exports may have callers outside this file.
 const EXPORT_DEFECTS: &[&str] = &["FunctionUnused", "LocalUnused"];
 
-/// Rules where Luau also uses inferred types. Instar only reports the cases it can decide from
-/// syntax, so Luau findings that Instar misses for these rules don't count as failures.
+/// Luau also reports cases requiring inferred types.
 const TYPED_RULES: &[&str] = &["DeprecatedApi", "FormatString", "TableOperations"];
 
 struct Finding {
@@ -48,14 +44,8 @@ struct Record {
 }
 
 impl Record {
-    /// Whether Luau reports this finding only because of one of its linter defects:
-    ///
-    /// - [`CLASS_DEFECTS`] and [`EXPORT_DEFECTS`].
-    /// - A declared function's location ends at the following token, so `SameLineStatement`
-    ///   reports the next statement.
-    /// - Global `FunctionUnused` skips type annotations, so `typeof(name)` is not a read.
-    /// - Calls skip their explicit type arguments, so `typeof(name)` inside `<<...>>(` is not a
-    ///   read for `LocalUnused`.
+    /// Luau counts the token after a function declaration in its span and misses `typeof` reads
+    /// in annotations and explicit call type arguments.
     fn is_luau_defect(&self, source: &str, finding: &Finding) -> bool {
         let (row, column) = finding.start;
         let line = source.lines().nth(row).unwrap_or_default();
@@ -88,7 +78,6 @@ impl Record {
     }
 }
 
-/// Whether `name` is a word between some `opening` and the next `closing`.
 fn mentions(source: &str, name: &str, opening: &str, closing: &str) -> bool {
     source.match_indices(opening).any(|(index, _)| {
         let rest = &source[index + opening.len()..];

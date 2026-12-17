@@ -6,17 +6,17 @@ use std::{
 
 use crate::{Error, Mode, bridge::bindings};
 
-/// Inherited native Luau settings parsed independently of a frontend.
+/// Inherited `.luaurc` or `.config.luau` settings.
 #[derive(Clone, Debug)]
 pub struct Language {
     native: bindings::Language,
 }
 
 impl Language {
-    /// Parse a configuration file over its parent's native settings.
+    /// Apply this file over its parent's settings.
     ///
     /// # Errors
-    /// Returns malformed configuration or execution failures.
+    /// Malformed configuration or failed evaluation.
     pub fn parse(
         previous: Option<&Self>,
         name: &str,
@@ -43,7 +43,7 @@ impl Language {
         Ok(Self { native })
     }
 
-    /// Return the inherited language mode.
+    /// Mode before project and source overrides.
     #[must_use]
     pub fn mode(&self) -> Mode {
         match self.native.mode {
@@ -53,7 +53,7 @@ impl Language {
         }
     }
 
-    /// Return globals accepted by this configuration scope.
+    /// Global names accepted in this scope.
     #[must_use]
     pub fn globals(&self) -> &[String] {
         &self.native.globals
@@ -69,7 +69,7 @@ impl Language {
             .collect()
     }
 
-    /// Whether this scope reports type errors alongside syntax errors.
+    /// False limits diagnostics to syntax errors.
     #[must_use]
     pub fn should_report_type_errors(&self) -> bool {
         self.native.should_report_type_errors

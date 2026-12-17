@@ -10,29 +10,29 @@ use ignore::WalkBuilder;
 use super::{Error, Workspace, paths, process};
 use crate::settings::{Configuration, Patterns};
 
-/// The command whose file-selection settings apply during discovery.
+/// Select file patterns for an operation.
 #[derive(Copy, Clone)]
 pub enum Purpose {
-    /// Apply checking inclusion and exclusion patterns.
+    /// Use `[check]` for type checking.
     Check,
 
-    /// Apply formatting inclusion and exclusion patterns.
+    /// Use `[format]` for source rewrites.
     Format,
 
-    /// Apply lint inclusion and exclusion patterns.
+    /// Use `[lint]` for rule checks.
     Lint,
 
-    /// Apply indexing inclusion and exclusion patterns.
+    /// Apply `[index]` even to explicit files and include overlays.
     Index,
 }
 
-/// The access required by the operation selecting sources.
+/// Symlink policy for explicit inputs.
 #[derive(Copy, Clone)]
 pub enum Access {
-    /// Select sources for reading.
+    /// Allow explicit symlinks for reading.
     Read,
 
-    /// Reject explicit symbolic links before selecting write destinations.
+    /// Reject symlink destinations.
     Write,
 }
 
@@ -69,15 +69,14 @@ impl<'configuration> Selection<'configuration> {
 }
 
 impl Workspace {
-    /// Map sorted, unique modules to their first canonical input; an empty list traverses the root.
+    /// Map sorted, unique modules to their first canonical input. No inputs means the workspace
+    /// root.
     ///
-    /// Explicit check, format, and lint files are selected directly. Index selection
-    /// applies inclusion/exclusion settings to every input and includes source overlays.
-    /// Directories and glob patterns apply purpose-specific settings, falling back to shared settings.
-    /// Traversal does not follow symlinks. Glob inputs use their fixed directory prefix.
+    /// Explicit files bypass filters except for indexing. Directories and globs inherit shared
+    /// patterns unless overridden. Traversal skips symlinks.
     ///
     /// # Errors
-    /// Returns malformed patterns, inaccessible inputs, and unsupported explicit files.
+    /// Invalid patterns, inaccessible inputs, unsupported files or explicit symlink destinations.
     pub fn select(
         &self,
         inputs: &[PathBuf],
@@ -87,10 +86,10 @@ impl Workspace {
         select(self, inputs, purpose, access)
     }
 
-    /// Return whether the command's effective exclusions suppress this module.
+    /// Test exclusions independently of inclusion patterns.
     ///
     /// # Errors
-    /// Returns inaccessible configuration or invalid selection rules.
+    /// Inaccessible settings or invalid patterns.
     pub fn is_excluded(&self, module: &str, purpose: Purpose) -> Result<bool, Error> {
         let path = Path::new(module);
 

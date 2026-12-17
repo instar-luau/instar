@@ -2,103 +2,103 @@ use std::{io, path::PathBuf, sync::Arc};
 
 use crate::assets;
 
-/// A workspace filesystem, path, or selection failure.
+/// Project input, analysis or write failure.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// A filesystem operation failed.
+    /// Reading, inspecting or replacing a file failed.
     #[error("Could not access `{}`.", path.display())]
     Filesystem {
-        /// The path involved in the operation.
+        /// File involved in the operation.
         path: PathBuf,
-        /// The underlying filesystem failure.
+        /// Original I/O error.
         source: io::Error,
     },
 
-    /// A workspace operation was cancelled.
+    /// Caller interrupted the operation.
     #[error("Workspace operation cancelled.")]
     Cancelled,
 
-    /// A workspace asynchronous runtime could not start.
+    /// Async runtime failed to start.
     #[error("Could not start the workspace runtime.")]
     Runtime(#[source] io::Error),
 
-    /// An asset operation failed.
+    /// Required environment assets were unavailable.
     #[error(transparent)]
     Assets(assets::Error),
 
-    /// A sourcemap generator could not run successfully.
+    /// Generator failed to start or produce usable output.
     #[error("Could not generate a sourcemap with `{executable}`.{details}")]
     Generate {
-        /// The generator executable.
+        /// Command expected to emit a map.
         executable: String,
-        /// The process or output failure.
+        /// Process or stream error.
         source: io::Error,
         /// Additional generator diagnostics.
         details: String,
     },
 
-    /// A generator returned an invalid sourcemap.
+    /// Generator output failed JSON decoding.
     #[error("Invalid sourcemap from `{executable}`.")]
     GeneratedData {
-        /// The generator executable.
+        /// Command that emitted the invalid map.
         executable: String,
-        /// The JSON decoding failure.
+        /// Decoder error for the generator output.
         source: serde_json::Error,
     },
 
-    /// A shared sourcemap producer failed.
+    /// Failure shared by workers using one generator.
     #[error(transparent)]
     Generation(Arc<Self>),
 
-    /// A directory traversal failed.
+    /// Directory scan ended prematurely.
     #[error("Could not traverse the workspace.")]
     Traversal(#[source] ignore::Error),
 
-    /// A selection pattern could not be compiled.
-    #[error("Invalid selection pattern.")]
+    /// Invalid file selection glob.
+    #[error("Invalid glob in the file selection.")]
     Pattern(#[source] globset::Error),
 
-    /// Configuration could not be loaded or deserialized.
-    #[error("Invalid configuration.")]
+    /// Invalid project file or CLI override.
+    #[error("Could not load project settings.")]
     Configuration(#[source] Box<figment::Error>),
 
-    /// Native language configuration could not be parsed or evaluated.
+    /// Native configuration failed parsing or evaluation.
     #[error("Invalid language configuration `{}`.", path.display())]
     Language {
-        /// The configuration file.
+        /// Affected `.luaurc` or `.config.luau`.
         path: PathBuf,
-        /// The native parsing or execution failure.
+        /// Luau's parse or evaluation error.
         source: instar_bridge::Error,
     },
 
-    /// Native environment settings could not be validated.
-    #[error("Could not prepare analysis.")]
+    /// Luau environment or resolution failure.
+    #[error("Luau could not load the environment or resolve a module.")]
     Analysis(#[source] instar_bridge::Error),
 
-    /// Environment metadata or documentation could not be decoded.
+    /// Malformed project or environment JSON.
     #[error("Could not decode `{}` as JSON.", path.display())]
     Data {
-        /// The input file.
+        /// File containing invalid data.
         path: PathBuf,
-        /// The JSON decoding failure.
+        /// JSON error and location.
         source: serde_json::Error,
     },
 
-    /// A data module could not be converted to Luau.
+    /// Data file cannot be represented in Luau.
     #[error("Invalid data module `{}`: {reason}", path.display())]
     Module {
-        /// The input file.
+        /// File requested by the importer.
         path: PathBuf,
-        /// The parsing or conversion failure.
+        /// Parse or conversion failure.
         reason: String,
     },
 
-    /// A path cannot identify a workspace input.
+    /// Unsupported input or destination.
     #[error("Cannot use `{}`. {reason}", path.display())]
     Path {
-        /// The rejected path.
+        /// Path rejected during validation.
         path: PathBuf,
-        /// The reason the path cannot be used.
+        /// Unmet path requirement.
         reason: &'static str,
     },
 }

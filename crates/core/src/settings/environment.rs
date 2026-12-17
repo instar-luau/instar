@@ -1,4 +1,4 @@
-//! Declaration and Roblox environment configuration.
+//! Globals and Roblox API permissions.
 
 use std::path::PathBuf;
 
@@ -7,65 +7,65 @@ use serde::{Deserialize, Serialize};
 
 use super::schema;
 
-/// Environment inputs, with omission preserving automatic Roblox selection.
+/// Declarations and permissions visible to project modules.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Explicit Roblox selection, or automatic selection when omitted.
+    /// Omit to infer Roblox support from sourcemaps and generators.
     #[serde(rename = "roblox")]
     pub is_roblox: Option<bool>,
 
-    /// Roblox capability security profile.
+    /// Restrict available Roblox APIs by script permissions.
     pub security: Security,
 
-    /// Additional declared global names.
+    /// Extra global names, replacing the inherited list.
     #[schemars(extend("items" = schema::identifier()))]
     pub globals: Vec<String>,
 
-    /// Custom capability input file.
+    /// JSON file replacing Roblox class permissions.
     #[schemars(extend("anyOf" = [schema::path(), { "type": "null" }]))]
     pub capabilities: Option<PathBuf>,
 
-    /// Ordered declaration and documentation groups.
+    /// Custom declarations and documentation in load order.
     #[schemars(extend("uniqueItems" = true))]
     pub groups: Vec<Group>,
 }
 
-/// An ordered declaration and documentation namespace.
+/// Files sharing a documentation prefix.
 #[derive(Clone, Debug, Deserialize, JsonSchema, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
-    /// Custom namespace beginning with `@`.
+    /// Symbol prefix, such as `@project`.
     #[schemars(regex(pattern = "^@[A-Za-z0-9_-]+$"))]
     pub namespace: String,
 
-    /// Ordered declaration source files.
+    /// Luau declarations in load order.
     #[serde(default)]
     #[schemars(extend("items" = schema::path()))]
     pub definitions: Vec<PathBuf>,
 
-    /// Ordered documentation files with prepared Markdown.
+    /// JSON symbol catalogs. Later files override duplicate keys.
     #[serde(default)]
     #[schemars(extend("items" = schema::path()))]
     pub documentation: Vec<PathBuf>,
 }
 
-/// Roblox capability security profile.
+/// Roblox API access by execution context.
 #[derive(
     Copy, Clone, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize, JsonSchema, Serialize,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum Security {
-    /// Standard script capabilities.
+    /// Standard script permissions.
     #[default]
     None,
 
-    /// Local-script capabilities.
+    /// Local script permissions.
     Local,
 
-    /// Plugin capabilities.
+    /// Studio plugin permissions.
     Plugin,
 
-    /// Roblox-internal capabilities.
+    /// Includes Roblox-internal APIs.
     Roblox,
 }

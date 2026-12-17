@@ -129,10 +129,10 @@ impl Drop for Refresh {
     }
 }
 
-/// Download fresh published environment assets into the disk cache.
+/// Redownload published assets even when cached.
 ///
 /// # Errors
-/// Returns cache path, runtime, download, filesystem, or cancellation failures.
+/// Cancellation, unavailable cache, runtime, download or write failure.
 pub fn refresh(cancellation: &CancellationToken) -> Result<Vec<PathBuf>, Error> {
     if cancellation.is_cancelled() {
         return Err(Error::Cancelled);

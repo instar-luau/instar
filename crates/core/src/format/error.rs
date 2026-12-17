@@ -1,26 +1,26 @@
 use std::ops::Range;
 
-/// Whether formatting was refused because of the input or an internal failure.
+/// Distinguishes user input errors from formatter failures.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Kind {
-    /// Invalid source syntax or directives.
+    /// Invalid syntax or directives.
     Input,
 
-    /// Rendering or preservation validation failed.
+    /// Rendering or preservation check failed.
     Internal,
 }
 
-/// A parse, directive, or formatting-preservation failure.
+/// Reason formatting was refused.
 #[derive(Debug, thiserror::Error)]
 #[error("{message}")]
 pub struct Error {
-    /// The category used to distinguish findings from operational failures.
+    /// Determines whether to report a source diagnostic.
     pub kind: Kind,
 
-    /// The affected byte range in the original UTF-8 source.
+    /// Original UTF-8 byte span.
     pub range: Range<usize>,
 
-    /// The reason formatting was refused.
+    /// Explanation for the highlighted span.
     pub message: String,
 }
 

@@ -14,104 +14,101 @@ use crate::{
     instances::Instance,
 };
 
-/// Supplies module identity, source snapshots, navigation, and resolved configuration.
-///
-/// Module identifiers are opaque to Luau. The host supplies filesystem navigation,
-/// scoped aliases, and instance hierarchies.
+/// Supplies source and settings. Luau treats host module keys as opaque.
 pub trait Host {
-    /// Resolve an unprefixed, lowercase alias in the requiring module's scope.
+    /// Resolve a lowercase alias without `@`. Unknown aliases return `Missing`.
     ///
     /// # Errors
-    /// Returns an operational alias-resolution failure.
+    /// Cannot inspect the configuration or alias target.
     fn alias(&self, module: &str, name: &str) -> Result<Navigation, HostError>;
 
-    /// List aliases available in the requiring module's scope.
+    /// List visible aliases for path completion.
     ///
     /// # Errors
-    /// Returns the host's configuration error.
+    /// Cannot load the module's alias configuration.
     fn aliases(&self, module: &str) -> Result<Vec<String>, HostError>;
 
-    /// Find a named child in the given navigation context.
+    /// Resolve one path component. Multiple matches return `Ambiguous`.
     ///
     /// # Errors
-    /// Returns an operational child-lookup failure.
+    /// Cannot inspect the possible targets.
     fn child(&self, module: &str, name: &str) -> Result<Navigation, HostError>;
 
-    /// List child names in the given navigation context.
+    /// List next components for `require` completion.
     ///
     /// # Errors
-    /// Returns an operational directory-listing failure.
+    /// Cannot enumerate the directory or instance children.
     fn children(&self, module: &str) -> Result<Vec<String>, HostError>;
 
-    /// Return the module's already-resolved type-checking configuration.
+    /// Supply settings after inheritance and overrides.
     ///
     /// # Errors
-    /// Returns the host's configuration error.
+    /// Cannot resolve settings, environment or instance locations.
     fn configuration(&self, module: &str) -> Result<Configuration, HostError>;
 
-    /// Load a named declaration environment requested by resolved configuration.
+    /// Load declarations and permissions by configuration key.
     ///
     /// # Errors
-    /// Returns an environment input or loading failure.
+    /// Unknown key or inaccessible declarations.
     fn environment(&self, name: &str) -> Result<Environment, HostError>;
 
-    /// Return the native flags required by this frontend.
+    /// Supply process-wide flags shared by all modules.
     ///
     /// # Errors
-    /// Returns the host's flag configuration failure.
+    /// Cannot read the frontend's configuration.
     fn flags(&self) -> Result<BTreeMap<String, Flag>, HostError>;
 
-    /// Load the instances of a named hierarchy, with its root first.
+    /// List instances root first, with every parent before its children.
     ///
     /// # Errors
-    /// Returns a hierarchy input or loading failure.
+    /// Unknown hierarchy or unavailable instance data.
     fn hierarchy(&self, name: &str) -> Result<Vec<Instance>, HostError>;
 
-    /// Find the parent navigation context, returning `Missing` at the root.
+    /// Follow `..`, returning `Missing` at the root.
     ///
     /// # Errors
-    /// Returns an operational parent-lookup failure.
+    /// Cannot inspect or identify the parent.
     fn parent(&self, module: &str) -> Result<Navigation, HostError>;
 
-    /// Read a module, returning `None` when it does not exist.
+    /// Read the current snapshot. Absent modules return `None`.
     ///
     /// # Errors
-    /// Returns the host's source-loading error.
+    /// Cannot read or decode an existing source.
     fn source(&self, module: &str) -> Result<Option<String>, HostError>;
 }
 
-/// The outcome of a module-navigation lookup.
+/// Outcome of resolving one path component.
 #[derive(Clone, Debug)]
 pub enum Navigation {
-    /// A unique host module identifier was found.
+    /// Continue from this host key.
     Found(String),
 
-    /// No matching navigation context exists.
+    /// No matching target.
     Missing,
 
-    /// More than one navigation context matches.
+    /// Multiple matching targets.
     Ambiguous,
 }
 
-/// Native analysis progress.
+/// Checking events for modules requiring work.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Progress<'module> {
-    /// Analysis is beginning for this module.
+    /// Luau is preparing this module's scope.
     Started(&'module str),
 
-    /// Analysis has completed for this module.
+    /// Luau finished checking this module.
     Finished(&'module str),
 
-    /// A batch of dirty native work has completed.
+    /// Progress within the current batch.
     Advanced {
-        /// Completed native work units.
+        /// Modules checked so far.
         completed: usize,
-        /// Dirty native work units in this batch.
+        /// Modules scheduled for rechecking.
         total: usize,
     },
 }
 
-/// Borrows the host callbacks used by native frontends.
+/// Preserves host callback errors across the native boundary.
 pub struct Context<'host> {
     host: &'host dyn Host,
     error: Cell<Option<HostError>>,
@@ -120,7 +117,7 @@ pub struct Context<'host> {
 }
 
 impl<'host> Context<'host> {
-    /// Borrow a host that supplies current source snapshots.
+    /// Borrow the host for source reads and navigation.
     pub fn new(host: &'host dyn Host) -> Self {
         let error = Cell::new(None);
 
@@ -132,7 +129,7 @@ impl<'host> Context<'host> {
         }
     }
 
-    /// Report native analysis progress, returning false to interrupt analysis.
+    /// Return `false` from the progress callback to interrupt analysis.
     #[must_use]
     pub fn with_progress(mut self, progress: &'host dyn Fn(Progress<'_>) -> bool) -> Self {
         self.progress = Some(progress);
@@ -140,10 +137,10 @@ impl<'host> Context<'host> {
         self
     }
 
-    /// Return registered builtin symbols using validated host and scope flags.
+    /// List builtins with the host and module flags applied.
     ///
     /// # Errors
-    /// Returns host configuration, native flag, or registry initialization failures.
+    /// Invalid, inconsistent or conflicting flags, or registry initialization failure.
     pub fn builtins(&self, flags: BTreeMap<String, Flag>) -> Result<Vec<bindings::Builtin>, Error> {
         let settings = bridge::flags(self.host.flags().map_err(Error::Host)?);
         let scoped = bridge::flags(flags);

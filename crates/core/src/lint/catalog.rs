@@ -67,7 +67,7 @@ pub(crate) const RULES: &[(&str, Preset)] = &[
     ("DeprecatedApi", Preset::Correctness),
 ];
 
-/// Return the supported lint rule names.
+/// Case-sensitive names accepted in `lint.rules` and suppressions.
 pub fn rules() -> impl Iterator<Item = &'static str> {
     RULES.iter().map(|(name, _)| *name)
 }

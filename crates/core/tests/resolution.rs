@@ -1,4 +1,4 @@
-//! Exact resolution and import-generation checks for workspace fixtures.
+//! Import targets and generated paths for the same modules.
 
 use std::{collections::BTreeMap, fs, path::Path};
 

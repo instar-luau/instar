@@ -1,4 +1,4 @@
-//! Language server for Luau projects.
+//! Luau language server over standard input and output.
 
 mod analysis;
 mod configuration;

@@ -18,7 +18,7 @@ use crate::settings::{defaults, layer, resolve};
 
 const CONFIGURATIONS: [&str; 3] = ["instar.toml", ".luaurc", ".config.luau"];
 
-/// Last valid editor settings and current errors, shared by one generation of workers.
+/// Last valid settings and current errors shared by editor workers.
 #[derive(Clone, Default)]
 pub struct Layers(Arc<Mutex<BTreeMap<PathBuf, Layer>>>);
 
@@ -58,7 +58,7 @@ impl Layers {
         Self(Arc::new(Mutex::new(files)))
     }
 
-    /// Return configuration errors keyed by the file that supplied the invalid settings.
+    /// Errors by file, including files still using previous settings.
     #[must_use]
     pub fn errors(&self) -> BTreeMap<PathBuf, String> {
         self.files()
@@ -144,7 +144,7 @@ fn project(
     Scope::new(&workspace.root, inherited, language, &workspace.overrides)
 }
 
-/// Return configuration discovery candidates, including missing files.
+/// Watch candidates, including configuration files not yet created.
 #[must_use]
 pub fn configuration_files(root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
     let directories: Vec<_> = root.ancestors().collect();
@@ -169,7 +169,7 @@ pub fn configuration_files(root: &Path, files: &[PathBuf]) -> Vec<PathBuf> {
     paths
 }
 
-/// Identify a project or native language configuration file.
+/// Recognize `instar.toml`, Luau settings and `*.project.json` by name.
 #[must_use]
 pub fn is_configuration(path: &Path) -> bool {
     path.file_name().is_some_and(|name| {

@@ -5,7 +5,7 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tree},
 };
 
-/// Quote text as a Luau string literal.
+/// Double-quote a Luau string, escaping quotes, backslashes and ASCII controls.
 #[must_use]
 pub fn quoted(text: &str) -> String {
     let mut quoted = "\"".to_owned();

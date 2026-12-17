@@ -5,56 +5,56 @@ use std::{
 
 use crate::format;
 
-/// An asset input, generation, cache, or publication failure.
+/// Failure to fetch, generate or publish assets.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// A local output could not be accessed.
+    /// Cache or output I/O failed.
     #[error("Could not access `{path}`.")]
     Filesystem {
-        /// The affected output path.
+        /// Affected local file.
         path: PathBuf,
-        /// The underlying filesystem failure.
+        /// Original I/O error.
         source: io::Error,
     },
 
-    /// The asynchronous runtime could not start.
+    /// Download runtime failed to start.
     #[error("Could not start the asset runtime.")]
     Runtime(#[source] io::Error),
 
-    /// An upstream input could not be downloaded.
+    /// Upstream request failed.
     #[error("Could not download `{address}`.")]
     Download {
-        /// The requested input URL.
+        /// Requested URL.
         address: String,
-        /// The client, network, or HTTP failure.
+        /// Client, network or HTTP error.
         source: reqwest::Error,
     },
 
-    /// An input could not be decoded as JSON.
+    /// Input did not match the expected JSON structure.
     #[error("Could not process `{input}` as JSON.")]
     Data {
-        /// The input identity.
+        /// File or resource to inspect.
         input: String,
-        /// The underlying JSON failure.
+        /// Decoder error and location.
         source: serde_json::Error,
     },
 
-    /// An asset input is invalid.
+    /// Asset data failed validation.
     #[error("Invalid asset input. {reason}")]
     Invalid {
-        /// The invalid input or output condition.
+        /// Violated input or output requirement.
         reason: String,
     },
 
-    /// Native built-in declarations could not be obtained.
+    /// Luau could not supply builtin symbols.
     #[error(transparent)]
     Native(#[from] instar_bridge::Error),
 
-    /// A declaration could not be formatted safely.
+    /// Formatter rejected a generated declaration.
     #[error(transparent)]
     Format(#[from] format::Error),
 
-    /// An asset operation was cancelled.
+    /// Caller interrupted processing.
     #[error("Asset operation cancelled.")]
     Cancelled,
 }

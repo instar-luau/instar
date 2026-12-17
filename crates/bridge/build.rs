@@ -1,4 +1,4 @@
-//! Builds upstream Luau and its CXX bridge.
+//! Compile vendored Luau and link its Rust bridge.
 
 #[cfg(windows)]
 use std::path::PathBuf;

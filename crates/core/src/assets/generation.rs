@@ -14,13 +14,13 @@ use tokio_util::sync::CancellationToken;
 use super::{Error, creator, publication, reference, rendering};
 use crate::settings;
 
-/// A generated configuration or environment asset collection.
+/// Output set for generation.
 #[derive(Copy, Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum Target {
-    /// The configuration JSON Schema.
+    /// `schema.json` for validating `instar.toml`.
     Schema,
 
-    /// Luau and Roblox environment assets.
+    /// Luau and Roblox declarations, metadata and documentation.
     Environments,
 }
 
@@ -39,12 +39,12 @@ impl FromStr for Target {
     }
 }
 
-/// Selected generated files and the number whose contents changed.
+/// Includes unchanged files in the output inventory.
 pub struct Generated {
-    /// Absolute paths of all selected output files.
+    /// Absolute paths of selected outputs.
     pub files: Vec<PathBuf>,
 
-    /// Number of newly created or replaced files.
+    /// Files created or replaced.
     pub changed: usize,
 }
 
@@ -56,13 +56,10 @@ struct Inputs {
     references: reference::Catalog,
 }
 
-/// Generate selected configuration and environment assets.
-///
-/// An empty target list selects every target. Roblox inputs use the tracker's
-/// `roblox` branch.
+/// Generate all targets if none are specified. Roblox inputs use the tracker's `roblox` branch.
 ///
 /// # Errors
-/// Returns download, input, formatting, filesystem, or cancellation failures.
+/// Cancellation, invalid inputs or declarations, download or filesystem failure.
 pub fn generate(
     directory: &Path,
     targets: &[Target],

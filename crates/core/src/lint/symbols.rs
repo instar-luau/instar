@@ -10,34 +10,34 @@ use crate::{
     syntax::{bindings::text, literal::string},
 };
 
-/// Value and type names supplied by the selected declaration environment.
+/// Names visible without a declaration in the current file.
 #[derive(Clone, Debug, Default)]
 pub struct Symbols {
-    /// Declared global values.
+    /// Globals exempt from unknown-name checks.
     pub globals: BTreeSet<String>,
 
-    /// Declared type names.
+    /// Recognized types beyond Luau primitives.
     pub types: BTreeSet<String>,
 
-    /// Declared global functions marked `@deprecated`.
+    /// Global functions checked by `DeprecatedApi`.
     pub deprecated: BTreeMap<String, Deprecation>,
 }
 
-/// Details from a `@deprecated` attribute.
+/// Advice from a `@deprecated` declaration.
 #[derive(Clone, Debug, Default)]
 pub struct Deprecation {
-    /// Suggested replacement from the `use` field.
+    /// Alternative from `use`.
     pub replacement: Option<String>,
 
-    /// Explanation from the `reason` field.
+    /// Explanation from `reason`.
     pub reason: Option<String>,
 }
 
 impl Symbols {
-    /// Collect names from a declaration source.
+    /// Collect globals, types and deprecations from declarations.
     ///
     /// # Errors
-    /// Returns malformed declaration syntax.
+    /// Invalid declaration syntax.
     pub fn declare(&mut self, source: &str) -> Result<(), Error> {
         let tree = parse(source)?;
         let name = |node| text(&tree, node);

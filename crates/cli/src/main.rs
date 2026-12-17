@@ -1,4 +1,4 @@
-//! Instar's command-line interface.
+//! Command-line entry point for Luau projects and editor services.
 
 mod arguments;
 mod assets;

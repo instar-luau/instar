@@ -32,11 +32,11 @@ const SOURCE_LIMIT: usize = 64 * 1024 * 1024;
 const RESTART_DELAY: Duration = Duration::from_secs(1);
 const MAXIMUM_RESTART_DELAY: Duration = Duration::from_secs(30);
 
-/// Receives generator diagnostics and lifecycle messages.
+/// Receives log level, executable and message, in order.
 pub type GeneratorReporter = Arc<dyn Fn(tracing::Level, &str, &str) + Send + Sync>;
 
 impl Workspace {
-    /// Return configured and automatically discovered sourcemap generators.
+    /// Enabled commands from loaded settings and discovered projects.
     #[must_use]
     pub fn generators(&self) -> BTreeSet<Generator> {
         self.scopes
@@ -49,10 +49,10 @@ impl Workspace {
             .collect()
     }
 
-    /// Obtain a validated sourcemap from the session or a one-shot command.
+    /// Use the session's map or run the command once.
     ///
     /// # Errors
-    /// Returns process failures, invalid sourcemaps, or cancellation.
+    /// Cancellation, process failure or invalid map.
     pub fn generate(&self, generator: &Generator) -> Result<Arc<Sourcemap>, Error> {
         generate(
             generator,
@@ -61,13 +61,13 @@ impl Workspace {
         )
     }
 
-    /// Return cached and preseeded sources, including lazily discovered generators.
+    /// Cached and supplied maps, including lazily discovered ones.
     #[must_use]
     pub fn generated(&self) -> BTreeMap<Generator, Arc<Sourcemap>> {
         self.instances.borrow().generated()
     }
 
-    /// Seed generated sources and clear cached native instance maps.
+    /// Supply new maps and invalidate cached instance trees.
     pub fn set_generated(&mut self, sources: BTreeMap<Generator, Arc<Sourcemap>>) {
         self.instances.get_mut().set_generated(sources);
         self.reload_inputs.get_mut().take();
@@ -97,14 +97,14 @@ pub(super) fn generate(
     result
 }
 
-/// Session-owned sourcemap producers shared by worker-local workspaces.
+/// Running generators shared across workers and analysis batches.
 #[derive(Clone)]
 pub struct Generators {
     registry: Arc<Mutex<Registry>>,
 }
 
 impl Generators {
-    /// Create a session with cancellation and a source-labeled message callback.
+    /// Share cancellation and reporting across this session's generators.
     #[must_use]
     pub fn new(cancellation: &CancellationToken, report: GeneratorReporter) -> Self {
         Self {
@@ -116,16 +116,16 @@ impl Generators {
         }
     }
 
-    /// Create an empty session with the same message callback.
+    /// Start an empty session with the same reporter and a new cancellation signal.
     #[must_use]
     pub fn fork(&self, cancellation: &CancellationToken) -> Self {
         Self::new(cancellation, Arc::clone(&self.registry().report))
     }
 
-    /// Adopt changed snapshots between analysis batches.
+    /// Adopt pending maps between batches. Returns whether any active map changed.
     ///
     /// # Errors
-    /// Returns cancellation.
+    /// The session was cancelled.
     pub fn advance(&self) -> Result<bool, Error> {
         let mut registry = self.registry();
         registry.check()?;
@@ -147,7 +147,7 @@ impl Generators {
         Ok(has_changed)
     }
 
-    /// Capture the active sourcemaps without adopting newer producer output.
+    /// Capture active maps without adopting pending updates.
     #[must_use]
     pub fn snapshots(&self) -> BTreeMap<Generator, Arc<Sourcemap>> {
         self.registry()
@@ -162,10 +162,10 @@ impl Generators {
             .collect()
     }
 
-    /// Stop all producers and prevent this session from starting new ones.
+    /// Stop all generators and prevent further starts.
     ///
     /// # Errors
-    /// Returns process cleanup or worker failures after joining every producer.
+    /// Reports cleanup and worker failures after joining all workers.
     pub fn shutdown(&self) -> Result<(), Error> {
         let streams = {
             let mut registry = self.registry();

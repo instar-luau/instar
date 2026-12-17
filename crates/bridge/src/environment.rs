@@ -5,84 +5,84 @@ use crate::{
     error::Error,
 };
 
-/// Ordered declarations, enum data, and class capabilities for one named environment.
+/// Declarations and Roblox permissions shared by modules.
 #[derive(Clone, Debug, Default)]
 pub struct Environment {
-    /// Declaration files in application order.
+    /// Luau declarations in load order.
     pub definitions: Vec<Definition>,
 
-    /// Optional Roblox enum families and their item names.
+    /// Roblox enum families and item names.
     pub enumerations: Option<Arc<BTreeMap<String, Vec<String>>>>,
 
-    /// Optional class permissions; an empty list grants no construction or service capabilities.
+    /// Empty grants no construction or service access.
     pub classes: Option<Arc<[Class]>>,
 
-    /// Deprecated type members and their optional suggested replacements.
+    /// Deprecated members and suggested replacements.
     pub deprecations: Arc<[Deprecation]>,
 
-    /// Roblox `BrickColor` names accepted by `BrickColor.new`.
+    /// Names accepted by `BrickColor.new`.
     pub palette: Arc<[String]>,
 }
 
-/// A declaration source with its diagnostic identity and documentation namespace.
+/// Keys for locating declaration errors and documentation.
 #[derive(Clone, Debug)]
 pub struct Definition {
-    /// Host-owned source identity used in diagnostics.
+    /// Source key in diagnostics.
     pub name: String,
 
-    /// Documentation symbol namespace.
+    /// Prefix for generated catalog keys.
     pub namespace: String,
 
-    /// Complete declaration source text.
+    /// Complete Luau declaration text.
     pub source: Arc<str>,
 }
 
-/// Capabilities applied to a declared Roblox class.
+/// Roblox operations permitted on one class.
 #[derive(Clone, Debug)]
 pub struct Class {
-    /// Declared class name.
+    /// External type in the declarations.
     pub name: String,
 
-    /// Whether the class is available through `GetService`.
+    /// Accessible through `GetService`.
     pub is_service: bool,
 
-    /// Whether the class is available through `Instance.new`.
+    /// Constructible with `Instance.new`.
     pub is_creatable: bool,
 
-    /// Independent property permissions.
+    /// Access rules independent of construction rights.
     pub properties: Vec<Property>,
 }
 
-/// Read and write permissions applied to a declared property.
+/// Independent permissions for a class property.
 #[derive(Clone, Debug)]
 pub struct Property {
-    /// Declared property name.
+    /// Field on the owning class.
     pub name: String,
 
-    /// Whether reads are permitted.
+    /// Allow reading this field.
     pub can_read: bool,
 
-    /// Whether writes are permitted.
+    /// Allow assignment to this field.
     pub can_write: bool,
 }
 
-/// A deprecated member of a declared type.
+/// Member marked deprecated in completions.
 #[derive(Clone, Debug)]
 pub struct Deprecation {
-    /// Declared type name.
+    /// Declaring type.
     pub owner: String,
 
-    /// Declared member name.
+    /// Member on that type.
     pub name: String,
 
-    /// Suggested replacement, when available.
+    /// Suggested alternative, if available.
     pub replacement: Option<String>,
 }
 
-/// Return registered builtin symbols using native registry defaults.
+/// List builtins without loading project declarations.
 ///
 /// # Errors
-/// Returns invalid native flag settings or registry initialization failures.
+/// Incompatible active flags or registry initialization failure.
 pub fn builtins() -> Result<Vec<Builtin>, Error> {
     let mut symbols = Vec::new();
 

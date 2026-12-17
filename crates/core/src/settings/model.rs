@@ -5,61 +5,61 @@ use serde::{Deserialize, Serialize};
 
 use super::{Patterns, check, environment, format, imports, lint, resolution, schema};
 
-/// Project configuration; generate its JSON Schema with `schemars::schema_for!`.
+/// Settings shared by the CLI and language server.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Shared inclusion patterns, relative to their defining configuration file.
+    /// Gitignore patterns relative to this file. `[]` selects nothing.
     pub include: Option<Patterns>,
 
-    /// Shared exclusion patterns, relative to their defining configuration file.
+    /// Paths to remove. `[]` clears inherited exclusions.
     pub exclude: Option<Patterns>,
 
-    /// Luau flag overrides; the engine owns registration and application.
+    /// Omit `FFlag` and `FInt` prefixes. All modules must agree.
     #[schemars(extend("propertyNames" = schema::identifier()))]
     pub flags: BTreeMap<String, Flag>,
 
-    /// Type checking and its file selection.
+    /// File selection and fallback checking mode.
     pub check: check::Configuration,
 
-    /// Workspace index file selection.
+    /// Files for workspace symbols and automatic imports.
     pub index: Selection,
 
-    /// Automatic import discovery boundaries and filters.
+    /// Limit which indexed exports appear in completions.
     #[serde(rename = "import")]
     pub imports: Arc<imports::Configuration>,
 
-    /// Module aliases and sourcemaps.
+    /// Aliases and sourcemaps for `require`.
     pub resolve: resolution::Configuration,
 
-    /// Declarations, globals, and Roblox environment selection.
+    /// Globals, declarations and Roblox permissions.
     pub environment: environment::Configuration,
 
-    /// Formatting and its file selection.
+    /// File layout and import ordering.
     pub format: format::Configuration,
 
-    /// Linting and its file selection.
+    /// File selection, rules and severities.
     pub lint: lint::Configuration,
 }
 
-/// File selection with omission retaining the shared selection policy.
+/// Each omitted field inherits its shared counterpart.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Selection {
-    /// Replacement inclusion patterns.
+    /// Replace the shared set of eligible paths.
     pub include: Option<Patterns>,
 
-    /// Replacement exclusion patterns.
+    /// Replace the shared list of excluded paths.
     pub exclude: Option<Patterns>,
 }
 
-/// A boolean or signed 32-bit Luau flag value.
+/// Must match Luau's registered flag type.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Deserialize, JsonSchema, Serialize)]
 #[serde(untagged)]
 pub enum Flag {
-    /// Boolean flag override.
+    /// Feature switch for `FFlag`.
     Boolean(bool),
 
-    /// Integer flag override.
+    /// Signed 32-bit value for `FInt`.
     Integer(#[schemars(range(min = i32::MIN, max = i32::MAX))] i32),
 }

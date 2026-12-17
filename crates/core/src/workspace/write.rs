@@ -10,19 +10,18 @@ use tempfile::NamedTempFile;
 use super::{Error, Workspace};
 
 impl Workspace {
-    /// Atomically replace a disk source if its original bytes remain current.
-    ///
-    /// Preserves permissions and refuses overlays, links, and read-only files.
+    /// Atomically replace changed disk text, preserving permissions and invalidating the cache.
     ///
     /// # Errors
-    /// Returns invalid destinations, concurrent changes, locking, or filesystem failures.
+    /// Rejects overlays, noncanonical destinations, concurrent changes and locking or I/O
+    /// failures.
     pub fn write(&self, module: &str, original: &str, proposed: &str) -> Result<(), Error> {
         let path = Path::new(module);
 
         if self.sources.borrow().contains_key(module) || self.module(path)? != module {
             return Err(Error::Path {
                 path: path.to_owned(),
-                reason: "Source is not an authorized disk destination.",
+                reason: "Writing requires a canonical file path with no editor overlay.",
             });
         }
 
@@ -41,10 +40,11 @@ impl Workspace {
     }
 }
 
-/// Atomically replace a regular, writable file while preserving its permissions.
+/// Stage beside the original, preserve permissions and replace atomically.
 ///
 /// # Errors
-/// Returns concurrent changes, locking failures, or filesystem errors.
+/// Rejects symlinks, read-only files and changes to contents, permissions or identity. Locking or
+/// filesystem errors also abort the write.
 pub fn replace(path: &Path, original: &str, proposed: &str) -> io::Result<()> {
     let (mut file, permissions) = locked(path)?;
 

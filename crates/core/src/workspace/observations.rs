@@ -6,20 +6,20 @@ use std::{
 
 use super::Workspace;
 
-/// Immutable dependencies and source snapshots observed by a workspace.
+/// Worker snapshot of analysis inputs.
 pub struct Observations {
-    /// Observed paths whose changes can affect the analysis, excluding reload dependencies.
+    /// Paths affecting analysis without requiring a full reload.
     pub dependencies: BTreeSet<PathBuf>,
 
-    /// Inputs whose changes require rebuilding native state, shared until configuration changes.
+    /// Inputs requiring new native state when changed.
     pub reload_dependencies: Arc<BTreeSet<PathBuf>>,
 
-    /// Source contents associated with observed dependencies.
+    /// Source text seen by the worker.
     pub sources: BTreeMap<String, Arc<str>>,
 }
 
 impl Workspace {
-    /// Share observations until their dependencies or source snapshots change.
+    /// Reuse the snapshot until inputs or observed sources change.
     #[must_use]
     pub fn observations(&self) -> Arc<Observations> {
         let mut cached = self.observations.borrow_mut();

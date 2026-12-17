@@ -1,4 +1,4 @@
-//! Guarded replacement checks for write fixtures.
+//! Stale writes must preserve concurrent edits.
 
 use std::{fs, path::Path};
 

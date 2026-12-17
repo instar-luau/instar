@@ -2,34 +2,34 @@ use std::ops::Range;
 
 use crate::{edit::Edit, settings::lint::Severity};
 
-/// A configured finding and its validated correction proposals.
+/// Rule violation with alternative fixes.
 #[derive(Clone, Debug)]
 pub struct Finding {
-    /// Canonical lint rule name.
+    /// Exact name for settings and suppressions.
     pub rule: String,
 
-    /// Configured diagnostic severity.
+    /// Severity after project overrides.
     pub severity: Severity,
 
     /// Half-open source byte range.
     pub range: Range<usize>,
 
-    /// Human-readable diagnostic.
+    /// Explanation for the highlighted span.
     pub message: String,
 
-    /// Corrections, preferred first.
+    /// Alternatives in preference order.
     pub fixes: Vec<Fix>,
 }
 
-/// A titled, source-guarded correction.
+/// One correction, possibly spanning several locations.
 #[derive(Clone, Debug)]
 pub struct Fix {
-    /// Imperative description of the change.
+    /// Editor action label.
     pub title: String,
 
-    /// Source-guarded edits.
+    /// Apply together after checking the original text.
     pub edits: Vec<Edit>,
 
-    /// Whether bulk fixing applies this correction.
+    /// Eligible for automatic application by `lint --fix`.
     pub is_safe: bool,
 }

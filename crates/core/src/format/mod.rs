@@ -1,4 +1,4 @@
-//! Validated, lossless Luau source formatting.
+//! Luau formatting with syntax and comment preservation checks.
 
 mod closing;
 mod directives;

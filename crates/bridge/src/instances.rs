@@ -1,10 +1,10 @@
 /// One instance in a hierarchy ordered with parents before their children.
 #[derive(Clone, Debug)]
 pub struct Instance {
-    /// Runtime instance name.
+    /// Child name used in instance paths.
     pub name: String,
 
-    /// Declared Roblox class name.
+    /// Roblox type for member access.
     pub class: String,
 
     /// Parent index, absent only for the hierarchy root.
@@ -14,10 +14,10 @@ pub struct Instance {
     pub module: Option<String>,
 }
 
-/// A module's location within an instance hierarchy.
+/// Starting points for resolving `game` and `script`.
 #[derive(Clone, Debug)]
 pub struct Location {
-    /// Named instance hierarchy.
+    /// Host key for the tree rooted at `game`.
     pub hierarchy: String,
 
     /// Script index, absent for sources outside the hierarchy.

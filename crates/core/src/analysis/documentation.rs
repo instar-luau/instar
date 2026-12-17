@@ -5,7 +5,7 @@ use super::{Analysis, Symbol, TokenKind};
 use crate::syntax::prefix;
 
 impl Analysis {
-    /// Returns leading declaration comments in the documentation catalog schema.
+    /// Convert leading declaration comments to catalog entries at this byte offset.
     #[must_use]
     pub fn documentation(&self, offset: usize) -> Option<Value> {
         let offset = declaration(&self.symbols, offset).unwrap_or(offset);

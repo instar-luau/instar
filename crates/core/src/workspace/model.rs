@@ -21,9 +21,7 @@ use crate::{
     settings::{Configuration, check, defaults, imports, resolve},
 };
 
-/// Filesystem sources with cached, automatically discovered configuration scopes.
-///
-/// Module identifiers are canonical UTF-8 paths accepted by [`instar_bridge::Frontend`].
+/// Cached sources and per-directory settings keyed by canonical UTF-8 paths.
 pub struct Workspace {
     pub(super) root: PathBuf,
     pub(super) files: Vec<PathBuf>,
@@ -45,27 +43,25 @@ pub struct Workspace {
 }
 
 impl Workspace {
-    /// Open a workspace, applying JSON overrides after its TOML layers.
-    ///
-    /// Discovers ancestor and nested project and native language configuration files.
-    /// Explicit files replace project configuration discovery in the supplied order.
-    /// Relative explicit files and override paths use the workspace root.
+    /// Discover inherited settings. Explicit files replace `instar.toml` discovery, leaving
+    /// native Luau settings in effect. Resolve file names and JSON overrides from the workspace
+    /// root.
     ///
     /// # Errors
-    /// Returns inaccessible paths, configuration errors, or malformed patterns.
+    /// Inaccessible root, invalid configuration or malformed selection patterns.
     pub fn new(root: &Path, files: &[PathBuf], overrides: &[String]) -> Result<Self, Error> {
         Self::open(root, files, overrides, None)
     }
 
-    /// Open an editor workspace sharing validated configuration layers with its workers.
+    /// Share editor settings and retain the last valid version of each project file.
     ///
     /// # Errors
-    /// Returns filesystem and native language configuration errors.
+    /// Inaccessible root or invalid native Luau configuration.
     pub fn interactive(root: &Path, layers: Option<Layers>) -> Result<Self, Error> {
         Self::open(root, &[], &[], Some(layers.unwrap_or_default()))
     }
 
-    /// Return the current editor configuration snapshot.
+    /// Shared editor settings and errors, absent in batch mode.
     #[must_use]
     pub fn layers(&self) -> Option<&Layers> {
         self.layers.as_ref()
@@ -104,7 +100,7 @@ impl Workspace {
         Ok(workspace)
     }
 
-    /// Use the supplied token to cancel background workspace operations.
+    /// Interrupt workspace operations with this token.
     #[must_use]
     pub fn with_cancellation(self, cancellation: CancellationToken) -> Self {
         self.set_cancellation(cancellation);
@@ -112,12 +108,12 @@ impl Workspace {
         self
     }
 
-    /// Replace the token captured by subsequent synchronous workspace operations.
+    /// Change the token checked by subsequent synchronous operations.
     pub fn set_cancellation(&self, cancellation: CancellationToken) {
         *self.cancellation.borrow_mut() = cancellation;
     }
 
-    /// Share persistent sourcemap producers with this workspace.
+    /// Share running sourcemap generators across workspaces.
     #[must_use]
     pub fn with_generators(mut self, generators: Generators) -> Self {
         self.set_generators(generators);
@@ -125,7 +121,7 @@ impl Workspace {
         self
     }
 
-    /// Replace the persistent sourcemap producers and invalidate cached instance maps.
+    /// Replace generators and invalidate cached instance trees.
     pub fn set_generators(&mut self, generators: Generators) {
         self.generation = Some(generators);
         *self.instances.get_mut() = instances::Registry::default();
@@ -133,10 +129,11 @@ impl Workspace {
         self.observations.get_mut().take();
     }
 
-    /// Reload configuration, preserving the previous scopes if the root cannot load.
+    /// Refresh settings and clear caches, preserving overlays. Failed reloads retain previous
+    /// scopes.
     ///
     /// # Errors
-    /// Returns configuration, filesystem, or pattern failures.
+    /// Unreadable configuration, invalid settings or malformed patterns.
     pub fn reload(&mut self) -> Result<(), Error> {
         let previous = self.layers.take();
         self.layers = previous.as_ref().map(Layers::fork);
@@ -165,15 +162,13 @@ impl Workspace {
         Ok(())
     }
 
-    /// Return the canonical project directory.
+    /// Canonical root for relative paths.
     pub fn directory(&self) -> &Path {
         &self.root
     }
 
-    /// Return observed paths and effective configuration, resolution, and environment inputs.
-    ///
-    /// Includes source requests, navigation targets, missing discovery candidates, and configured paths.
-    /// Does not access the filesystem. Observations accumulate until a successful reload.
+    /// Observed paths, including missing candidates and configured inputs. No disk access.
+    /// Observations accumulate until a successful reload.
     pub fn dependencies(&self) -> BTreeSet<PathBuf> {
         let mut dependencies = self.reload_dependencies();
         dependencies.extend(self.observed_dependencies());
@@ -194,7 +189,7 @@ impl Workspace {
         dependencies
     }
 
-    /// Return configuration and environment inputs whose changes invalidate native state.
+    /// Inputs whose changes require rebuilding native analysis state.
     #[must_use]
     pub fn reload_dependencies(&self) -> BTreeSet<PathBuf> {
         let mut dependencies: BTreeSet<_> = discovery::configuration_files(&self.root, &self.files)
@@ -222,18 +217,18 @@ impl Workspace {
         dependencies
     }
 
-    /// Normalize a path relative to the root without accessing the filesystem.
+    /// Join to the root and normalize separators without disk access.
     ///
     /// # Errors
-    /// Returns non-UTF-8 paths.
+    /// The resulting path is not valid UTF-8.
     pub fn normalize(&self, path: &Path) -> Result<String, Error> {
         paths::text(&self.root.join(path))
     }
 
-    /// Identify a disk or overlaid `.luau` or `.lua` source relative to the workspace root.
+    /// Identify a `.lua` or `.luau` file on disk or in an overlay by canonical path.
     ///
     /// # Errors
-    /// Returns inaccessible, non-UTF-8, or unsupported source paths.
+    /// Missing, inaccessible, non-UTF-8 or unsupported path.
     pub fn module(&self, path: &Path) -> Result<String, Error> {
         let path = paths::identity(&self.root.join(path))?;
         let module = paths::text(&path)?;
@@ -251,28 +246,28 @@ impl Workspace {
         Ok(module)
     }
 
-    /// Return the effective formatting configuration for a module.
+    /// Reuse formatting options and compiled import groups for the module's directory.
     ///
     /// # Errors
-    /// Returns inaccessible configuration or invalid scoped settings.
+    /// Unreadable or invalid inherited settings.
     pub fn formatting(&self, module: &str) -> Result<Arc<format::Prepared>, Error> {
         Ok(Arc::clone(&self.scope(Path::new(module))?.format))
     }
 
-    /// Return the effective automatic import policy for a module.
+    /// Dependency roots and filters at the import site.
     ///
     /// # Errors
-    /// Returns inaccessible configuration or invalid scoped settings.
+    /// Inaccessible configuration or invalid selectors.
     pub fn imports(&self, module: &str) -> Result<Arc<imports::Configuration>, Error> {
         Ok(Arc::clone(
             &self.scope(Path::new(module))?.configuration.imports,
         ))
     }
 
-    /// Return the effective lint policies for a module.
+    /// Enabled rules and severities for this module.
     ///
     /// # Errors
-    /// Returns inaccessible configuration or invalid scoped settings.
+    /// Inaccessible settings or invalid rules or parameters.
     pub fn linting(&self, module: &str) -> Result<Arc<lint::Prepared>, Error> {
         Ok(Arc::clone(&self.scope(Path::new(module))?.lint))
     }

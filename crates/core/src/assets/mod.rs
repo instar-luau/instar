@@ -1,4 +1,4 @@
-//! Configuration schema and Luau environment asset generation and caching.
+//! Project schema and cached Luau and Roblox declarations.
 
 mod cache;
 mod catalog;

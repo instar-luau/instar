@@ -47,10 +47,10 @@ impl RequestService<Request> for Transport {
     }
 }
 
-/// Run the language server over standard input and standard output.
+/// Serve LSP over stdio. Exit `0` on shutdown or cancellation, `1` on unexpected disconnect.
 ///
 /// # Errors
-/// Returns runtime initialization or analysis worker shutdown failures.
+/// Runtime or worker startup failed, or the worker failed to stop.
 pub fn run(cancellation: &CancellationToken) -> Result<u8> {
     let runtime = Builder::new_current_thread()
         .enable_all()

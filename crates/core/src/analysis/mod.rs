@@ -1,4 +1,4 @@
-//! Protocol-neutral, tolerant source analysis for editor services.
+//! Editor data from complete or incomplete Luau source.
 
 mod color;
 mod documentation;

@@ -9,10 +9,8 @@ use crate::{edit::Edit, syntax};
 
 const KEYWORDS: [(&str, &str); 2] = [("end", "end"), ("until", "until _")];
 
-/// Close a block opened on the line before `offset`, the cursor after a typed newline.
-///
-/// The edit starts at or after the cursor and is kept only when it closes a block that starts on
-/// the opening line and removes diagnostics without adding any.
+/// Close a block opened before the typed newline. The edit starts at or after `offset` and must
+/// remove diagnostics without adding any.
 #[must_use]
 pub fn close(source: &str, offset: usize) -> Option<Edit> {
     let line = source.get(..offset)?.rfind('\n')? + 1;

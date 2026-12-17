@@ -2,25 +2,25 @@ use std::collections::BTreeMap;
 
 use crate::{flags::Flag, instances::Location};
 
-/// Resolved type-checking configuration supplied by the host.
+/// Effective settings for one module.
 #[derive(Clone, Debug)]
 pub struct Configuration {
-    /// Default mode, subject to the module's mode directive.
+    /// Fallback when the source has no mode directive.
     pub mode: Mode,
 
-    /// Additional globals accepted by this module.
+    /// Extra names accepted as globals.
     pub globals: Vec<String>,
 
-    /// Named declaration environment, or builtin globals alone.
+    /// Host declaration key; `None` uses builtins alone.
     pub environment: Option<String>,
 
-    /// Native flags required by this module.
+    /// Must agree across all live frontends.
     pub flags: BTreeMap<String, Flag>,
 
-    /// Instance locations in which this module is checked.
+    /// Check the source in each instance context.
     pub locations: Vec<Location>,
 
-    /// Whether type errors are reported alongside syntax errors.
+    /// False suppresses type errors but keeps syntax errors.
     pub should_report_type_errors: bool,
 }
 
@@ -37,16 +37,16 @@ impl Default for Configuration {
     }
 }
 
-/// Luau's default checking mode for a module.
+/// Fallback checking policy for unannotated code.
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
 pub enum Mode {
     /// Parse without checking types.
     NoCheck,
 
-    /// Infer types with permissive unannotated values.
+    /// Allow unannotated values to default to `any`.
     #[default]
     NonStrict,
 
-    /// Check inferred and annotated types strictly.
+    /// Check uses against inferred types.
     Strict,
 }

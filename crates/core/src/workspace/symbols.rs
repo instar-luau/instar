@@ -8,34 +8,34 @@ use instar_bridge::Context;
 use super::{Error, Workspace, environment, host};
 use crate::lint::{self, Symbols};
 
-/// Declaration names or the exact input that prevented their construction.
+/// Lint names or a declaration diagnostic.
 #[derive(Clone, Debug)]
 pub enum SymbolOutcome {
-    /// The selected declaration environment is valid.
+    /// Globals and types visible to the linter.
     Ready(Arc<Symbols>),
 
-    /// A declaration source contains invalid syntax.
+    /// Report this error against the declaration file.
     Invalid(InvalidSource),
 }
 
-/// A declaration failure with its original source snapshot.
+/// Declaration error with the source its offsets refer to.
 #[derive(Clone, Debug)]
 pub struct InvalidSource {
-    /// The declaration file that could not be parsed.
+    /// File containing the invalid declaration.
     pub path: PathBuf,
 
-    /// Exact declaration bytes used during symbol collection.
+    /// Exact bytes used during parsing.
     pub text: Arc<str>,
 
-    /// The declaration syntax failure, relative to the retained text.
+    /// Syntax error relative to `text`.
     pub error: lint::Error,
 }
 
 impl Workspace {
-    /// Return declared value and type names for a module's lint environment.
+    /// Collect builtin and project names. Invalid declarations yield `SymbolOutcome::Invalid`.
     ///
     /// # Errors
-    /// Returns invalid flags or inaccessible environment inputs.
+    /// Conflicting flags or unavailable configuration or environment files.
     pub fn symbols(&self, module: &str) -> Result<SymbolOutcome, Error> {
         let scope = self.scope(Path::new(module))?;
         let name = environment::identity(self, &scope, Path::new(module))?;

@@ -10,18 +10,18 @@ use crate::{
     syntax::{bindings::Bindings, expression::number, literal},
 };
 
-/// A statically recognized Roblox Color3 constructor.
+/// Statically evaluated Roblox color.
 #[derive(Clone, Debug)]
 pub struct Color {
-    /// Complete constructor expression.
+    /// Full constructor span to replace.
     pub range: Range<usize>,
 
-    /// Red, green, blue, and alpha in the inclusive zero-to-one interval.
+    /// RGBA components in `0..=1`.
     pub components: [f64; 4],
 }
 
 impl Analysis {
-    /// Returns validated Color3 constructor replacements for a recognized, comment-free expression.
+    /// Valid replacements for a recognized, comment-free constructor.
     #[must_use]
     pub fn color_presentations(&self, range: Range<usize>, components: [f64; 4]) -> Vec<Edit> {
         let source = &self.source;

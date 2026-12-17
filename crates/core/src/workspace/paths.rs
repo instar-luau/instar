@@ -99,7 +99,7 @@ pub(super) fn directory(path: &Path) -> Result<PathBuf, Error> {
     Ok(canonical)
 }
 
-/// Whether a file can supply a script or data module dependency.
+/// Recognize script and data module extensions without disk access.
 #[must_use]
 pub fn is_module(path: &Path) -> bool {
     is_source(path) || super::data::is_data(path)

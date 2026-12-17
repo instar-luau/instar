@@ -66,15 +66,14 @@ impl Provider for Override<'_> {
     }
 }
 
-/// Loads ordered TOML files and `FIELD=JSON` overrides over configuration defaults.
+/// Merge ordered TOML files, then `FIELD=JSON` overrides. Later values win; tables merge and
+/// arrays replace.
 ///
-/// Later files and then later overrides win. Tables merge recursively; arrays replace.
-/// Relative file names and override paths use `base`. File-provided paths and selection
-/// patterns use their defining file's directory. Every supplied file must be readable.
-/// File discovery belongs to the caller; an empty file list selects defaults and overrides.
+/// The caller selects files. `base` anchors file names and override paths; each file anchors its
+/// own paths and patterns.
 ///
 /// # Errors
-/// Returns source-attributed errors for file access, decoding, merging, or path conversion.
+/// Unreadable files, invalid assignments, incompatible fields or path conversion errors.
 pub fn load(
     base: &Path,
     files: &[PathBuf],
@@ -90,22 +89,22 @@ pub fn load(
     resolve(&base, figment, overrides)
 }
 
-/// Create the default configuration layer.
+/// Lowest-priority layer for subsequent overrides.
 #[must_use]
 pub fn defaults() -> Figment {
     Figment::from(Serialized::defaults(Configuration::default()))
 }
 
-/// Merge a TOML file into an existing layer, retaining its source metadata.
+/// Merge a file while preserving its directory for path resolution.
 #[must_use]
 pub fn layer(figment: Figment, path: &Path) -> Figment {
     figment.merge(File(path))
 }
 
-/// Resolve layered settings and overrides relative to their defining sources.
+/// Apply ordered overrides relative to `base`, preserving file-relative paths.
 ///
 /// # Errors
-/// Returns source-attributed configuration and path failures.
+/// Reports invalid assignments, settings and paths at their source.
 pub fn resolve(
     base: &Path,
     mut figment: Figment,

@@ -1,4 +1,4 @@
-//! Project services, formatting, and linting for Instar.
+//! Luau project resolution, analysis, formatting and linting.
 
 pub mod analysis;
 pub mod assets;

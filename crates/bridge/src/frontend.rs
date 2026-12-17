@@ -11,57 +11,57 @@ use crate::{
     semantic::{Completion, Hint, Hover, Signature},
 };
 
-/// Owns Luau's persistent analysis state while borrowing its host context.
+/// Caches Luau analysis. Invalidate edited sources before querying them.
 pub struct Frontend<'host> {
     native: UniquePtr<bindings::Frontend<'host>>,
     context: &'host Context<'host>,
 }
 
 impl<'host> Frontend<'host> {
-    /// Create a frontend, optionally retaining full type graphs for semantic queries.
+    /// Set `should_retain_types` for editor queries such as hover and completion.
     ///
     /// # Errors
-    /// Returns host/native initialization errors or conflicting live frontend flag settings.
+    /// Invalid or conflicting process flags, host failure or builtin initialization failure.
     pub fn new(context: &'host Context<'host>, should_retain_types: bool) -> Result<Self, Error> {
         let native = context.complete(bindings::create(context, should_retain_types))?;
 
         Ok(Self { native, context })
     }
 
-    /// Check a module and its dependencies, reusing unchanged native state.
+    /// Check the module and dependencies. Source errors are returned as diagnostics.
     ///
     /// # Errors
-    /// Returns an operational host error or native analysis failure.
+    /// Unavailable inputs or results, timeout or interruption.
     pub fn check(&mut self, module: &str) -> Result<Vec<Diagnostic>, Error> {
         let result = self.native.pin_mut().check(module);
 
         self.context.complete(result)
     }
 
-    /// Discover public names, checking modules whose return shape requires inference.
+    /// Discover exports from syntax, checking only when inference is needed.
     ///
     /// # Errors
-    /// Returns host, analysis, or cancellation errors.
+    /// Unreadable source, failed inference or interruption.
     pub fn discover(&mut self, module: &str) -> Result<Exports, Error> {
         let result = self.native.pin_mut().discover(module);
 
         self.context.complete(result)
     }
 
-    /// Check a module and collect its public members and source dependencies.
+    /// Check all instances for shared exports and their source dependencies.
     ///
     /// # Errors
-    /// Returns host, checking, extraction, or cancellation errors.
+    /// Unavailable module, failed return-type inference or interruption.
     pub fn exports(&mut self, module: &str) -> Result<Exports, Error> {
         let result = self.native.pin_mut().exports(module);
 
         self.context.complete(result)
     }
 
-    /// Queue a module and its dependencies for the next check.
+    /// Schedule the module and dependencies for the next `check`.
     ///
     /// # Errors
-    /// Returns an operational host error or native queueing failure.
+    /// Luau cannot resolve or queue the module's instances.
     pub fn queue(&mut self, module: &str) -> Result<(), Error> {
         let result = self.native.pin_mut().queue(module);
         self.context.complete(result)?;
@@ -69,16 +69,16 @@ impl<'host> Frontend<'host> {
         Ok(())
     }
 
-    /// Return the number of native type checks since construction or clearing.
+    /// Strict and nonstrict file checks since construction or `clear`.
     #[must_use]
     pub fn checks(&self) -> usize {
         self.native.checks()
     }
 
-    /// Invalidate a changed module and its transitive dependents.
+    /// Mark all instances and transitive dependents for rechecking.
     ///
     /// # Errors
-    /// Returns a native invalidation failure.
+    /// Luau cannot invalidate an affected module.
     pub fn invalidate(&mut self, module: &str) -> Result<(), Error> {
         let result = self.native.pin_mut().invalidate(module);
         self.context.complete(result)?;
@@ -86,10 +86,10 @@ impl<'host> Frontend<'host> {
         Ok(())
     }
 
-    /// Re-resolve cached imports after source additions, removals, or renames.
+    /// After file additions, removals or renames, clear the queue and invalidate changed imports.
     ///
     /// # Errors
-    /// Returns a host navigation error or native invalidation failure.
+    /// Path resolution or dependency invalidation failed.
     pub fn refresh(&mut self) -> Result<(), Error> {
         let result = self.native.pin_mut().refresh();
         self.context.complete(result)?;
@@ -97,10 +97,10 @@ impl<'host> Frontend<'host> {
         Ok(())
     }
 
-    /// Rebuild builtin state and discard module, configuration, and declaration caches.
+    /// Discard cached modules, settings and declarations; rebuild builtins.
     ///
     /// # Errors
-    /// Returns a native cache-clearing failure.
+    /// Luau cannot initialize the replacement checker or its builtins.
     pub fn clear(&mut self) -> Result<(), Error> {
         let result = self.native.pin_mut().clear();
         self.context.complete(result)?;
@@ -108,10 +108,10 @@ impl<'host> Frontend<'host> {
         Ok(())
     }
 
-    /// Return owned hover data for every instance identity of a physical source.
+    /// Look up the hovered type or declaration in each instance.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, failed analysis or invalid hover data.
     pub fn hover(&mut self, module: &str, line: u32, column: u32) -> Result<Vec<Hover>, Error> {
         let result = self.native.pin_mut().hover(module, line, column);
 
@@ -122,10 +122,10 @@ impl<'host> Frontend<'host> {
             .collect()
     }
 
-    /// Complete incomplete editor input using Luau's native autocomplete engine.
+    /// Suggest names at a zero-based line and byte column, even in incomplete code.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, failed analysis or invalid suggestion data.
     pub fn completion(
         &mut self,
         module: &str,
@@ -141,10 +141,10 @@ impl<'host> Frontend<'host> {
             .collect()
     }
 
-    /// Expand one completion by its stable context-and-label enumeration index.
+    /// Expand a candidate by index at the same cursor. An absent index returns `None`.
     ///
     /// # Errors
-    /// Returns native checking, extraction, cancellation, or validation errors.
+    /// Missing retained types, failed analysis, invalid data or duplicate results.
     pub fn completion_detail(
         &mut self,
         module: &str,
@@ -161,17 +161,17 @@ impl<'host> Frontend<'host> {
 
         if values.len() > 1 {
             return Err(Error::Native {
-                reason: "Invalid completion selection cardinality.".to_owned(),
+                reason: "Luau returned multiple candidates for one completion index.".to_owned(),
             });
         }
 
         values.pop().map(Completion::try_from).transpose()
     }
 
-    /// Return native overloads and argument metadata at a call position.
+    /// Find call overloads and the active parameter.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, failed analysis or inconsistent parameter spans.
     pub fn signatures(
         &mut self,
         module: &str,
@@ -187,10 +187,10 @@ impl<'host> Frontend<'host> {
             .collect()
     }
 
-    /// Resolve value declarations, or inferred type declarations when `types` is true.
+    /// Find value declarations, or inferred type declarations with `should_resolve_types`.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, inaccessible source or failed analysis.
     pub fn definitions(
         &mut self,
         module: &str,
@@ -206,10 +206,10 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Return declaration-linked occurrences, selecting all when declarations are empty.
+    /// Find uses of `declarations` in `module`. An empty slice selects all occurrences.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, failed analysis or unavailable reference index.
     pub fn occurrences(
         &mut self,
         module: &str,
@@ -220,20 +220,21 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Return references resolved from builtin or environment declarations.
+    /// Find builtin and environment references, excluding shadowed names.
     ///
     /// # Errors
-    /// Returns host, checking, or unavailable type-graph errors.
+    /// Missing retained types, failed analysis or unresolved reference data.
     pub fn builtins(&mut self, module: &str) -> Result<Vec<BuiltinReference>, Error> {
         let result = self.native.pin_mut().builtins(module);
 
         self.context.complete(result)
     }
 
-    /// Validate a rename and return affected occurrences across candidate sources.
+    /// Validate a rename across `candidates` and return the occurrences to edit.
     ///
     /// # Errors
-    /// Returns invalid names, binding conflicts, unsupported targets, or analysis failures.
+    /// Missing retained types, invalid names, ambiguous targets, binding capture or failed
+    /// analysis.
     pub fn rename(
         &mut self,
         module: &str,
@@ -250,10 +251,11 @@ impl<'host> Frontend<'host> {
         self.context.complete(result)
     }
 
-    /// Return hints in a native byte range, expanding only selected subjects.
+    /// Collect hints between both endpoints, inclusive. `is_expanded` requests details
+    /// immediately.
     ///
     /// # Errors
-    /// Returns native checking, extraction, cancellation, or validation errors.
+    /// Missing retained types, failed analysis or invalid hint metadata.
     pub fn hints_range(
         &mut self,
         module: &str,
@@ -273,10 +275,10 @@ impl<'host> Frontend<'host> {
             .collect()
     }
 
-    /// Resolve selected inlay subjects with a shared whole-request extraction budget.
+    /// Expand selected hints by instance, position and kind in one request.
     ///
     /// # Errors
-    /// Returns native checking, extraction, cancellation, or validation errors.
+    /// Missing retained types, failed analysis or invalid hint data.
     pub fn hint_subjects(&mut self, selectors: &[HintSelector]) -> Result<Vec<Hint>, Error> {
         let result = self.native.pin_mut().hint_subjects(selectors);
 
@@ -287,29 +289,27 @@ impl<'host> Frontend<'host> {
             .collect()
     }
 
-    /// Resolve require arguments for every native identity.
+    /// Resolve `require` arguments separately for each instance.
     ///
     /// # Errors
-    /// Returns host, native parsing or resolution, or cancellation errors.
+    /// Unreadable source, failed resolution or interruption.
     pub fn imports(&mut self, module: &str) -> Result<Vec<Import>, Error> {
         let result = self.native.pin_mut().imports(module);
 
         self.context.complete(result)
     }
 
-    /// Choose the shortest string require that reaches a target from every instance of a module.
-    ///
-    /// Returns `None` for modules outside an instance hierarchy or targets no string can reach.
+    /// Shortest string path reaching `target` from every instance, or `None` if none exists.
     ///
     /// # Errors
-    /// Returns host or native navigation errors.
+    /// The host cannot load or navigate the instance tree.
     pub fn require_path(&mut self, module: &str, target: &str) -> Result<Option<String>, Error> {
         let result = self.native.pin_mut().require_path(module, target);
 
         Ok(Some(self.context.complete(result)?).filter(|path| !path.is_empty()))
     }
 
-    /// Obtain a thread-safe cancellation handle without sharing the frontend.
+    /// Handle for interrupting this frontend from another thread.
     #[must_use]
     pub fn cancellation(&self) -> Cancellation {
         Cancellation::new(self.native.cancellation())

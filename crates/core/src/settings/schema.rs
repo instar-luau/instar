@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use super::Configuration;
 
-/// Generate the configuration schema accepted by this version of Instar.
+/// Draft 7 JSON Schema for `instar.toml`.
 #[must_use]
 pub fn schema() -> Schema {
     SchemaSettings::draft07()

@@ -10,10 +10,10 @@ use crate::{
     syntax::prefix,
 };
 
-/// Run configured rules and validate suppression directives against one strict parse.
+/// Run enabled rules and apply source suppressions.
 ///
 /// # Errors
-/// Returns syntax or directive failures without findings or corrections.
+/// Invalid syntax or directives prevent all findings.
 pub fn lint(source: &str, settings: &Prepared, symbols: &Symbols) -> Result<Vec<Finding>, Failure> {
     let prefix = prefix(source);
     let text = &source[prefix..];

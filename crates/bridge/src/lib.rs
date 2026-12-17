@@ -1,4 +1,4 @@
-//! Persistent native Luau analysis over host-provided sources and configuration.
+//! Incremental Luau checking and editor queries over host-supplied modules.
 
 #[expect(
     unsafe_code,

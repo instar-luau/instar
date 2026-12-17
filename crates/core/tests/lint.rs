@@ -1,4 +1,4 @@
-//! Exact-output checks for lint fixtures.
+//! Expected rule names, spans, messages and fixes.
 
 use std::{fs, path::Path};
 

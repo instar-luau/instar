@@ -1,4 +1,4 @@
-//! Module alias and sourcemap configuration.
+//! Module aliases and Roblox sourcemap discovery.
 
 use std::{collections::BTreeMap, mem, path::PathBuf};
 
@@ -12,36 +12,36 @@ use serde::{Deserialize, Serialize};
 
 use super::schema;
 
-/// Module resolution inputs.
+/// Resolve `require` paths to project files or instances.
 #[derive(Clone, Debug, Default, Deserialize, JsonSchema, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Configuration {
-    /// Explicit sourcemaps; an empty list disables automatic discovery.
+    /// Replace discovery with explicit maps. `[]` disables discovery.
     #[schemars(extend("items" = schema::path()))]
     pub sourcemaps: Option<Vec<PathBuf>>,
 
-    /// Case-insensitive alias names mapped to paths relative to their defining file.
+    /// Case-insensitive names mapped to file-relative paths.
     #[schemars(extend("propertyNames" = schema::alias(), "additionalProperties" = schema::path()))]
     pub aliases: BTreeMap<String, PathBuf>,
 
-    /// A command that supplies a sourcemap on standard output.
+    /// Replace automatic Rojo discovery with this command.
     pub generator: Option<Generator>,
 }
 
-/// A sourcemap command.
+/// Emit one JSON map per line on stdout, starting with the initial map.
 #[derive(
     Clone, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize, JsonSchema, Serialize,
 )]
 #[serde(default, deny_unknown_fields)]
 pub struct Generator {
-    /// The executable; an empty string disables generation.
+    /// Empty disables generation.
     pub command: String,
 
-    /// Arguments for both one-shot and watch mode.
+    /// Arguments shared by batch and watch modes.
     #[serde(rename = "args")]
     pub arguments: Vec<String>,
 
-    /// The directory of the configuration source defining the command.
+    /// Working directory from the defining configuration.
     #[serde(skip)]
     pub directory: PathBuf,
 

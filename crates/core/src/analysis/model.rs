@@ -2,28 +2,28 @@ use std::{ops::Range, sync::Arc};
 
 use super::Color;
 
-/// Owned source facts whose ranges are UTF-8 byte offsets in the original document.
+/// Document outline and references. All ranges are UTF-8 byte offsets into the original text.
 #[derive(Clone, Debug)]
 pub struct Analysis {
-    /// Hierarchical document outline.
+    /// Top-level declarations with nested children.
     pub symbols: Vec<Symbol>,
 
-    /// Ordered, nonoverlapping lexical and binding classifications.
+    /// Nonoverlapping highlight spans in source order.
     pub tokens: Vec<Token>,
 
     /// Collapsible syntax and comment regions.
     pub folds: Vec<Fold>,
 
-    /// Import arguments awaiting workspace resolution.
+    /// `require` arguments awaiting workspace resolution.
     pub imports: Vec<Import>,
 
-    /// Explicit documentation addresses.
+    /// Clickable HTTP and HTTPS addresses.
     pub links: Vec<Link>,
 
-    /// Recognized Roblox color expressions.
+    /// Statically evaluable Roblox colors.
     pub colors: Vec<Color>,
 
-    /// Lexically resolved value and type bindings.
+    /// Local declarations and their uses.
     pub bindings: Vec<Binding>,
 
     pub(super) source: Arc<str>,
@@ -31,93 +31,93 @@ pub struct Analysis {
     pub(super) resolution: Resolution,
 }
 
-/// A named declaration and its nested declarations.
+/// Outline entry with separate reveal and selection ranges.
 #[derive(Clone, Debug)]
 pub struct Symbol {
-    /// Source spelling of the declared name.
+    /// Name as written in source.
     pub name: String,
 
-    /// Declaration category.
+    /// Declaration category for the outline.
     pub kind: SymbolKind,
 
-    /// Entire declaration.
+    /// Entire declaration, including its body.
     pub range: Range<usize>,
 
-    /// Declared name.
+    /// Name span to select on navigation.
     pub selection: Range<usize>,
 
-    /// Declarations nested within this declaration.
+    /// Declarations nested inside this one.
     pub children: Vec<Self>,
 }
 
-/// Document outline categories.
+/// Declaration roles in the outline.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SymbolKind {
-    /// Callable declaration.
+    /// Function without a method receiver.
     Function,
 
-    /// Receiver-qualified callable declaration.
+    /// Receiver-qualified function, such as `Player:move`.
     Method,
 
-    /// Mutable value declaration.
+    /// Reassignable value binding.
     Variable,
 
-    /// Immutable value declaration.
+    /// Fixed binding, possibly to a mutable value.
     Constant,
 
-    /// Type alias declaration.
+    /// Name introduced by a type alias.
     Type,
 
-    /// Class declaration.
+    /// Class with nested member symbols.
     Class,
 
     /// Named table or class member.
     Property,
 }
 
-/// A classified source token.
+/// Highlight span with binding access information.
 #[derive(Clone, Debug)]
 pub struct Token {
-    /// Token byte range.
+    /// Bytes to highlight.
     pub range: Range<usize>,
 
-    /// Semantic lexical category.
+    /// Syntactic role used for coloring.
     pub kind: TokenKind,
 
-    /// Whether this occurrence declares a binding.
+    /// Introduces a binding.
     pub is_declaration: bool,
 
-    /// Whether the referenced binding is immutable.
+    /// Binding forbids reassignment.
     pub is_read_only: bool,
 
-    /// Binding access performed by this occurrence.
+    /// Reads and writes at this occurrence.
     pub access: Access,
 }
 
-/// Binding access performed by an occurrence.
+/// Binding operations at one occurrence.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Access {
-    /// No binding access.
+    /// No associated binding.
     None,
 
-    /// Reads a binding.
+    /// Uses the current value.
     Read,
 
-    /// Writes or declares a binding.
+    /// Declares or assigns a value.
     Write,
 
-    /// Reads and writes a binding.
+    /// Updates a value, as in `x += 1`.
     ReadWrite,
 }
 
 impl Access {
-    /// Whether this access reads a binding.
+    /// Includes compound assignments.
     #[must_use]
     pub fn is_read(self) -> bool {
         matches!(self, Self::Read | Self::ReadWrite)
     }
 
-    /// Whether this access writes a binding.
+    /// Includes declarations and compound assignments.
     #[must_use]
     pub fn is_write(self) -> bool {
         matches!(self, Self::Write | Self::ReadWrite)
@@ -133,137 +133,137 @@ impl Access {
     }
 }
 
-/// Protocol-independent semantic token categories.
+/// Highlighting roles before editor-specific mapping.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TokenKind {
-    /// Module namespace.
+    /// Qualifies a module member.
     Namespace,
 
     /// Type reference or alias.
     Type,
 
-    /// Generic type parameter.
+    /// Generic name such as `T` in `Box<T>`.
     TypeParameter,
 
-    /// Function parameter.
+    /// Name bound by a parameter list.
     Parameter,
 
-    /// Value binding or global.
+    /// Local or global value.
     Variable,
 
-    /// Table or class property.
+    /// Table or class field.
     Property,
 
-    /// Callable value.
+    /// Callable without a receiver.
     Function,
 
-    /// Receiver-qualified callable member.
+    /// Callable with a receiver.
     Method,
 
     /// Reserved or contextual keyword.
     Keyword,
 
-    /// Source comment or directive.
+    /// Includes compiler directives.
     Comment,
 
-    /// String literal or interpolation segment.
+    /// Literal or text between interpolations.
     String,
 
-    /// Numeric literal.
+    /// Numeric literal including any base prefix.
     Number,
 
     /// Operator or punctuation.
     Operator,
 
-    /// Function attribute.
+    /// Function attribute such as `@native`.
     Decorator,
 }
 
-/// A collapsible byte range.
+/// Collapsible region in source bytes.
 #[derive(Clone, Debug)]
 pub struct Fold {
-    /// Collapsible source region.
+    /// Span before conversion to line numbers.
     pub range: Range<usize>,
 
-    /// Region category.
+    /// Category for selective folding.
     pub kind: FoldKind,
 }
 
-/// Folding region categories.
+/// Regions an editor can collapse independently.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FoldKind {
-    /// Structural syntax region.
+    /// Multiline syntax such as a block.
     Region,
 
-    /// Comment region.
+    /// Collapsible comment text.
     Comment,
 
     /// Consecutive import declarations.
     Imports,
 }
 
-/// A require argument eligible for workspace resolution.
+/// `require` argument eligible for static resolution.
 #[derive(Clone, Debug)]
 pub struct Import {
-    /// Full argument expression, including string delimiters.
+    /// Full expression including string delimiters.
     pub range: Range<usize>,
 
     /// Decoded path or original instance expression.
     pub expression: ImportExpression,
 }
 
-/// Supported import argument forms.
+/// How to resolve a `require` argument.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ImportExpression {
-    /// A decoded string require path.
+    /// String path with escapes decoded.
     Path(String),
 
-    /// A script- or game-rooted instance expression.
+    /// Instance path rooted at `script` or `game`.
     Instance(String),
 }
 
-/// An explicit documentation URL in source.
+/// Clickable URL in source text.
 #[derive(Clone, Debug)]
 pub struct Link {
-    /// URL spelling in the source.
+    /// Bytes to make clickable.
     pub range: Range<usize>,
 
     /// Validated absolute HTTP or HTTPS URL.
     pub target: String,
 }
 
-/// A lexical binding and every source occurrence resolved to it.
+/// Local declaration and its uses, excluding shadowed names.
 #[derive(Clone, Debug)]
 pub struct Binding {
-    /// Declared name.
+    /// Name introduced by the declaration.
     pub name: String,
 
-    /// Binding namespace and category.
+    /// Declaring construct and namespace.
     pub kind: BindingKind,
 
-    /// Declaration name range.
+    /// Definition span for navigation.
     pub declaration: Range<usize>,
 
-    /// Declaration and all resolved uses, in source order.
+    /// Declaration and uses in source order.
     pub occurrences: Vec<Occurrence>,
 
-    /// Whether the declaration has an explicit, renameable source name.
+    /// True for explicit names eligible for rename.
     pub can_rename: bool,
 
-    /// Whether this declaration is an exported type alias or type function.
+    /// Exported type alias or type function.
     pub is_exported: bool,
 }
 
-/// Lexical binding categories.
+/// How a name enters scope.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BindingKind {
     /// Ordinary local value.
     Local,
 
-    /// Function parameter.
+    /// Function argument binding.
     Parameter,
 
-    /// Loop iteration variable.
+    /// `for` loop variable.
     Loop,
 
     /// Local type alias.
@@ -273,23 +273,23 @@ pub enum BindingKind {
     TypeParameter,
 }
 
-/// A resolved occurrence of a lexical binding.
+/// One declaration or use of a binding.
 #[derive(Clone, Debug)]
 pub struct Occurrence {
-    /// Identifier byte range.
+    /// Identifier bytes only.
     pub range: Range<usize>,
 
-    /// Binding access performed by this occurrence.
+    /// Reads and writes at this site.
     pub access: Access,
 }
 
-/// A protocol-independent source replacement.
+/// Replacement relative to the original document.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Edit {
-    /// Original source byte range.
+    /// Empty ranges insert at the given offset.
     pub range: Range<usize>,
 
-    /// Replacement source text.
+    /// Empty text deletes the range.
     pub replacement: String,
 }
 

@@ -1,4 +1,4 @@
-//! Watch-mode event filtering and incremental checking.
+//! Which edits trigger another batch and which modules get rechecked.
 
 use std::{
     error::Error,

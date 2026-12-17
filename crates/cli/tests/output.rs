@@ -1,4 +1,4 @@
-//! Command output modes.
+//! Exit status and stdout/stderr separation by output mode.
 
 use std::{
     error::Error,

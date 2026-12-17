@@ -2,10 +2,10 @@ use std::collections::BTreeMap;
 
 use crate::{bridge, error::Error};
 
-/// Check flag names and types without changing the process-wide flag values.
+/// Validate flag names and types without changing process state.
 ///
 /// # Errors
-/// Returns an error for an unknown flag or an incompatible value.
+/// Unknown flag or incompatible value.
 pub fn validate_flags(values: BTreeMap<String, Flag>) -> Result<(), Error> {
     if values.is_empty() {
         return Ok(());
@@ -16,12 +16,12 @@ pub fn validate_flags(values: BTreeMap<String, Flag>) -> Result<(), Error> {
     })
 }
 
-/// A registered native Luau flag override.
+/// Luau setting keyed without the `FFlag` or `FInt` prefix.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Flag {
-    /// A boolean flag value.
+    /// Feature switch registered as `FFlag`.
     Boolean(bool),
 
-    /// A signed 32-bit integer flag value.
+    /// Signed 32-bit `FInt` setting.
     Integer(i32),
 }

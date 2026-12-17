@@ -13,7 +13,7 @@ use crate::{
     syntax::is_identifier,
 };
 
-/// Validated rule policies for one configuration scope.
+/// Enabled rules and compiled filters for one scope.
 #[derive(Clone, Debug)]
 pub struct Prepared {
     pub(crate) rules: BTreeMap<String, Severity>,
@@ -26,11 +26,10 @@ pub struct Prepared {
 }
 
 impl Prepared {
-    /// Validate and resolve the complete rule catalog for a configuration scope whose sources
-    /// type-check in `mode` unless a directive overrides it.
+    /// Apply presets before rule overrides. Source directives override `mode`.
     ///
     /// # Errors
-    /// Rejects unknown rules, mismatched settings, invalid parameters, and invalid patterns.
+    /// Unknown rules, mismatched settings, invalid parameters or patterns.
     pub fn new(configuration: &Configuration, mode: Mode) -> Result<Self, Box<figment::Error>> {
         let mut rules: BTreeMap<_, _> = RULES
             .iter()
@@ -71,7 +70,7 @@ impl Prepared {
             if let Some(parameters) = &settings.settings {
                 if parameters.rule != *name {
                     return Err(invalid(format!(
-                        "Settings rule identifier does not match `{name}`."
+                        "Set `settings.rule` to `{name}` to match the enclosing rule."
                     )));
                 }
 
@@ -120,14 +119,14 @@ impl Prepared {
                 || reason.contains('\0')
             {
                 return Err(invalid(
-                    "Restricted names and paths must be nonempty, have no surrounding whitespace, and contain no NUL characters. Reasons must contain non-whitespace text and no NUL characters.",
+                    "Provide a name or path without surrounding whitespace and a nonblank reason. Neither may contain NUL.",
                 ));
             }
         }
 
         if globals.names.keys().any(|name| !is_identifier(name)) {
             return Err(invalid(
-                "Restricted global name must be a Luau identifier: an ASCII letter or underscore followed by ASCII letters, digits, or underscores, and not a reserved word.",
+                "Use a Luau identifier for each restricted global: start with an ASCII letter or underscore, use only ASCII letters, digits and underscores, and avoid reserved words.",
             ));
         }
 
