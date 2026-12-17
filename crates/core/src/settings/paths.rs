@@ -84,22 +84,22 @@ pub(super) fn resolve(
         let source = resolution.field("generator");
         let command = source.field("command");
 
-        if generator
-            .command
-            .first()
-            .is_some_and(|executable| executable.trim().is_empty())
-        {
-            return Err(command.field("0").error("Expected a nonempty executable."));
+        if generator.command.contains('\0') {
+            return Err(command.error("Command must not contain NUL characters."));
         }
 
-        for (name, arguments) in [("command", &generator.command), ("watch", &generator.watch)] {
-            for (index, argument) in arguments.iter().enumerate() {
-                if argument.contains('\0') {
-                    return Err(source
-                        .field(name)
-                        .field(&index.to_string())
-                        .error("Command arguments must not contain NUL characters."));
-                }
+        if generator.command.trim().is_empty()
+            && (!generator.command.is_empty() || !generator.arguments.is_empty())
+        {
+            return Err(command.error("Expected a nonempty executable."));
+        }
+
+        for (index, argument) in generator.arguments.iter().enumerate() {
+            if argument.contains('\0') {
+                return Err(source
+                    .field("args")
+                    .field(&index.to_string())
+                    .error("Command arguments must not contain NUL characters."));
             }
         }
 

@@ -238,24 +238,26 @@ Alias names are case-insensitive; duplicates differing only in case are errors.
 
 ### Sourcemap discovery
 
-- By default, Instar generates sourcemaps from `*.project.json` using Rojo on `PATH`. Shared `exclude` patterns filter project discovery.
+- By default, Instar runs `rojo sourcemap` for each `*.project.json`. It skips hidden paths, ignored paths, and projects matched by shared `exclude` patterns.
 - Without a generator, it searches for the nearest ancestor `sourcemap.json`. Paths inside that map use the map's directory.
 - Setting `sourcemaps` disables automatic discovery. `[]` disables it entirely. Paths inside explicit maps use the workspace root.
 - An explicit generator replaces Rojo discovery and can run alongside explicit maps. An empty command still allows ancestor map discovery when `sourcemaps` is omitted.
 
 ### `[resolve.generator]`
 
-| Field     | Type             | Default | Meaning                                                      |
-| --------- | ---------------- | ------- | ------------------------------------------------------------ |
-| `command` | Array of strings | `[]`    | Executable followed by arguments. Empty disables generation. |
-| `watch`   | Array of strings | `[]`    | Additional arguments for streaming watch mode.               |
+| Field     | Type             | Default | Meaning                                             |
+| --------- | ---------------- | ------- | --------------------------------------------------- |
+| `command` | String           | `""`    | Executable name or path. Empty disables generation. |
+| `args`    | Array of strings | `[]`    | Arguments passed in both modes.                     |
 
-Runs from the configuration file's directory, or the project root for command-line overrides. Writes JSON to stdout, one sourcemap per line in streaming watch mode. The executable must be nonblank; arguments cannot contain NUL.
+Instar runs the command from the configuration file's directory, or the project root for command-line overrides. The CLI reads the first sourcemap from stdout. The server and `--watch` keep reading updates, one JSON map per line.
+
+To include non-script instances for a Rojo project:
 
 ```toml
 [resolve.generator]
-command = ["rojo", "sourcemap", "default.project.json", "--include-non-scripts"]
-watch = ["--watch"]
+command = "rojo"
+args = ["sourcemap", "default.project.json", "--include-non-scripts", "--watch"]
 ```
 
 Generators execute local programs. Use configuration from sources you trust.

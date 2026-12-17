@@ -28,21 +28,25 @@ pub struct Configuration {
     pub generator: Option<Generator>,
 }
 
-/// A sourcemap command with streaming watch arguments.
+/// A sourcemap command.
 #[derive(
     Clone, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Deserialize, JsonSchema, Serialize,
 )]
 #[serde(default, deny_unknown_fields)]
 pub struct Generator {
-    /// The executable and arguments; an empty list disables generation.
-    pub command: Vec<String>,
+    /// The executable; an empty string disables generation.
+    pub command: String,
 
-    /// Additional arguments for watch mode, which emits one JSON sourcemap per line.
-    pub watch: Vec<String>,
+    /// Arguments for both one-shot and watch mode.
+    #[serde(rename = "args")]
+    pub arguments: Vec<String>,
 
     /// The directory of the configuration source defining the command.
     #[serde(skip)]
     pub directory: PathBuf,
+
+    #[serde(skip)]
+    pub(crate) project: Option<PathBuf>,
 }
 
 pub(super) fn normalize(values: &mut Dict) -> Result<(), Box<Error>> {

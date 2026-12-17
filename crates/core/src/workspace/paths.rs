@@ -99,6 +99,12 @@ pub(super) fn directory(path: &Path) -> Result<PathBuf, Error> {
     Ok(canonical)
 }
 
+/// Whether a file can supply a script or data module dependency.
+#[must_use]
+pub fn is_module(path: &Path) -> bool {
+    is_source(path) || super::data::is_data(path)
+}
+
 pub(super) fn is_source(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension == "luau" || extension == "lua")

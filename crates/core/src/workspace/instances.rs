@@ -4,13 +4,14 @@ use std::{
     error::Error as _,
     path::{Path, PathBuf},
     sync::Arc,
+    thread,
 };
 
 use ignore::WalkBuilder;
 use instar_bridge::{Instance, Location};
 use serde::Deserialize;
 
-use super::{Error, Workspace, data, model::Scope, paths};
+use super::{Error, Workspace, generation, model::Scope, paths};
 use crate::settings::resolution::Generator;
 
 impl Workspace {
@@ -197,51 +198,79 @@ impl Registry {
         index
     }
 
-    fn generate(
-        &mut self,
-        workspace: &Workspace,
-        generator: &Generator,
-    ) -> Result<Option<usize>, Error> {
-        if let Some(index) = self.generators.get(generator) {
-            return Ok(*index);
+    fn generate(&mut self, workspace: &Workspace, generators: &[Generator]) -> Result<(), Error> {
+        if generators
+            .iter()
+            .all(|generator| self.generators.contains_key(generator))
+        {
+            return Ok(());
         }
 
         workspace.invalidate_inputs();
 
-        let result = (|| {
-            let source = if let Some(source) = self.generated.get(generator) {
-                Arc::clone(source)
-            } else {
-                let source = workspace.generate(generator)?;
+        let pending: Vec<_> = generators
+            .iter()
+            .filter(|generator| !self.generators.contains_key(*generator))
+            .collect();
 
-                self.generated
-                    .insert(generator.clone(), Arc::clone(&source));
+        let cancellation = workspace.cancellation.borrow().clone();
+        let session = workspace.generation.as_ref();
+        let parallelism = thread::available_parallelism().map_or(1, usize::from);
 
-                source
+        for group in pending.chunks(parallelism) {
+            let load = |generator: &Generator| {
+                let source = match self.generated.get(generator) {
+                    Some(source) => Arc::clone(source),
+                    None => generation::generate(generator, session, &cancellation)?,
+                };
+
+                let map = Map::new(source.root.as_ref(), &generator.directory)?;
+
+                Ok::<_, Error>((source, map))
             };
 
-            let map = Map::new(source.root.as_ref(), &generator.directory)?;
-            let index = self.maps.len();
-            self.maps.push(map);
+            let results = thread::scope(|scope| {
+                let workers: Vec<_> = group[1..]
+                    .iter()
+                    .map(|generator| scope.spawn(|| load(generator)))
+                    .collect();
 
-            Ok(Some(index))
-        })();
+                let mut results = Vec::with_capacity(group.len());
+                results.push(load(group[0]));
 
-        if matches!(result, Err(Error::Cancelled)) {
-            return result;
+                for worker in workers {
+                    results.push(worker.join().expect("Sourcemap worker panicked."));
+                }
+
+                results
+            });
+
+            for (&generator, result) in group.iter().zip(results) {
+                let index = match result {
+                    Ok((source, map)) => {
+                        let index = self.maps.len();
+                        self.generated.insert(generator.clone(), source);
+                        self.maps.push(map);
+
+                        Some(index)
+                    }
+
+                    Err(Error::Cancelled) => return Err(Error::Cancelled),
+
+                    Err(error) => {
+                        if session.is_none() {
+                            tracing::warn!(directory = %generator.directory.display(), %error, cause = error.source().map(ToString::to_string), "Sourcemap generation failed");
+                        }
+
+                        None
+                    }
+                };
+
+                self.generators.insert(generator.clone(), index);
+            }
         }
 
-        let index = result.as_ref().ok().copied().flatten();
-
-        if let Err(error) = &result
-            && (workspace.generation.is_none() || generator.watch.is_empty())
-        {
-            tracing::warn!(directory = %generator.directory.display(), %error, cause = error.source().map(ToString::to_string), "Sourcemap generation failed");
-        }
-
-        self.generators.insert(generator.clone(), index);
-
-        Ok(index)
+        Ok(())
     }
 }
 
@@ -273,7 +302,7 @@ impl Map {
         for path in &node.file_paths {
             let path = base.join(path);
 
-            if paths::is_source(&path) || data::is_data(&path) {
+            if paths::is_module(&path) {
                 let path = if let Some(path) = paths::existing(&path)? {
                     path
                 } else if path.parent().is_some_and(Path::is_dir) {
@@ -363,14 +392,14 @@ pub(super) fn configuration(
     let mut references = BTreeSet::new();
 
     if scope.configuration.resolve.generator.is_some() || registry.rojo != Some(false) {
+        registry.generate(workspace, &generators)?;
+
         for generator in generators {
-            let Some(index) = registry.generate(workspace, &generator)? else {
+            let Some(index) = registry.generators[&generator] else {
                 continue;
             };
 
-            if scope.configuration.resolve.generator.is_none() {
-                let project = PathBuf::from(&generator.command[2]);
-
+            if let Some(project) = generator.project {
                 references.extend(
                     registry.maps[index]
                         .references
@@ -469,10 +498,7 @@ fn discover(workspace: &Workspace) -> Result<Vec<Generator>, Error> {
     let cancellation = workspace.cancellation.borrow().clone();
     let is_cancelled = &|| cancellation.is_cancelled();
 
-    for entry in WalkBuilder::new(&workspace.root)
-        .standard_filters(false)
-        .build()
-    {
+    for entry in WalkBuilder::new(&workspace.root).require_git(false).build() {
         super::process::interrupted(is_cancelled)?;
         let entry = entry.map_err(Error::Traversal)?;
 
@@ -483,13 +509,18 @@ fn discover(workspace: &Workspace) -> Result<Vec<Generator>, Error> {
             .and_then(|name| name.to_str())
             .is_some_and(|name| name.ends_with(".project.json"))
             && entry.file_type().is_some_and(|kind| kind.is_file())
-            && workspace
-                .scope(path)?
+        {
+            let settings = workspace.filter(path)?;
+
+            if settings
                 .configuration
                 .exclude
                 .as_ref()
-                .is_none_or(|exclude| !exclude.is_match(path, false))
-        {
+                .is_some_and(|exclude| exclude.is_match(path, false))
+            {
+                continue;
+            }
+
             let path = paths::canonical(path)?;
             workspace.invalidate_inputs();
 
@@ -505,18 +536,20 @@ fn discover(workspace: &Workspace) -> Result<Vec<Generator>, Error> {
     projects
         .into_iter()
         .map(|project| {
+            let mut arguments = vec!["sourcemap".to_owned(), paths::text(&project)?];
+
+            if workspace.generation.is_some() {
+                arguments.push("--watch".to_owned());
+            }
+
             Ok(Generator {
-                command: vec![
-                    "rojo".to_owned(),
-                    "sourcemap".to_owned(),
-                    paths::text(&project)?,
-                    "--include-non-scripts".to_owned(),
-                ],
-                watch: vec!["--watch".to_owned()],
+                command: "rojo".to_owned(),
+                arguments,
                 directory: project
                     .parent()
                     .expect("Internal error: project has no parent directory.")
                     .to_owned(),
+                project: Some(project),
             })
         })
         .collect()

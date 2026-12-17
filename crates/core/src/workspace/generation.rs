@@ -1,9 +1,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet, btree_map::Entry},
     error::Error as _,
-    fs,
-    io::{self, Read as _, Seek as _, SeekFrom},
-    mem,
+    io, mem,
     path::{Path, PathBuf},
     process::Stdio,
     sync::{Arc, Mutex, MutexGuard},
@@ -56,70 +54,11 @@ impl Workspace {
     /// # Errors
     /// Returns process failures, invalid sourcemaps, or cancellation.
     pub fn generate(&self, generator: &Generator) -> Result<Arc<Sourcemap>, Error> {
-        let cancellation = self.cancellation.borrow().clone();
-        let is_cancelled = &|| cancellation.is_cancelled();
-        process::interrupted(is_cancelled)?;
-
-        if let Some(generation) = &self.generation
-            && !generator.watch.is_empty()
-        {
-            return generation.source(generator, &cancellation);
-        }
-
-        let mut command = command(generator)?;
-        let executable = &generator.command[0];
-        let failure = |source| failure(executable, source);
-        let output = tempfile::NamedTempFile::new().map_err(failure)?;
-        let diagnostics = tempfile::NamedTempFile::new().map_err(failure)?;
-
-        command
-            .command_mut()
-            .stdout(output.reopen().map_err(failure)?)
-            .stderr(diagnostics.reopen().map_err(failure)?);
-
-        let runtime = Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(Error::Runtime)?;
-
-        let status = runtime.block_on(async {
-            let mut child = command.spawn().map_err(failure)?;
-
-            process::wait(child.as_mut(), &cancellation, failure).await
-        })?;
-
-        if !status.success() {
-            let mut file = fs::File::open(diagnostics.path()).map_err(failure)?;
-            let length = file.metadata().map_err(failure)?.len();
-
-            file.seek(SeekFrom::Start(
-                length.saturating_sub(DIAGNOSTIC_LIMIT as u64),
-            ))
-            .map_err(failure)?;
-
-            let mut diagnostic = Vec::new();
-
-            file.take(DIAGNOSTIC_LIMIT as u64)
-                .read_to_end(&mut diagnostic)
-                .map_err(failure)?;
-
-            return Err(failure(io::Error::other(format!(
-                "Generator exited with {status}. {}",
-                String::from_utf8_lossy(&diagnostic).trim()
-            ))));
-        }
-
-        process::interrupted(is_cancelled)?;
-
-        let mut source = String::new();
-
-        fs::File::open(output.path())
-            .map_err(failure)?
-            .take((SOURCE_LIMIT + 1) as u64)
-            .read_to_string(&mut source)
-            .map_err(failure)?;
-
-        parse(executable, &source)
+        generate(
+            generator,
+            self.generation.as_ref(),
+            &self.cancellation.borrow(),
+        )
     }
 
     /// Return cached and preseeded sources, including lazily discovered generators.
@@ -134,6 +73,28 @@ impl Workspace {
         self.reload_inputs.get_mut().take();
         self.observations.get_mut().take();
     }
+}
+
+pub(super) fn generate(
+    generator: &Generator,
+    session: Option<&Generators>,
+    cancellation: &CancellationToken,
+) -> Result<Arc<Sourcemap>, Error> {
+    if let Some(session) = session {
+        return session.source(generator, cancellation);
+    }
+
+    let temporary = Generators::new(
+        cancellation,
+        Arc::new(|level, command, message| {
+            tracing::debug!(%level, command, message);
+        }),
+    );
+
+    let result = temporary.source(generator, cancellation);
+    temporary.shutdown()?;
+
+    result
 }
 
 /// Session-owned sourcemap producers shared by worker-local workspaces.
@@ -170,25 +131,16 @@ impl Generators {
         registry.check()?;
         let mut has_changed = false;
 
-        for (generator, stream) in &mut registry.streams {
-            match stream.latest() {
-                Ok(Some(source)) => {
-                    has_changed |= stream.active.as_ref().is_none_or(|previous| {
-                        !Arc::ptr_eq(previous, &source) && previous != &source
-                    });
+        for stream in registry.streams.values_mut() {
+            let output = stream.output.borrow_and_update();
 
-                    stream.active = Some(source);
-                    stream.failed = false;
-                }
+            if let Some(source) = output.source() {
+                has_changed |= stream
+                    .active
+                    .as_ref()
+                    .is_none_or(|previous| !Arc::ptr_eq(previous, source) && previous != source);
 
-                Ok(None) => {}
-
-                Err(error) => {
-                    if !stream.failed {
-                        tracing::warn!(directory = %generator.directory.display(), %error, "Sourcemap generation failed");
-                        stream.failed = true;
-                    }
-                }
+                stream.active = Some(Arc::clone(source));
             }
         }
 
@@ -286,7 +238,7 @@ impl Generators {
                     () = cancellation.cancelled() => Err(Error::Cancelled),
                     () = shutdown.cancelled() => Err(Error::Cancelled),
                     result = output.changed() => result.map_err(|error| {
-                        failure(&generator.command[0], io::Error::other(error))
+                        failure(&generator.command, io::Error::other(error))
                     }),
                 }
             })?;
@@ -333,7 +285,6 @@ struct Stream {
     active: Option<Arc<Sourcemap>>,
     output: watch::Receiver<Output>,
     thread: Option<JoinHandle<Result<(), Arc<Error>>>>,
-    failed: bool,
 }
 
 impl Stream {
@@ -346,7 +297,6 @@ impl Stream {
 
         command
             .command_mut()
-            .args(&generator.watch)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -355,9 +305,9 @@ impl Stream {
             .build()
             .map_err(Error::Runtime)?;
 
-        let executable = generator.command[0].clone();
+        let executable = generator.command.clone();
         let program = executable.clone();
-        let (sender, output) = watch::channel(Output::default());
+        let (sender, output) = watch::channel(Output::Starting);
 
         let thread = thread::Builder::new()
             .spawn(move || {
@@ -376,28 +326,25 @@ impl Stream {
             active: None,
             output,
             thread: Some(thread),
-            failed: false,
         })
     }
 
     fn latest(&self) -> Result<Option<Arc<Sourcemap>>, Error> {
-        let is_finished = self.thread.as_ref().is_none_or(JoinHandle::is_finished);
-
-        if is_finished {
-            return Err(failure(
-                &self.executable,
-                io::Error::other("Watch generator stopped."),
-            ));
-        }
-
         let output = self.output.borrow();
 
-        if let Some(source) = &output.source {
+        if let Some(source) = output.source() {
             return Ok(Some(Arc::clone(source)));
         }
 
-        if let Some(error) = &output.error {
+        if let Output::Failed { error, .. } = &*output {
             return Err(Error::Generation(Arc::clone(error)));
+        }
+
+        if self.thread.as_ref().is_none_or(JoinHandle::is_finished) {
+            return Err(failure(
+                &self.executable,
+                io::Error::other("Generator stopped without a sourcemap."),
+            ));
         }
 
         Ok(None)
@@ -426,10 +373,31 @@ impl Stream {
     }
 }
 
-#[derive(Clone, Default)]
-struct Output {
-    source: Option<Arc<Sourcemap>>,
-    error: Option<Arc<Error>>,
+enum Output {
+    Starting,
+    Ready(Arc<Sourcemap>),
+
+    Failed {
+        error: Arc<Error>,
+        previous: Option<Arc<Sourcemap>>,
+    },
+}
+
+impl Output {
+    fn source(&self) -> Option<&Arc<Sourcemap>> {
+        match self {
+            Self::Starting => None,
+            Self::Ready(source) => Some(source),
+            Self::Failed { previous, .. } => previous.as_ref(),
+        }
+    }
+
+    fn fail(&mut self, error: &Arc<Error>) {
+        *self = Self::Failed {
+            error: Arc::clone(error),
+            previous: self.source().cloned(),
+        };
+    }
 }
 
 enum Attempt {
@@ -445,34 +413,25 @@ async fn supervise(
     report: &GeneratorReporter,
 ) -> Result<(), Arc<Error>> {
     let mut delay = RESTART_DELAY;
-    let mut is_recovering = false;
 
     while !cancellation.is_cancelled() {
         let started = Instant::now();
 
-        let error = match produce(
-            &mut command,
-            executable,
-            output,
-            cancellation,
-            report,
-            &mut is_recovering,
-        )
-        .await
-        {
+        let error = match produce(&mut command, executable, output, cancellation, report).await {
             Ok(Attempt::Stopped) => break,
             Ok(Attempt::Retry(error)) => Arc::new(error),
 
             Err(error) => {
                 let error = Arc::new(error);
-                output.send_modify(|output| output.error = Some(Arc::clone(&error)));
+                output.send_modify(|state| state.fail(&error));
                 report(tracing::Level::ERROR, executable, &diagnostic(&error));
 
                 return Err(error);
             }
         };
 
-        output.send_modify(|output| output.error = Some(Arc::clone(&error)));
+        let is_recovering = matches!(*output.borrow(), Output::Failed { .. });
+        output.send_modify(|state| state.fail(&error));
 
         if cancellation.is_cancelled() {
             break;
@@ -486,7 +445,7 @@ async fn supervise(
             let output = output.borrow();
             let diagnostic = diagnostic(&error);
 
-            let availability = if output.source.is_some() {
+            let availability = if output.source().is_some() {
                 "Using the last valid sourcemap."
             } else {
                 "No sourcemap is available."
@@ -505,7 +464,6 @@ async fn supervise(
         };
 
         report(level, executable, &message);
-        is_recovering = true;
 
         tokio::select! {
             biased;
@@ -525,7 +483,6 @@ async fn produce(
     output: &watch::Sender<Output>,
     cancellation: &CancellationToken,
     report: &GeneratorReporter,
-    is_recovering: &mut bool,
 ) -> Result<Attempt, Error> {
     let child = command.spawn();
 
@@ -546,33 +503,48 @@ async fn produce(
 
     let diagnostics = messages(stderr, executable, report);
     tokio::pin!(diagnostics);
-    let snapshots = snapshots(stdout, executable, output, report, is_recovering);
-    tokio::pin!(snapshots);
     let mut is_drained = false;
     let mut diagnostic = String::new();
 
-    let result = loop {
-        tokio::select! {
-            biased;
+    let result = {
+        let snapshots = async {
+            let received = snapshots(stdout, executable, output, report).await?;
 
-            () = cancellation.cancelled() => break Err(Error::Cancelled),
-            status = child.inner_mut().wait() => {
-                break match status {
-                    Ok(status) => Err(failure(executable, io::Error::other(format!(
-                        "Watch generator exited with {status}."
-                    )))),
-                    Err(source) => Err(failure(executable, source)),
-                };
-            },
-            result = &mut snapshots => break result,
-            result = &mut diagnostics, if !is_drained => {
-                is_drained = true;
+            let status = child
+                .inner_mut()
+                .wait()
+                .await
+                .map_err(|source| failure(executable, source))?;
 
-                match result {
-                    Ok(message) => diagnostic = message,
-                    Err(source) => break Err(failure(executable, source)),
-                }
-            },
+            if !status.success() || !received {
+                return Err(failure(
+                    executable,
+                    io::Error::other(format!(
+                        "Generator exited with {status} without a usable sourcemap."
+                    )),
+                ));
+            }
+
+            Ok(())
+        };
+
+        tokio::pin!(snapshots);
+
+        loop {
+            tokio::select! {
+                biased;
+
+                () = cancellation.cancelled() => break Err(Error::Cancelled),
+                result = &mut snapshots => break result,
+                result = &mut diagnostics, if !is_drained => {
+                    is_drained = true;
+
+                    match result {
+                        Ok(message) => diagnostic = message,
+                        Err(source) => break Err(failure(executable, source)),
+                    }
+                },
+            }
         }
     };
 
@@ -660,69 +632,76 @@ async fn snapshots(
     executable: &str,
     output: &watch::Sender<Output>,
     report: &GeneratorReporter,
-    is_recovering: &mut bool,
-) -> Result<(), Error> {
+) -> Result<bool, Error> {
     let mut reader = BufReader::new(stdout);
+    let mut line = String::new();
+    let mut received = false;
 
     loop {
-        let mut line = String::new();
-
         let length = (&mut reader)
-            .take((SOURCE_LIMIT + 1) as u64)
+            .take((SOURCE_LIMIT + 1 - line.len()) as u64)
             .read_line(&mut line)
             .await
             .map_err(|source| failure(executable, source))?;
 
         if length == 0 {
-            break;
+            return Ok(received);
         }
 
-        if length > SOURCE_LIMIT {
+        if line.len() > SOURCE_LIMIT {
             return Err(failure(
                 executable,
                 io::Error::other("Sourcemap exceeds 64 MiB."),
             ));
         }
 
-        if line.ends_with('\n') {
-            line.pop();
-
-            if line.ends_with('\r') {
-                line.pop();
-            }
+        if line.trim().is_empty() {
+            line.clear();
+            continue;
         }
 
-        if !line.trim().is_empty() {
-            let source = parse(executable, &line)?;
+        let mut source = serde_json::from_str(&line);
 
-            output.send_modify(|output| {
-                output.source = Some(source);
-                output.error = None;
-            });
+        if source.as_ref().is_err_and(serde_json::Error::is_eof) {
+            (&mut reader)
+                .take((SOURCE_LIMIT + 1 - line.len()) as u64)
+                .read_to_string(&mut line)
+                .await
+                .map_err(|source| failure(executable, source))?;
 
-            if *is_recovering {
-                report(
-                    tracing::Level::INFO,
+            if line.len() > SOURCE_LIMIT {
+                return Err(failure(
                     executable,
-                    "Sourcemap generation recovered.",
-                );
-
-                *is_recovering = false;
+                    io::Error::other("Sourcemap exceeds 64 MiB."),
+                ));
             }
+
+            source = serde_json::from_str(&line);
+        }
+
+        let source = Arc::new(source.map_err(|source| Error::GeneratedData {
+            executable: executable.to_owned(),
+            source,
+        })?);
+
+        received = true;
+        line.clear();
+
+        if matches!(
+            output.send_replace(Output::Ready(source)),
+            Output::Failed { .. }
+        ) {
+            report(
+                tracing::Level::INFO,
+                executable,
+                "Sourcemap generation recovered.",
+            );
         }
     }
-
-    Err(failure(
-        executable,
-        io::Error::new(
-            io::ErrorKind::UnexpectedEof,
-            "Watch generator closed stdout.",
-        ),
-    ))
 }
 
 fn command(generator: &Generator) -> Result<CommandWrap, Error> {
-    let executable = generator.command.first().map_or("", String::as_str);
+    let executable = generator.command.as_str();
 
     if executable.trim().is_empty() {
         return Err(failure(
@@ -743,7 +722,7 @@ fn command(generator: &Generator) -> Result<CommandWrap, Error> {
     let mut command = asynchronous::Command::new(program);
 
     command
-        .args(&generator.command[1..])
+        .args(&generator.arguments)
         .current_dir(&generator.directory)
         .stdin(Stdio::null());
 
@@ -754,22 +733,6 @@ fn command(generator: &Generator) -> Result<CommandWrap, Error> {
     command.wrap(JobObject);
 
     Ok(command)
-}
-
-fn parse(executable: &str, source: &str) -> Result<Arc<Sourcemap>, Error> {
-    if source.len() > SOURCE_LIMIT {
-        return Err(failure(
-            executable,
-            io::Error::other("Sourcemap exceeds 64 MiB."),
-        ));
-    }
-
-    serde_json::from_str(source)
-        .map(Arc::new)
-        .map_err(|source| Error::GeneratedData {
-            executable: executable.to_owned(),
-            source,
-        })
 }
 
 fn diagnostic(error: &Error) -> String {
