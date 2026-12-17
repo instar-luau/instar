@@ -91,7 +91,10 @@ impl Imports {
         if matches!(
             tree.text(*name),
             b"require" | b"script" | b"game" | b"workspace"
-        ) {
+        ) || self.bindings.locals[self.bindings.references[name.get()]?]
+            .shadow
+            .is_some()
+        {
             return None;
         }
 
