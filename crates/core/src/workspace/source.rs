@@ -29,7 +29,13 @@ impl Workspace {
 
             if paths::is_source(path) || is_data {
                 match fs::read_to_string(path) {
-                    Ok(source) if is_data => data::convert(path, &source).map(Arc::from),
+                    Ok(source) if is_data => Some(Arc::from(
+                        data::convert(path, &source).map_err(|reason| Error::Module {
+                            path: path.to_owned(),
+                            reason,
+                        })?,
+                    )),
+
                     Ok(source) => Some(Arc::from(source)),
 
                     Err(error)

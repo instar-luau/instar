@@ -84,6 +84,15 @@ pub enum Error {
         source: serde_json::Error,
     },
 
+    /// A data module could not be converted to Luau.
+    #[error("Invalid data module `{}`: {reason}", path.display())]
+    Module {
+        /// The input file.
+        path: PathBuf,
+        /// The parsing or conversion failure.
+        reason: String,
+    },
+
     /// A path cannot identify a workspace input.
     #[error("Cannot use `{}`. {reason}", path.display())]
     Path {

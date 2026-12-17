@@ -11,7 +11,7 @@ use std::{
 };
 
 use instar_bridge::{Context, Frontend, Progress};
-use instar_core::workspace::is_configuration;
+use instar_core::workspace::{is_configuration, is_module};
 use tokio_util::sync::CancellationToken;
 use tower_lsp_server::jsonrpc::{Error, Result};
 
@@ -282,11 +282,7 @@ fn invalidate(
                     .iter()
                     .any(|path| is_intersecting(module, path))
             })
-            .filter(|module| {
-                module
-                    .extension()
-                    .is_some_and(|extension| extension == "luau" || extension == "lua")
-            })
+            .filter(|module| is_module(module))
             .collect();
 
         for module in modules {

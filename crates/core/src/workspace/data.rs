@@ -25,61 +25,74 @@ pub(super) fn is_data(path: &Path) -> bool {
     }
 }
 
-pub(super) fn convert(path: &Path, text: &str) -> Option<String> {
+pub(super) fn convert(path: &Path, text: &str) -> Result<String, String> {
     let mut output = "return ".to_owned();
 
-    match path.extension()?.to_str()? {
-        "json" | "jsonc" => json(
+    match path.extension().and_then(|extension| extension.to_str()) {
+        Some("json" | "jsonc") => json(
             &mut output,
-            &jsonc_parser::parse_to_serde_value(text, &ParseOptions::default()).ok()?,
+            &jsonc_parser::parse_to_serde_value(text, &ParseOptions::default())
+                .map_err(|error| error.to_string())?,
         ),
 
-        "toml" => toml(
+        Some("toml") => toml(
             &mut output,
-            &toml::Value::Table(text.parse::<toml::Table>().ok()?),
+            &toml::Value::Table(
+                text.parse::<toml::Table>()
+                    .map_err(|error| error.to_string())?,
+            ),
         ),
 
-        _ => yaml(&mut output, &yaml_serde::from_str(text).ok()?)?,
-    }
+        _ => yaml(
+            &mut output,
+            &yaml_serde::from_str(text).map_err(|error| error.to_string())?,
+        ),
+    }?;
 
     output.push('\n');
 
-    Some(output)
+    Ok(output)
 }
 
-fn json(output: &mut String, value: &serde_json::Value) {
+fn table<Item>(
+    output: &mut String,
+    items: impl IntoIterator<Item = Item>,
+    write: impl Fn(&mut String, Item) -> Result<(), String>,
+) -> Result<(), String> {
+    output.push('{');
+
+    for item in items {
+        write(output, item)?;
+        output.push_str(", ");
+    }
+
+    output.push('}');
+
+    Ok(())
+}
+
+fn json(output: &mut String, value: &serde_json::Value) -> Result<(), String> {
     match value {
         serde_json::Value::Null => output.push_str("nil"),
         serde_json::Value::Bool(value) => output.push_str(&value.to_string()),
         serde_json::Value::Number(value) => output.push_str(&value.to_string()),
         serde_json::Value::String(value) => output.push_str(&quoted(value)),
 
-        serde_json::Value::Array(values) => {
-            output.push('{');
-
-            for value in values {
-                json(output, value);
-                output.push_str(", ");
-            }
-
-            output.push('}');
-        }
+        serde_json::Value::Array(values) => return table(output, values, json),
 
         serde_json::Value::Object(values) => {
-            output.push('{');
-
-            for (name, value) in values {
+            return table(output, values, |output, (name, value)| {
                 key(output, name);
-                json(output, value);
-                output.push_str(", ");
-            }
 
-            output.push('}');
+                json(output, value)
+            });
         }
     }
+
+    Ok(())
 }
 
-fn toml(output: &mut String, value: &toml::Value) {
+fn toml(output: &mut String, value: &toml::Value) -> Result<(), String> {
     match value {
         toml::Value::String(value) => output.push_str(&quoted(value)),
         toml::Value::Integer(value) => output.push_str(&value.to_string()),
@@ -87,32 +100,21 @@ fn toml(output: &mut String, value: &toml::Value) {
         toml::Value::Boolean(value) => output.push_str(&value.to_string()),
         toml::Value::Datetime(value) => output.push_str(&quoted(&value.to_string())),
 
-        toml::Value::Array(values) => {
-            output.push('{');
-
-            for value in values {
-                toml(output, value);
-                output.push_str(", ");
-            }
-
-            output.push('}');
-        }
+        toml::Value::Array(values) => return table(output, values, toml),
 
         toml::Value::Table(values) => {
-            output.push('{');
-
-            for (name, value) in values {
+            return table(output, values, |output, (name, value)| {
                 key(output, name);
-                toml(output, value);
-                output.push_str(", ");
-            }
 
-            output.push('}');
+                toml(output, value)
+            });
         }
     }
+
+    Ok(())
 }
 
-fn yaml(output: &mut String, value: &yaml_serde::Value) -> Option<()> {
+fn yaml(output: &mut String, value: &yaml_serde::Value) -> Result<(), String> {
     match value {
         yaml_serde::Value::Null => output.push_str("nil"),
         yaml_serde::Value::Bool(value) => output.push_str(&value.to_string()),
@@ -122,32 +124,26 @@ fn yaml(output: &mut String, value: &yaml_serde::Value) -> Option<()> {
         yaml_serde::Value::Number(value) => {
             if let Some(integer) = value.as_i64() {
                 if integer > LIMIT {
-                    return None;
+                    return Err("YAML integer exceeds the supported range.".to_owned());
                 }
 
                 output.push_str(&integer.to_string());
             } else if value.is_u64() {
-                return None;
+                return Err("YAML integer exceeds the supported range.".to_owned());
             } else {
-                number(output, value.as_f64()?);
+                number(
+                    output,
+                    value
+                        .as_f64()
+                        .ok_or_else(|| "Invalid YAML number.".to_owned())?,
+                );
             }
         }
 
-        yaml_serde::Value::Sequence(values) => {
-            output.push('{');
-
-            for value in values {
-                yaml(output, value)?;
-                output.push_str(", ");
-            }
-
-            output.push('}');
-        }
+        yaml_serde::Value::Sequence(values) => return table(output, values, yaml),
 
         yaml_serde::Value::Mapping(values) => {
-            output.push('{');
-
-            for (name, value) in values {
+            return table(output, values, |output, (name, value)| {
                 if let yaml_serde::Value::String(name) = name {
                     key(output, name);
                 } else {
@@ -156,15 +152,12 @@ fn yaml(output: &mut String, value: &yaml_serde::Value) -> Option<()> {
                     output.push_str("] = ");
                 }
 
-                yaml(output, value)?;
-                output.push_str(", ");
-            }
-
-            output.push('}');
+                yaml(output, value)
+            });
         }
     }
 
-    Some(())
+    Ok(())
 }
 
 fn key(output: &mut String, name: &str) {

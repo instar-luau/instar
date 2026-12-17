@@ -6,6 +6,7 @@ use std::{
 };
 
 use eyre::Result;
+use instar_core::workspace::is_module;
 
 use super::{
     project::{Project, select},
@@ -138,9 +139,7 @@ pub(crate) fn session(
 
                 should_discover |= has_structural_changes;
 
-                if candidate
-                    .extension()
-                    .is_some_and(|extension| extension == "lua" || extension == "luau")
+                if is_module(&candidate)
                     && !candidate.is_dir()
                     && (project.workspace.refresh(&module)? || has_membership_changed)
                 {
