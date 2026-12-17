@@ -5,6 +5,7 @@ git_tag_name = "v{{ version }}"
 changelog_update = false
 release_always = false
 release_commits = "^(feat|fix|perf)(\\([^)]*\\))?!?:"
+features_always_increment_minor = true
 
 [changelog]
 header = "# Changelog\n\n"
