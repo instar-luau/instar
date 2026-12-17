@@ -34,10 +34,10 @@ pub(crate) fn annotation(position: Position, hint: &Hint) -> Result<InlayHint> {
     })
 }
 
-pub(crate) fn tooltip(
+pub(crate) fn tooltip<'hint>(
     project: &mut Project,
     module: &str,
-    information: &[Hint],
+    information: impl IntoIterator<Item = &'hint Hint>,
 ) -> Result<Tooltip> {
     let mut details = Vec::new();
 

@@ -445,20 +445,31 @@ namespace instar::luau::query {
                     return false;
                 }
 
+                if (node->args.size == 0) {
+                    return true;
+                }
+
                 const Luau::TypeId *resolved = module.astOverloadResolvedTypes.find(node);
                 const auto types = overloads(resolved ? *resolved : call_type(module, node), budget);
 
                 if (types.size() == 1) {
                     const auto *function = Luau::get<Luau::FunctionType>(types.front());
                     const std::size_t skip = node->self ? 1 : 0;
+
+                    if (function->argNames.size() <= skip) {
+                        return true;
+                    }
+
                     const auto [arguments, tail] = parameter_types(function->argTypes, budget);
-                    Printer printer(budget, Luau::findScopeAtPosition(module, node->location.begin));
+                    const auto symbol = documentation(source, module, node->func, budget);
 
                     const auto reference = documentation(
                         host,
                         types.front(),
-                        documentation(source, module, node->func, budget),
-                        printer.signature(types.front())
+                        symbol,
+                        symbol.empty() ? std::string{}
+                                       : Printer(budget, Luau::findScopeAtPosition(module, node->location.begin))
+                                             .signature(types.front())
                     );
 
                     for (std::size_t index = 0; index < node->args.size && index + skip < function->argNames.size();

@@ -11,10 +11,19 @@ use crate::{
     semantic::{Completion, Hint, Hover, Signature},
 };
 
+struct Hints {
+    module: String,
+    start: Position,
+    end: Position,
+    is_expanded: bool,
+    values: Vec<Hint>,
+}
+
 /// Caches Luau analysis. Invalidate edited sources before querying them.
 pub struct Frontend<'host> {
     native: UniquePtr<bindings::Frontend<'host>>,
     context: &'host Context<'host>,
+    hints: Option<Hints>,
 }
 
 impl<'host> Frontend<'host> {
@@ -25,7 +34,11 @@ impl<'host> Frontend<'host> {
     pub fn new(context: &'host Context<'host>, should_retain_types: bool) -> Result<Self, Error> {
         let native = context.complete(bindings::create(context, should_retain_types))?;
 
-        Ok(Self { native, context })
+        Ok(Self {
+            native,
+            context,
+            hints: None,
+        })
     }
 
     /// Check the module and dependencies. Source errors are returned as diagnostics.
@@ -80,6 +93,7 @@ impl<'host> Frontend<'host> {
     /// # Errors
     /// Luau cannot invalidate an affected module.
     pub fn invalidate(&mut self, module: &str) -> Result<(), Error> {
+        self.hints = None;
         let result = self.native.pin_mut().invalidate(module);
         self.context.complete(result)?;
 
@@ -91,6 +105,7 @@ impl<'host> Frontend<'host> {
     /// # Errors
     /// Path resolution or dependency invalidation failed.
     pub fn refresh(&mut self) -> Result<(), Error> {
+        self.hints = None;
         let result = self.native.pin_mut().refresh();
         self.context.complete(result)?;
 
@@ -102,6 +117,7 @@ impl<'host> Frontend<'host> {
     /// # Errors
     /// Luau cannot initialize the replacement checker or its builtins.
     pub fn clear(&mut self) -> Result<(), Error> {
+        self.hints = None;
         let result = self.native.pin_mut().clear();
         self.context.complete(result)?;
 
@@ -262,17 +278,41 @@ impl<'host> Frontend<'host> {
         start: Position,
         end: Position,
         is_expanded: bool,
-    ) -> Result<Vec<Hint>, Error> {
-        let result = self
-            .native
-            .pin_mut()
-            .hints_range(module, start, end, is_expanded);
+    ) -> Result<&[Hint], Error> {
+        let hints = match self.hints.take() {
+            Some(hints)
+                if hints.module == module
+                    && hints.start == start
+                    && hints.end == end
+                    && hints.is_expanded == is_expanded =>
+            {
+                hints
+            }
 
-        self.context
-            .complete(result)?
-            .into_iter()
-            .map(Hint::try_from)
-            .collect()
+            _ => {
+                let result = self
+                    .native
+                    .pin_mut()
+                    .hints_range(module, start, end, is_expanded);
+
+                let values = self
+                    .context
+                    .complete(result)?
+                    .into_iter()
+                    .map(Hint::try_from)
+                    .collect::<Result<_, _>>()?;
+
+                Hints {
+                    module: module.to_owned(),
+                    start,
+                    end,
+                    is_expanded,
+                    values,
+                }
+            }
+        };
+
+        Ok(&self.hints.insert(hints).values)
     }
 
     /// Expand selected hints by instance, position and kind in one request.

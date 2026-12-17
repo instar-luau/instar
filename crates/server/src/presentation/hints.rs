@@ -26,6 +26,33 @@ struct Selector {
     column: u32,
 }
 
+fn has_hints(project: &Project) -> bool {
+    [
+        configuration::Hint::VariableTypes,
+        configuration::Hint::ParameterNames,
+        configuration::Hint::ReturnTypes,
+    ]
+    .into_iter()
+    .any(|category| project.configuration.is_hint_enabled(category))
+}
+
+fn should_defer(project: &Project) -> bool {
+    project
+        .capabilities
+        .pointer("/textDocument/inlayHint/resolveSupport/properties")
+        .and_then(Value::as_array)
+        .is_some_and(|properties| properties.iter().any(|property| property == "tooltip"))
+}
+
+pub(crate) fn has_inline_hints(project: &Project) -> bool {
+    project
+        .capabilities
+        .pointer("/textDocument/inlayHint")
+        .is_some()
+        && has_hints(project)
+        && !should_defer(project)
+}
+
 pub(crate) fn inlay_hint_source(
     project: &mut Project,
     parameters: &InlayHintParams,
@@ -34,14 +61,7 @@ pub(crate) fn inlay_hint_source(
     let document = project.snapshot(&module)?;
     document.bytes(parameters.range, project.encoding)?;
 
-    if [
-        configuration::Hint::VariableTypes,
-        configuration::Hint::ParameterNames,
-        configuration::Hint::ReturnTypes,
-    ]
-    .into_iter()
-    .any(|category| project.configuration.is_hint_enabled(category))
-    {
+    if has_hints(project) {
         Ok(ControlFlow::Continue(()))
     } else {
         Ok(ControlFlow::Break(Some(Vec::new())))
@@ -57,15 +77,11 @@ pub(crate) fn inlay_hint(
     let document = project.snapshot(&module)?;
     document.bytes(parameters.range, project.encoding)?;
 
-    let should_defer = project
-        .capabilities
-        .pointer("/textDocument/inlayHint/resolveSupport/properties")
-        .and_then(Value::as_array)
-        .is_some_and(|properties| properties.iter().any(|property| property == "tooltip"));
+    let should_defer = should_defer(project);
 
     let (start_line, start_column) = document.native(parameters.range.start, project.encoding)?;
     let (end_line, end_column) = document.native(parameters.range.end, project.encoding)?;
-    let mut grouped: Vec<(InlayHint, Annotation, Vec<Hint>)> = Vec::new();
+    let mut grouped: Vec<(InlayHint, HintKind, Vec<&Hint>)> = Vec::new();
 
     for hint in frontend
         .hints_range(
@@ -82,7 +98,7 @@ pub(crate) fn inlay_hint(
         )
         .map_err(failure)?
     {
-        if hint.location.module != module || !is_enabled(project, &hint) {
+        if hint.location.module != module || !is_enabled(project, hint) {
             continue;
         }
 
@@ -90,45 +106,48 @@ pub(crate) fn inlay_hint(
             .native_range(hint.location.range, project.encoding)?
             .start;
 
-        let annotation = hints::annotation(position, &hint)?;
-        let kind = category(hint.kind)?.to_owned();
+        let annotation = hints::annotation(position, hint)?;
 
-        let selector = Selector {
-            identity: hint.location.identity.clone(),
-            line: hint.location.range.start.line,
-            column: hint.location.range.start.column,
-        };
-
-        if let Some((_, record, information)) = grouped.iter_mut().find(|(previous, record, _)| {
+        if let Some((_, _, group)) = grouped.iter_mut().find(|(previous, kind, _)| {
             previous.position == annotation.position
                 && previous.label == annotation.label
-                && record.kind == kind
+                && *kind == hint.kind
         }) {
-            if !record.selectors.contains(&selector) {
-                record.selectors.push(selector);
-            }
-
-            information.push(hint);
+            group.push(hint);
         } else {
-            grouped.push((
-                annotation,
-                Annotation {
-                    kind,
-                    selectors: vec![selector],
-                },
-                vec![hint],
-            ));
+            grouped.push((annotation, hint.kind, vec![hint]));
         }
     }
 
     let mut hints = Vec::with_capacity(grouped.len());
 
-    for (mut hint, record, information) in grouped {
-        if !should_defer {
-            hint.tooltip = Some(hints::tooltip(project, &module, &information)?);
+    for (mut hint, kind, information) in grouped {
+        if should_defer {
+            let mut selectors = Vec::with_capacity(information.len());
+
+            for subject in &information {
+                let selector = Selector {
+                    identity: subject.location.identity.clone(),
+                    line: subject.location.range.start.line,
+                    column: subject.location.range.start.column,
+                };
+
+                if !selectors.contains(&selector) {
+                    selectors.push(selector);
+                }
+            }
+
+            hint.data = Some(project.data(
+                &module,
+                Annotation {
+                    kind: category(kind)?.to_owned(),
+                    selectors,
+                },
+            )?);
+        } else {
+            hint.tooltip = Some(hints::tooltip(project, &module, information)?);
         }
 
-        hint.data = Some(project.data(&module, record)?);
         hints.push(hint);
     }
 

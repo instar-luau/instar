@@ -17,6 +17,7 @@ use crate::{
     configuration::Members,
     connection::Operation,
     error::failure,
+    presentation::has_inline_hints,
     project::{Project, Snapshot},
 };
 
@@ -106,7 +107,7 @@ pub(super) struct Job {
 }
 
 pub(super) fn start(project: &mut Project) -> Option<(Box<Snapshot>, Job)> {
-    if !project.configuration.imports.is_enabled {
+    if !project.configuration.imports.is_enabled && !has_inline_hints(project) {
         return None;
     }
 
@@ -160,6 +161,35 @@ pub(super) fn collect(
     operation: &Operation,
     job: Job,
 ) -> Result<Vec<Error>> {
+    let mut errors = Vec::new();
+
+    let inline = has_inline_hints(project);
+    let mut is_roblox = false;
+
+    for (module, document) in project.documents.owned() {
+        if document.version.is_none() {
+            continue;
+        }
+
+        if operation.is_cancelled() {
+            return Err(Error::request_cancelled());
+        }
+
+        document.analysis();
+
+        if inline && !is_roblox {
+            is_roblox = project.workspace.is_roblox(module).map_err(failure)?;
+        }
+    }
+
+    if inline && let Err(error) = project.workspace.index_documentation(is_roblox) {
+        errors.push(failure(error));
+    }
+
+    if !project.configuration.imports.is_enabled {
+        return Ok(errors);
+    }
+
     project.discovery.modules = job.modules;
     refresh(project, operation)?;
 
@@ -170,7 +200,7 @@ pub(super) fn collect(
     }
 
     if project.configuration.imports.members == Members::None {
-        return Ok(Vec::new());
+        return Ok(errors);
     }
 
     let sources: Vec<_> = project
@@ -203,8 +233,6 @@ pub(super) fn collect(
             }
         }
     }
-
-    let mut errors = Vec::new();
 
     for (module, is_imported) in modules {
         if operation.is_cancelled() {

@@ -227,7 +227,7 @@ impl Project {
             module: module.to_owned(),
             revision: document.revision,
             invalidation: self.invalidation,
-            value: serde_json::to_value(value).map_err(failure)?,
+            value,
         })
         .map_err(failure)
     }
@@ -236,13 +236,10 @@ impl Project {
         &self,
         data: Option<Value>,
     ) -> Result<Option<(String, ValueType)>> {
-        let resolve: Resolve = serde_json::from_value(
+        let resolve: Resolve<ValueType> = serde_json::from_value(
             data.ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
         )
         .map_err(|error| Error::invalid_params(error.to_string()))?;
-
-        let value = serde_json::from_value(resolve.value)
-            .map_err(|error| Error::invalid_params(error.to_string()))?;
 
         let document = self.documents.get(&resolve.module);
 
@@ -252,7 +249,7 @@ impl Project {
             return Ok(None);
         }
 
-        Ok(Some((resolve.module, value)))
+        Ok(Some((resolve.module, resolve.value)))
     }
 
     pub(super) fn edits(
@@ -576,15 +573,15 @@ pub(super) struct Feedback {
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Resolve {
+struct Resolve<ValueType> {
     module: String,
     revision: u64,
     invalidation: u64,
-    value: Value,
+    value: ValueType,
 }
 
 pub(super) fn resolved_uri(data: Option<&Value>) -> Result<Uri> {
-    let resolve: Resolve = serde_json::from_value(
+    let resolve: Resolve<Value> = serde_json::from_value(
         data.cloned()
             .ok_or_else(|| Error::invalid_params("Missing item data for resolution."))?,
     )
