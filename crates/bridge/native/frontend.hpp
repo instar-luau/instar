@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -24,6 +25,7 @@ namespace instar::luau {
     struct SourceLocation;
     struct BuiltinReference;
     struct Occurrence;
+    struct Index;
     struct Entry;
     struct BuiltinLocation;
     struct NativeHint;
@@ -31,6 +33,10 @@ namespace instar::luau {
     struct Position;
     struct Import;
     struct Exports;
+
+    struct Interrupted : std::runtime_error {
+        Interrupted() : std::runtime_error("Analysis interrupted.") {}
+    };
 
     class Frontend {
     public:
@@ -73,6 +79,7 @@ namespace instar::luau {
 
     private:
         struct Occurrences {
+            Occurrences(const Host &host, Index &&built);
             std::vector<Entry> entries;
 
             std::map<std::tuple<std::string, Luau::Position, Luau::Position, bool>, std::vector<std::size_t>>
@@ -82,8 +89,10 @@ namespace instar::luau {
         };
 
         void initialize();
+        rust::Vec<Diagnostic> analyze(rust::Str module, std::vector<std::string> &names, bool should_diagnose);
+        const std::string &semantic_text(const std::string &name);
         void dirty(const std::string &name);
-        std::vector<std::string> prepare(rust::Str module);
+        std::vector<std::string> prepare(rust::Str module, bool needs_internal_types = true);
         const Occurrences &indexed(const std::string &name);
 
         rust::Vec<NativeCompletion>
@@ -96,6 +105,8 @@ namespace instar::luau {
         std::unique_ptr<Luau::Frontend> frontend;
         std::unordered_map<std::string, rust::Vec<Diagnostic>> environments;
         std::unordered_map<std::string, Occurrences> indexes;
+        std::string text_module;
+        std::string text_source;
     };
 
     std::unique_ptr<Frontend> create(const Context &host, bool should_retain_types);

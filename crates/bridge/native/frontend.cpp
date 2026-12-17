@@ -26,10 +26,6 @@ LUAU_FASTFLAG(DebugLuauLogSolverToJson)
 
 namespace instar::luau {
     namespace {
-        struct Interrupted : std::runtime_error {
-            Interrupted() : std::runtime_error("Analysis interrupted.") {}
-        };
-
         struct CheckedModule {
             Luau::ModulePtr module;
             const Luau::SourceModule &source;
@@ -135,16 +131,23 @@ namespace instar::luau {
 
             return {module, *source};
         }
+    }
 
-        std::string semantic_text(Host &host, const std::string &name) {
+    const std::string &Frontend::semantic_text(const std::string &name) {
+        auto module = host.getHumanReadableModuleName(name);
+
+        if (module != text_module) {
             auto text = host.readSource(name);
 
             if (!text) {
                 throw std::runtime_error("Source is unavailable for the semantic query.");
             }
 
-            return std::move(text->source);
+            text_source = std::move(text->source);
+            text_module = std::move(module);
         }
+
+        return text_source;
     }
 
     Frontend::Frontend(const Context &context, rust::Slice<const Flag> settings, const Luau::FrontendOptions &options)
@@ -155,9 +158,25 @@ namespace instar::luau {
     Frontend::~Frontend() = default;
 
     rust::Vec<Diagnostic> Frontend::check(rust::Str module) {
+        std::vector<std::string> names;
+
+        return analyze(module, names, true);
+    }
+
+    rust::Vec<Diagnostic> Frontend::analyze(rust::Str module, std::vector<std::string> &names, bool should_diagnose) {
         try {
-            rust::Vec<Diagnostic> diagnostics;
-            const auto names = host.modules(std::string(module));
+            names = host.modules(std::string(module));
+
+            if (options.cancellationToken->requested()) {
+                frontend->moduleQueue.clear();
+                throw Interrupted();
+            }
+
+            if (!should_diagnose &&
+                std::none_of(names.begin(), names.end(), [&](const auto &name) { return frontend->isDirty(name); })) {
+                return {};
+            }
+
             frontend->queueModuleCheck(names);
             bool is_interrupted = false;
 
@@ -187,6 +206,12 @@ namespace instar::luau {
                     throw Interrupted();
                 }
             }
+
+            if (!should_diagnose) {
+                return {};
+            }
+
+            rust::Vec<Diagnostic> diagnostics;
 
             for (const std::string &name : names) {
                 const auto result = frontend->getCheckResult(name, true);
@@ -248,15 +273,20 @@ namespace instar::luau {
         frontend->moduleQueue.clear();
         std::vector<std::string> changed;
 
-        for (const auto &[name, source] : frontend->sourceModules) {
-            if (!source->root || frontend->isDirty(name)) {
+        for (const auto &[name, previous] : frontend->requireTrace) {
+            if (previous.exprs.size() == 0 || frontend->sourceNodes.at(name)->hasDirtySourceModule()) {
+                continue;
+            }
+
+            const auto *source = frontend->getSourceModule(name);
+
+            if (!source || !source->root) {
                 continue;
             }
 
             const auto current = Luau::traceRequires(&host, source->root, name, {});
-            const auto previous = frontend->requireTrace.find(name);
 
-            if (previous == frontend->requireTrace.end() || current.requireList != previous->second.requireList) {
+            if (current.requireList != previous.requireList) {
                 changed.push_back(name);
             }
         }
@@ -271,6 +301,8 @@ namespace instar::luau {
         environments.clear();
         host.clear();
         indexes.clear();
+        text_module.clear();
+        text_source.clear();
     }
 
     void Frontend::environment(const std::string &name) {
@@ -299,9 +331,16 @@ namespace instar::luau {
 
         for (const auto &name : names) {
             const auto [checked, source] = checked_module(*frontend, name);
-            const auto text = semantic_text(host, name);
+            const auto &text = semantic_text(name);
 
-            for (auto &value : query::hover(*frontend, host, {*checked, source, text}, {line, column}, budget)) {
+            for (auto &value : query::hover(
+                     *frontend,
+                     host,
+                     {*checked, source, text},
+                     indexed(name).entries,
+                     {line, column},
+                     budget
+                 )) {
                 result.push_back(std::move(value));
             }
         }
@@ -329,7 +368,7 @@ namespace instar::luau {
 
         for (const auto &name : names) {
             const auto [checked, source] = checked_module(*frontend, name);
-            const auto text = semantic_text(host, name);
+            const auto &text = semantic_text(name);
 
             for (auto &value : query::signatures(*frontend, host, {*checked, source, text}, {line, column}, budget)) {
                 result.push_back(std::move(value));
@@ -347,10 +386,16 @@ namespace instar::luau {
 
         for (const auto &name : prepare(module)) {
             const auto [checked, source] = checked_module(*frontend, name);
-            const auto text = semantic_text(host, name);
+            const auto &text = semantic_text(name);
 
-            for (auto &value :
-                query::definitions(*frontend, host, {*checked, source, text}, {line, column}, should_resolve_types)) {
+            for (auto &value : query::definitions(
+                     *frontend,
+                     host,
+                     {*checked, source, text},
+                     indexed(name).entries,
+                     {line, column},
+                     should_resolve_types
+                 )) {
                 result.push_back(std::move(value));
             }
         }
@@ -363,7 +408,7 @@ namespace instar::luau {
 
         for (const auto &name : host.contexts(std::string(module))) {
             if (options.cancellationToken->requested()) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             const auto &found = indexed(name);
@@ -394,7 +439,7 @@ namespace instar::luau {
 
         for (const auto &name : host.contexts(std::string(module))) {
             if (options.cancellationToken->requested()) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             for (const auto &builtin : indexed(name).builtins) {
@@ -405,22 +450,23 @@ namespace instar::luau {
         return result;
     }
 
+    Frontend::Occurrences::Occurrences(const Host &host, Index &&built)
+        : entries(std::move(built.entries)), builtins(std::move(built.builtins)) {
+        for (std::size_t position = 0; position < entries.size(); ++position) {
+            const auto &entry = entries[position];
+            const auto location = query::locate(host, entry.declaration.identity, entry.declaration.location);
+            declarations[declaration(location, entry.is_type_namespace)].push_back(position);
+        }
+    }
+
     const Frontend::Occurrences &Frontend::indexed(const std::string &name) {
         auto found = indexes.find(name);
 
         if (found == indexes.end()) {
             prepare(name);
+
             const auto [checked, source] = checked_module(*frontend, name);
-            auto built = index(*frontend, *checked, source);
-            Occurrences occurrences{std::move(built.entries), {}, std::move(built.builtins)};
-
-            for (std::size_t position = 0; position < occurrences.entries.size(); ++position) {
-                const auto &entry = occurrences.entries[position];
-                const auto location = query::locate(host, entry.declaration.identity, entry.declaration.location);
-                occurrences.declarations[declaration(location, entry.is_type_namespace)].push_back(position);
-            }
-
-            found = indexes.try_emplace(name, std::move(occurrences)).first;
+            found = indexes.try_emplace(name, host, index(*frontend, *checked, source)).first;
         }
 
         return found->second;
@@ -446,7 +492,7 @@ namespace instar::luau {
         for (const auto &identity : host.contexts(std::string(module))) {
             prepare(identity);
             const auto [checked, source] = checked_module(*frontend, identity);
-            const auto text = semantic_text(host, identity);
+            const auto &text = semantic_text(identity);
 
             auto entry = query::target(*frontend, {*checked, source, text}, {line, column});
 
@@ -481,7 +527,7 @@ namespace instar::luau {
             for (const auto &identity : host.contexts(source)) {
                 prepare(identity);
                 const auto [checked, syntax] = checked_module(*frontend, identity);
-                const auto text = semantic_text(host, identity);
+                const auto &text = semantic_text(identity);
                 bool has_declaration = false;
 
                 for (auto &value :
@@ -642,7 +688,7 @@ namespace instar::luau {
 
     Exports Frontend::exports(rust::Str module) {
         PresentationBudget budget{options.cancellationToken};
-        const auto names = prepare(module);
+        const auto names = prepare(module, false);
 
         return instar::luau::exports(*frontend, host, names, budget);
     }
@@ -661,7 +707,7 @@ namespace instar::luau {
 
         initialized->prepareModuleScope = [this](const Luau::ModuleName &name, const Luau::ScopePtr &scope, bool) {
             if (!callbacks.progress(host.getHumanReadableModuleName(name), false)) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             host.bind(*frontend, name, scope);
@@ -671,6 +717,10 @@ namespace instar::luau {
     }
 
     void Frontend::dirty(const std::string &name) {
+        if (name == text_module) {
+            text_module.clear();
+        }
+
         std::vector<std::string> changed;
         frontend->markDirty(name, &changed);
         host.invalidate(name);
@@ -680,29 +730,28 @@ namespace instar::luau {
         }
     }
 
-    std::vector<std::string> Frontend::prepare(rust::Str module) {
-        if (!options.retainFullTypeGraphs) {
+    std::vector<std::string> Frontend::prepare(rust::Str module, bool needs_internal_types) {
+        if (needs_internal_types && !options.retainFullTypeGraphs) {
             throw std::runtime_error("Semantic queries require retained full type graphs.");
         }
 
-        const auto names = host.modules(std::string(module));
+        std::vector<std::string> names;
+        const auto diagnostics = analyze(module, names, false);
 
-        frontend->queueModuleCheck(names);
-        const auto diagnostics = check(module);
+        if (!diagnostics.empty()) {
+            throw std::runtime_error(std::string(diagnostics[0].message));
+        }
 
         for (const auto &name : names) {
             const auto checked = frontend->moduleResolver.getModule(name);
             const auto *source = frontend->getSourceModule(name);
 
             if (!checked || !source || !source->root || frontend->isDirty(name)) {
-                const auto message = diagnostics.empty() ? "Module is unavailable for the semantic query."
-                                                         : std::string(diagnostics[0].message);
-
-                throw std::runtime_error(message);
+                throw std::runtime_error("Module is unavailable for the semantic query.");
             }
 
             if (checked->cancelled || options.cancellationToken->requested()) {
-                throw std::runtime_error("Analysis interrupted.");
+                throw Interrupted();
             }
 
             if (checked->timeout) {
@@ -726,7 +775,7 @@ namespace instar::luau {
 
         for (const auto &name : names) {
             const auto [checked, source] = checked_module(*frontend, name);
-            const auto text = semantic_text(host, name);
+            const auto &text = semantic_text(name);
 
             for (auto &value : query::completion(
                      *frontend,

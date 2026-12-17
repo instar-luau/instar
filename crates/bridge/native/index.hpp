@@ -19,6 +19,18 @@ namespace instar::luau {
         bool visit(Luau::AstExprCall *node) override;
     };
 
+    class BindingVisitor : public TypeArgumentVisitor {
+    public:
+        using TypeArgumentVisitor::visit;
+        virtual bool visit(Luau::AstNode *node) override = 0;
+        bool visit(Luau::AstStatFor *node) override;
+        bool visit(Luau::AstStatForIn *node) override;
+        bool visit(Luau::AstExprFunction *node) override;
+
+    private:
+        virtual void binding(Luau::AstLocal *local) = 0;
+    };
+
     struct Declaration {
         std::string identity;
         Luau::Location location;
@@ -51,7 +63,7 @@ namespace instar::luau {
     };
 
     Index index(Luau::Frontend &frontend, const Luau::Module &module, const Luau::SourceModule &source);
-    const Entry *at(const Index &index, Luau::Position position);
+    const Entry *at(const std::vector<Entry> &entries, Luau::Position position);
     bool is_same_declaration(const Host &host, const Declaration &left, const Declaration &right);
     std::optional<Declaration> definition(Luau::TypeId type, unsigned depth = 0);
     std::optional<Declaration> property_declaration(Luau::TypeId type, const std::string &name);

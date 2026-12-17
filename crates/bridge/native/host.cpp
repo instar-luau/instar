@@ -275,7 +275,7 @@ namespace instar::luau {
 
     std::optional<Luau::SourceCode> Host::readSource(const Luau::ModuleName &name) {
         if (frontend.cancellation()->requested()) {
-            throw std::runtime_error("Analysis interrupted.");
+            throw Interrupted();
         }
 
         hierarchy = nullptr;

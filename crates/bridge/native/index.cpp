@@ -566,6 +566,40 @@ namespace instar::luau {
         };
     }
 
+    bool BindingVisitor::visit(Luau::AstStatFor *node) {
+        if (!visit(static_cast<Luau::AstNode *>(node))) {
+            return false;
+        }
+
+        binding(node->var);
+
+        return true;
+    }
+
+    bool BindingVisitor::visit(Luau::AstStatForIn *node) {
+        if (!visit(static_cast<Luau::AstNode *>(node))) {
+            return false;
+        }
+
+        for (auto *local : node->vars) {
+            binding(local);
+        }
+
+        return true;
+    }
+
+    bool BindingVisitor::visit(Luau::AstExprFunction *node) {
+        if (!visit(static_cast<Luau::AstNode *>(node))) {
+            return false;
+        }
+
+        for (auto *local : node->args) {
+            binding(local);
+        }
+
+        return true;
+    }
+
     bool TypeArgumentVisitor::visit(Luau::AstExprCall *node) {
         if (!Luau::AstVisitor::visit(node)) {
             return false;
@@ -643,10 +677,10 @@ namespace instar::luau {
         return nullptr;
     }
 
-    const Entry *at(const Index &index, Luau::Position position) {
+    const Entry *at(const std::vector<Entry> &entries, Luau::Position position) {
         const Entry *result = nullptr;
 
-        for (const auto &entry : index.entries) {
+        for (const auto &entry : entries) {
             if (entry.location.contains(position) && (!result || result->location.encloses(entry.location))) {
                 result = &entry;
             }

@@ -359,7 +359,7 @@ namespace instar::luau::query {
             return visitor.has_collision;
         }
 
-        class Hints final : public Luau::AstVisitor {
+        class Hints final : public BindingVisitor {
         public:
             Hints(
                 const Host &host, const Luau::Module &module, const Luau::SourceModule &source,
@@ -414,35 +414,9 @@ namespace instar::luau::query {
                 return true;
             }
 
-            bool visit(Luau::AstStatFor *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
-                    return false;
-                }
-
-                binding(node->var);
-
-                return true;
-            }
-
-            bool visit(Luau::AstStatForIn *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
-                    return false;
-                }
-
-                for (auto *local : node->vars) {
-                    binding(local);
-                }
-
-                return true;
-            }
-
             bool visit(Luau::AstExprFunction *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
+                if (!BindingVisitor::visit(node)) {
                     return false;
-                }
-
-                for (auto *local : node->args) {
-                    binding(local);
                 }
 
                 if (!node->returnAnnotation && node->argLocation) {
@@ -514,7 +488,11 @@ namespace instar::luau::query {
             rust::Vec<NativeHint> result;
 
         private:
-            void binding(Luau::AstLocal *local, bool is_obvious = false) {
+            void binding(Luau::AstLocal *local) override {
+                binding(local, false);
+            }
+
+            void binding(Luau::AstLocal *local, bool is_obvious) {
                 budget.check();
 
                 if (!local->annotation) {
@@ -944,8 +922,8 @@ namespace instar::luau::query {
     }
 
     rust::Vec<SourceLocation> definitions(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, Luau::Position position,
-        bool should_resolve_types
+        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::vector<Entry> &entries,
+        Luau::Position position, bool should_resolve_types
     ) {
         rust::Vec<SourceLocation> result;
         const auto *checked = &prepared.module;
@@ -953,9 +931,8 @@ namespace instar::luau::query {
         const auto &name = checked->name;
 
         offset(prepared.text, position);
-        const auto indexed = index(frontend, *checked, source);
 
-        if (const auto *entry = at(indexed, position)) {
+        if (const auto *entry = at(entries, position)) {
             if (!should_resolve_types || entry->is_type_namespace) {
                 result.push_back(locate(host, entry->declaration.identity, entry->declaration.location));
 
@@ -1034,7 +1011,7 @@ namespace instar::luau::query {
     Entry target(Luau::Frontend &frontend, const Prepared &prepared, Luau::Position position) {
         offset(prepared.text, position);
         const auto indexed = index(frontend, prepared.module, prepared.source);
-        const auto *entry = at(indexed, position);
+        const auto *entry = at(indexed.entries, position);
 
         if (!entry) {
             throw std::invalid_argument("Rename target has no semantic declaration.");

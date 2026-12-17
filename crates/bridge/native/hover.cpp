@@ -282,7 +282,7 @@ namespace instar::luau::query {
             PresentationBudget &budget;
         };
 
-        class Selection final : public TypeArgumentVisitor {
+        class Selection final : public BindingVisitor {
         public:
             Selection(const Prepared &prepared, Luau::Position position, PresentationBudget &budget)
                 : prepared(prepared), module(prepared.module), position(position), budget(budget) {}
@@ -644,35 +644,9 @@ namespace instar::luau::query {
                 return true;
             }
 
-            bool visit(Luau::AstStatFor *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
-                    return false;
-                }
-
-                binding(node->var);
-
-                return true;
-            }
-
-            bool visit(Luau::AstStatForIn *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
-                    return false;
-                }
-
-                for (auto *local : node->vars) {
-                    binding(local);
-                }
-
-                return true;
-            }
-
             bool visit(Luau::AstExprFunction *node) override {
-                if (!visit(static_cast<Luau::AstNode *>(node))) {
+                if (!BindingVisitor::visit(node)) {
                     return false;
-                }
-
-                for (auto *local : node->args) {
-                    binding(local);
                 }
 
                 generics(node, node->generics, node->genericPacks);
@@ -769,7 +743,7 @@ namespace instar::luau::query {
                 return declaration.kind == HoverKind::Local && local->isConst ? HoverKind::Constant : declaration.kind;
             }
 
-            void binding(Luau::AstLocal *local) {
+            void binding(Luau::AstLocal *local) override {
                 budget.check();
 
                 if (is_identifier(local->location, local->name.value)) {
@@ -832,8 +806,8 @@ namespace instar::luau::query {
     }
 
     rust::Vec<NativeHover> hover(
-        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, Luau::Position position,
-        PresentationBudget &budget
+        Luau::Frontend &frontend, const Host &host, const Prepared &prepared, const std::vector<Entry> &entries,
+        Luau::Position position, PresentationBudget &budget
     ) {
         rust::Vec<NativeHover> result;
         offset(prepared.text, position);
@@ -933,7 +907,7 @@ namespace instar::luau::query {
                         callable,
                         target->documentation_symbol,
                         printer.signature(callable),
-                        definitions(frontend, host, prepared, position, false)
+                        definitions(frontend, host, prepared, entries, position, false)
                     ),
                     false,
                     function->hasSelf && qualified.find(':') != std::string::npos}
@@ -999,7 +973,7 @@ namespace instar::luau::query {
                     type,
                     target->documentation_symbol,
                     {},
-                    definitions(frontend, host, prepared, position, false)
+                    definitions(frontend, host, prepared, entries, position, false)
                 ),
                 is_namespace && !is_binding && !target->is_alias,
                 false}
