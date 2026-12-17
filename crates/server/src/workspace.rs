@@ -93,7 +93,7 @@ impl State {
                                     stamp.uri == document.uri
                                         && Some(stamp.version) == document.version
                                         && stamp.revision == document.revision
-                                        && stamp.text == document.text
+                                        && Arc::ptr_eq(&stamp.text, &document.text)
                                 })
                     })
             });
@@ -217,7 +217,7 @@ impl State {
     }
 
     pub(super) fn remove(&mut self, uri: &Uri) -> Result<Vec<Uri>> {
-        let root = self.path(uri)?;
+        let root = self.path(document::path(uri)?)?;
 
         let Some(project) = self.projects.get_mut(&root) else {
             return Ok(Vec::new());
@@ -563,7 +563,20 @@ impl State {
             }
         }
 
-        let path = self.path(uri)?;
+        let path = document::path(uri)?;
+
+        if let Some(project) = self.projects.values().next() {
+            let module = project.workspace.normalize(&path).map_err(failure)?;
+            let normalized = Path::new(&module);
+
+            if let Some(root) = self.owner(normalized)
+                && (root == normalized || self.projects[root].has_source(&module))
+            {
+                return Ok(root.clone());
+            }
+        }
+
+        let path = self.path(path)?;
 
         if let Some(root) = self.owner(&path) {
             return Ok(root.clone());
@@ -627,9 +640,7 @@ impl State {
         restore_error.map_or(Ok(()), Err)
     }
 
-    fn path(&self, uri: &Uri) -> Result<PathBuf> {
-        let path = document::path(uri)?;
-
+    fn path(&self, path: PathBuf) -> Result<PathBuf> {
         let path = if path.try_exists().map_err(failure)? {
             path.canonicalize().map_err(failure)?
         } else {

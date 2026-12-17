@@ -136,6 +136,21 @@ impl Workspace {
         Ok(module)
     }
 
+    /// Replace an existing overlay by its validated module key.
+    #[must_use]
+    pub fn update_source(&self, module: &str, source: &Arc<str>) -> bool {
+        let mut sources = self.sources.borrow_mut();
+
+        let Some(previous) = sources.get_mut(module) else {
+            return false;
+        };
+
+        previous.clone_from(source);
+        self.invalidate(module);
+
+        true
+    }
+
     /// Remove the overlay and cached text. Returns whether an overlay existed.
     pub fn remove_source(&self, module: &str) -> bool {
         self.invalidate(module);

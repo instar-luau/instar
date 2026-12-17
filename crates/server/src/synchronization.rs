@@ -60,10 +60,9 @@ pub(super) fn change(project: &mut Project, parameters: DidChangeTextDocumentPar
         revision,
     )?;
 
-    project
-        .workspace
-        .set_source(Path::new(&module), Arc::clone(&document.text))
-        .map_err(failure)?;
+    if !project.workspace.update_source(&module, &document.text) {
+        return Err(Error::content_modified());
+    }
 
     project.documents.insert(module, document);
 

@@ -18,6 +18,7 @@ use instar_core::{
     settings::resolution::Generator,
     workspace::{
         Access, Generators, Layers, Observations, Purpose, Sourcemap, SymbolOutcome, Workspace,
+        is_source,
     },
 };
 
@@ -116,12 +117,18 @@ impl Project {
         }
 
         let path = document::path(uri)?;
+        let module = self.workspace.normalize(&path).map_err(failure)?;
 
-        if path.try_exists().map_err(failure)? {
-            self.workspace.module(&path).map_err(failure)
-        } else {
-            self.workspace.normalize(&path).map_err(failure)
+        if self.has_source(&module) || !path.try_exists().map_err(failure)? {
+            return Ok(module);
         }
+
+        self.workspace.module(&path).map_err(failure)
+    }
+
+    pub(super) fn has_source(&self, module: &str) -> bool {
+        is_source(Path::new(module))
+            && (self.documents.get(module).is_some() || self.observed.contains_key(module))
     }
 
     pub(super) fn snapshot(&mut self, module: &str) -> Result<Document> {
@@ -448,7 +455,7 @@ impl Project {
                 .get(module)
                 .filter(|document| document.version.is_some())
             {
-                if previous.text == document.text {
+                if Arc::ptr_eq(&previous.text, &document.text) || previous.text == document.text {
                     should_replace |= previous.revision != document.revision
                         || previous.uri != document.uri
                         || previous.version != document.version
@@ -464,13 +471,15 @@ impl Project {
             should_replace = true;
             let has_changed = self.workspace.snapshot(module).as_ref() != Some(&document.text);
 
-            let identity = self
-                .workspace
-                .set_source(Path::new(module), Arc::clone(&document.text))
-                .map_err(failure)?;
+            if !self.workspace.update_source(module, &document.text) {
+                let identity = self
+                    .workspace
+                    .set_source(Path::new(module), Arc::clone(&document.text))
+                    .map_err(failure)?;
 
-            if identity != *module {
-                return Err(Error::content_modified());
+                if identity != *module {
+                    return Err(Error::content_modified());
+                }
             }
 
             if has_changed {
