@@ -36,7 +36,7 @@ miette = { version = "7", default-features = false, features = ["derive", "fancy
 notify = "9"
 notify-debouncer-full = "0.8"
 owo-colors = "4"
-process-wrap = { version = "10", default-features = false, features = ["job-object", "kill-on-drop", "tokio1"] }
+process-wrap = { version = "11", default-features = false, features = ["job-object", "kill-on-drop", "tokio1"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 pulldown-cmark-to-cmark = "23"
 regex = "1"
