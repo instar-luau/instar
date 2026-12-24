@@ -1048,7 +1048,7 @@ dependencies = [
 
 [[package]]
 name = "instar-assets"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "dirs",
  "flate2",
@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "instar-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap",
  "console",
@@ -1104,7 +1104,7 @@ dependencies = [
 
 [[package]]
 name = "instar-fixtures"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "dunce",
  "tempfile",
@@ -1112,7 +1112,7 @@ dependencies = [
 
 [[package]]
 name = "instar-format"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "datatest-stable",
  "globset",
@@ -1125,7 +1125,7 @@ dependencies = [
 
 [[package]]
 name = "instar-generator"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "htmd",
  "instar-assets",
@@ -1148,7 +1148,7 @@ dependencies = [
 
 [[package]]
 name = "instar-lint"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "datatest-stable",
  "instar-fixtures",
@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "instar-project"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "dashmap",
  "datatest-stable",
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "instar-server"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "crossbeam-channel",
  "datatest-stable",
@@ -1219,7 +1219,7 @@ dependencies = [
 
 [[package]]
 name = "instar-syntax"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "datatest-stable",
  "instar-fixtures",
@@ -1231,7 +1231,7 @@ dependencies = [
 
 [[package]]
 name = "instar-types"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "cmake",
  "cxx",
@@ -1251,7 +1251,7 @@ dependencies = [
 
 [[package]]
 name = "instar-watcher"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "instar-project",
  "notify",

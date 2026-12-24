@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/instar-luau/instar/compare/v0.4.0...v0.5.0) - 2026-12-25
+
+### Added
+
+- **settings:** show where each setting comes from with `instar settings`
+
+### Changed
+
+- **settings:** [**breaking**] redesign `instar.toml`, follow ignore files, and detect Roblox from the project
+- **lint:** [**breaking**] give each rule a snake case name and one level, right under `[lint]`
+- **editor:** [**breaking**] reduce the editor settings to diagnostics, imports, snippets, and hints
+- **assets:** [**breaking**] load assets from the website root
+- **roblox:** read Rojo projects directly
+- **server:** answer requests from the last check while the next one runs
+
+### Fixed
+
+- **cli:** show normal Windows paths when adding the schema fails
+- **release:** let the installer run on glibc 2.39
+- **zed:** update the Luau grammar and highlights
+- **vscode:** update the Luau grammar
+
 ## [0.4.0](https://github.com/instar-luau/instar/compare/v0.3.0...v0.4.0) - 2026-12-17
 
 ### Added
