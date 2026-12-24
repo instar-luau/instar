@@ -59,10 +59,32 @@ def tag []: nothing -> list<string> {
 def "main archive" []: nothing -> nothing {
     rustup target add $env.TARGET
     let manifest = dist build --artifacts local --target $env.TARGET ...(tag) --output-format json | from json
+
+    if ($env.TARGET | str ends-with linux-gnu) {
+        verify $"target/($env.TARGET)/dist/instar"
+    }
+
     let destination = $"target/distrib/($env.TARGET)-dist-manifest.json"
     $manifest | save --force $destination
     let paths = $manifest.upload_files | append $destination | str join (char newline)
     $"paths<<EOF\n($paths)\nEOF\n" | save --append $env.GITHUB_OUTPUT
+}
+
+def verify [executable: path]: nothing -> nothing {
+    let supported = open dist-workspace.toml | get dist.min-glibc-version.*
+
+    let required = objdump --dynamic-syms $executable
+    | parse --regex 'GLIBC_(?<major>\d+)\.(?<minor>\d+)'
+    | into int major minor
+    | sort-by major minor
+    | last
+    | $"($in.major).($in.minor)"
+
+    if ([$supported $required] | sort --natural | last) != $supported {
+        error make {
+            msg: $"($executable) needs glibc ($required), but the installer accepts ($supported)."
+        }
+    }
 }
 
 def "main package" []: nothing -> nothing {
@@ -115,7 +137,9 @@ def "main publish" []: nothing -> string {
         let published = $existing.stdout | from json
 
         if $published.isDraft or $published.isPrerelease != $manifest.announcement_is_prerelease {
-            error make {msg: $"Release ($tag): expected draft=false, prerelease=($manifest.announcement_is_prerelease); found draft=($published.isDraft), prerelease=($published.isPrerelease)."}
+            error make {
+                msg: $"Release ($tag): expected draft=false, prerelease=($manifest.announcement_is_prerelease); found draft=($published.isDraft), prerelease=($published.isPrerelease)."
+            }
         }
 
         let assets = $published.assets | get name

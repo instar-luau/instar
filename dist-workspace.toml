@@ -14,3 +14,6 @@ targets = [
   "x86_64-pc-windows-msvc",
   "x86_64-unknown-linux-gnu",
 ]
+
+[dist.min-glibc-version]
+"*" = "2.39"
