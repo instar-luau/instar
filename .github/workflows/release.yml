@@ -84,9 +84,6 @@ jobs:
       - name: build archive
         id: artifacts
         env:
-          CMAKE_GENERATOR_x86_64_pc_windows_msvc: Ninja
-          CC_x86_64_pc_windows_msvc: clang-cl
-          CXX_x86_64_pc_windows_msvc: clang-cl
           CC_aarch64_unknown_linux_gnu: clang
           CXX_aarch64_unknown_linux_gnu: clang++
           CC_x86_64_unknown_linux_gnu: clang
