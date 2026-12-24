@@ -8,7 +8,7 @@ repository = "https://github.com/instar-luau/instar"
 
 [grammars.luau]
 repository = "https://github.com/0hirume/tree-sitter-luau"
-rev = "286d2bb6aa2e629b7c5aa3a84932e8a741b900fc"
+rev = "b15ac60c154a000a1d7c228ee21e0cdf4be6738f"
 
 [language_servers.instar]
 name = "Instar"

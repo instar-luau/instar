@@ -19,10 +19,10 @@
 (type_function_declaration
   name: (identifier) @name) @item
 
-(declare_function
+(global_function_declaration
   name: (identifier) @name) @item
 
-(declare_global
+(global_declaration
   name: (identifier) @name) @item
 
 (class_declaration
