@@ -169,12 +169,24 @@ jobs:
       - name: publish release
         run: nu scripts/release.nu publish
 
-  assets:
+  website:
+    name: update website
     needs: publish
-    permissions:
-      contents: read
-      pages: write # Publish generated assets to Pages.
-      id-token: write # Authenticate the Pages deployment.
-    uses: $/.github/workflows/assets.yml
-    with:
-      tag: ${{ github.ref_name }}
+    environment: release
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: create website token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_CLIENT_IDENTIFIER }}
+          private-key: ${{ secrets.RELEASE_PRIVATE_KEY }}
+          repositories: instar-luau.github.io
+          permission-contents: write
+
+      - name: request website update
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: gh api repos/instar-luau/instar-luau.github.io/dispatches --field event_type=release

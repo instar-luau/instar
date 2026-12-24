@@ -10,4 +10,4 @@ path = "old.json" # why
 
 [[schemas]]
 include = ["**/instar.toml"]
-path = "https://instar-luau.github.io/instar/schema.json" # why
+path = "https://instar-luau.github.io/schema.json" # why

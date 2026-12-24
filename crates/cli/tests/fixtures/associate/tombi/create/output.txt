@@ -6,4 +6,4 @@ Associated schema in TIME
 === .tombi.toml
 [[schemas]]
 include = ["**/instar.toml"]
-path = "https://instar-luau.github.io/instar/schema.json"
+path = "https://instar-luau.github.io/schema.json"

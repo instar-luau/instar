@@ -23,7 +23,7 @@ use super::{
     store::{Stamp, Store},
 };
 
-const ADDRESS: &str = "https://instar-luau.github.io/instar";
+const ADDRESS: &str = "https://instar-luau.github.io";
 
 const REFRESH_AGE: Duration = Duration::from_hours(12);
 

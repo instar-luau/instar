@@ -9,7 +9,7 @@ x = 1
 
 [[tool.tombi.schemas]]
 include = ["**/instar.toml"]
-path = "https://instar-luau.github.io/instar/schema.json"
+path = "https://instar-luau.github.io/schema.json"
 
 [tool.other]
 y = 1

@@ -6,4 +6,4 @@ Associated schema in TIME
 === .taplo.toml
 [[rule]]
 include = ["**/instar.toml"]
-schema = { path = "https://instar-luau.github.io/instar/schema.json" }
+schema = { path = "https://instar-luau.github.io/schema.json" }

@@ -14,7 +14,7 @@ schema = { path = "old.json" } # why
 
 [[rule]]
 include = ["**/instar.toml"]
-schema = { path = "https://instar-luau.github.io/instar/schema.json" }
+schema = { path = "https://instar-luau.github.io/schema.json" }
 
 [z]
 y = 2

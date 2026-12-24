@@ -10,7 +10,7 @@ use toml_edit::{Array, DocumentMut, InlineTable, Item, Table, TableLike, Value, 
 
 use crate::{output::relative, replacement::replace};
 
-const ADDRESS: &str = "https://instar-luau.github.io/instar/schema.json";
+const ADDRESS: &str = "https://instar-luau.github.io/schema.json";
 
 const PATTERN: &str = "**/instar.toml";
 

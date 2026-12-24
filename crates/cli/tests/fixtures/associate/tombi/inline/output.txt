@@ -4,6 +4,6 @@ status 0
 Associated schema in TIME
 
 === tombi.toml
-schemas = [{ include = ["**/instar.toml"], path = "https://instar-luau.github.io/instar/schema.json" },
+schemas = [{ include = ["**/instar.toml"], path = "https://instar-luau.github.io/schema.json" },
   { include = ["a.toml"] },
 ]

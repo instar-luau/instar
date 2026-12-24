@@ -39,13 +39,13 @@ Instar reads [Rojo](https://rojo.space/) `*.project.json` files directly and loa
 **macOS or Linux**
 
 ```sh
-curl -LsSf https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.sh | sh
+curl -LsSf https://instar-luau.github.io/install.sh | sh
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-irm https://github.com/instar-luau/instar/releases/latest/download/instar-cli-installer.ps1 | iex
+irm https://instar-luau.github.io/install.ps1 | iex
 ```
 
 **mise**
