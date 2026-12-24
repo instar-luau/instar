@@ -3,14 +3,21 @@
   "displayName": "Instar",
   "version": "0.0.0",
   "private": true,
-  "description": "Luau and Roblox diagnostics, formatting, and completion.",
+  "description": "Luau language server, type checker, formatter, and linter for Roblox and standalone Luau.",
   "categories": [
     "Formatters",
     "Linters",
     "Programming Languages"
   ],
   "keywords": [
-    "instar"
+    "formatter",
+    "instar",
+    "linter",
+    "lsp",
+    "luau",
+    "roblox",
+    "rojo",
+    "type checker"
   ],
   "license": "MIT",
   "repository": {
