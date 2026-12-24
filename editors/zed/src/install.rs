@@ -75,7 +75,7 @@ pub(super) fn executable(server: &LanguageServerId) -> Result<String> {
     {
         if entry.file_name().to_str() != Some(release.version.as_str()) {
             let path = entry.path();
-            let _ = fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path));
+            drop(fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path)));
         }
     }
 
@@ -139,7 +139,7 @@ fn install(
     })();
 
     if result.is_err() {
-        let _ = fs::remove_file(staging);
+        drop(fs::remove_file(staging));
     }
 
     result
@@ -188,7 +188,10 @@ fn verify(contents: &[u8], checksum: &[u8], name: &str) -> Result<()> {
 fn extract(contents: &[u8], archive: &str, filename: &str) -> io::Result<Vec<u8>> {
     let mut executable = None;
 
-    if archive.ends_with(".zip") {
+    if Path::new(archive)
+        .extension()
+        .is_some_and(|extension| extension == "zip")
+    {
         let mut zip = zip::ZipArchive::new(Cursor::new(contents))?;
 
         for index in 0..zip.len() {
