@@ -25,8 +25,7 @@ pub(crate) fn run(options: &Assets, terminal: &Terminal) -> Result<()> {
         None => env::current_dir().wrap_err("Could not find the current folder.")?,
     };
 
-    let root = root
-        .canonicalize()
+    let root = dunce::canonicalize(&root)
         .wrap_err_with(|| format!("Could not find `{}`.", root.display()))?;
 
     let output: Option<PathBuf> = options.output.as_ref().map(|output| root.join(output));

@@ -1074,6 +1074,7 @@ dependencies = [
  "console",
  "ctrlc",
  "datatest-stable",
+ "dunce",
  "eyre",
  "indicatif",
  "instar-assets",

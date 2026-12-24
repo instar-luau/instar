@@ -120,7 +120,7 @@ fn find(root: &Path, tool: Tool) -> Result<(PathBuf, Option<String>, DocumentMut
             continue;
         }
 
-        let path = path.canonicalize().wrap_err_with(unreadable)?;
+        let path = dunce::canonicalize(&path).wrap_err_with(unreadable)?;
 
         return Ok((path, Some(text), document));
     }

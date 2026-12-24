@@ -31,6 +31,7 @@ instar-watcher.workspace = true
 clap.workspace = true
 console.workspace = true
 ctrlc.workspace = true
+dunce.workspace = true
 eyre.workspace = true
 indicatif.workspace = true
 libc.workspace = true
