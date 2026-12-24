@@ -4,5 +4,5 @@
 "aqua:tree-sitter/tree-sitter" = "0.27.3"
 "github:0hirume/breathers" = "0.6.8"
 "github:ribru17/ts_query_ls" = "3.16.0"
-bun = "1.4.5"
-node = "26.15.0"
+bun = "1.5.0"
+node = "26.15.1"
