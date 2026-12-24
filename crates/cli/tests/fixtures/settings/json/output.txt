@@ -1,0 +1,8 @@
+status 2
+
+=== stdout
+{"code":"settings","labels":[{"end":{"column":6,"line":2},"message":null,"path":"instar.toml","primary":true,"start":{"column":1,"line":2}}],"message":"unknown field `wdith`, expected one of `exclude`, `width`, `indent`, `quotes`, `line_ending`","severity":"error"}
+
+=== stderr
+Checked 0 files in TIME
+  1 error.

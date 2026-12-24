@@ -121,83 +121,59 @@
           "scope": "machine",
           "description": "Absolute server path. Leave blank for bundled Instar. Reload after changes."
         },
-        "instar.diagnostic_scope": {
+        "instar.diagnostics": {
           "type": "string",
           "enum": [
-            "open_files",
-            "workspace"
+            "open",
+            "project"
           ],
-          "default": "open_files",
-          "scope": "resource",
-          "description": "Check open files only or include workspace files selected by instar.toml."
-        },
-        "instar.completion_snippets": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "description": "Position the cursor for arguments when completing calls."
-        },
-        "instar.import.enabled": {
-          "type": "boolean",
-          "default": true,
-          "scope": "resource",
-          "description": "Insert missing imports on completion."
-        },
-        "instar.import.require": {
-          "type": "string",
-          "enum": [
-            "string",
-            "instance"
+          "enumDescriptions": [
+            "Files open in the editor.",
+            "Every file in the project."
           ],
-          "default": "string",
+          "default": "open",
           "scope": "resource",
-          "description": "Use quoted paths or Roblox instance expressions."
+          "description": "Which files show type errors and lint findings."
         },
-        "instar.import.binding": {
-          "type": "string",
-          "enum": [
-            "local",
-            "const"
-          ],
-          "default": "local",
-          "scope": "resource",
-          "description": "Use local or const for imported values."
-        },
-        "instar.import.members": {
+        "instar.imports": {
           "type": "string",
           "enum": [
             "all",
-            "project",
-            "imported",
-            "none"
+            "modules",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Modules and what they export.",
+            "Modules only.",
+            "No automatic imports."
           ],
           "default": "all",
           "scope": "resource",
-          "description": "The project option includes imported dependencies and modules outside the dependency roots in instar.toml."
+          "description": "What to suggest importing on completion."
         },
-        "instar.hints.variable_types": {
+        "instar.snippets": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show inferred types on locals and parameters."
+          "description": "Place the cursor between parentheses when completing a call."
         },
-        "instar.hints.parameter_names": {
+        "instar.hints.types": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Label arguments at call sites."
+          "description": "Show inferred types of variables and parameters."
         },
-        "instar.hints.return_types": {
+        "instar.hints.parameters": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show inferred returns after parameter lists."
+          "description": "Show parameter names at call sites."
         },
-        "instar.hints.hide_obvious": {
+        "instar.hints.returns": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Skip types for nil, boolean, numeric, and string literals and labels matching argument names."
+          "description": "Show inferred return types of functions."
         }
       }
     }
@@ -209,7 +185,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
-      "description": "Project settings can run sourcemap generators."
+      "description": "Projects can contain .config.luau files, which Instar runs."
     },
     "virtualWorkspaces": {
       "supported": false,

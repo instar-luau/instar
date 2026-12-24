@@ -1,0 +1,4 @@
+exclude = ["scripts"]
+
+[imports]
+exclude = ["src/internal"]

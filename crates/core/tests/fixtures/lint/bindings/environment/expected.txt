@@ -1,9 +1,0 @@
-[
-    Finding {
-        rule: "must_use",
-        severity: Warning,
-        range: 18..33,
-        message: "The result of `math.floor` is discarded.",
-        fixes: [],
-    },
-]

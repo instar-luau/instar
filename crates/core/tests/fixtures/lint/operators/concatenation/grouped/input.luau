@@ -1,5 +1,0 @@
-consume((
-    first
-    .. second
-    .. third
-))

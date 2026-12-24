@@ -1,0 +1,10 @@
+if type(x == "number") then
+   ^^^^^^^^^^^^^^^^^^^ type_check_inside_call: This is the type of a comparison. Compare the result instead: `type(x) == "number"`.
+	call()
+end
+local a = typeof(x ~= y)
+          ^^^^^^^^^^^^^^ type_check_inside_call: This is the type of a comparison. Compare the result instead: `type(x) == "number"`.
+local b = type(x) == "number"
+local c = type(x + 1)
+local d = type((x == 1))
+          ^^^^^^^^^^^^^^ type_check_inside_call: This is the type of a comparison. Compare the result instead: `type(x) == "number"`.

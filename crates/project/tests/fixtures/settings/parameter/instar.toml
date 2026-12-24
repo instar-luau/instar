@@ -1,0 +1,2 @@
+[lint]
+divide_by_zero = { parameters = true }

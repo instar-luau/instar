@@ -1,0 +1,13 @@
+status 0
+
+=== stderr
+Associated schema in TIME
+
+=== tombi.toml
+[[schemas]]
+include = ["a.toml"]
+path = "old.json" # why
+
+[[schemas]]
+include = ["**/instar.toml"]
+path = "https://instar-luau.github.io/instar/schema.json" # why

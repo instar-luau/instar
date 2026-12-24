@@ -1,0 +1,10 @@
+input.luau
+  120, Tabs 4, LineFeed, Double
+  NonStrict, globals [], flags {}
+  roblox None, security None
+  unused_variable Some(Warning)
+  prefer_const None
+  divide_by_zero Some(Warning)
+`format.width`: Expected `FIELD=JSON`.
+`format.width=wide`: expected value at line 1 column 1
+`format.wdith=1`: unknown field `wdith`, expected one of `exclude`, `width`, `indent`, `quotes`, `line_ending`

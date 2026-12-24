@@ -1,0 +1,35 @@
+{
+  "name": "place",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$path": "shared",
+      "extra": {
+        "$path": "library"
+      },
+      "packages": {
+        "$path": {
+          "optional": "packages"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMaxZoomDistance": 10
+      },
+      "StarterPlayerScripts": {
+        "$path": "client"
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "Terrain": {
+        "script": {
+          "$path": "shared/value.luau"
+        }
+      }
+    }
+  }
+}

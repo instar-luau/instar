@@ -1,0 +1,24 @@
+-
+  kind: 13
+  location: input.luau:1:7 "a"
+  name: a
+-
+  containerName: a
+  kind: 7
+  location: input.luau:1:13 "b"
+  name: b
+-
+  kind: 5
+  location: input.luau:3:7 "Point"
+  name: Point
+-
+  containerName: Point
+  kind: 7
+  location: input.luau:4:9 "x"
+  name: x
+-
+  containerName: Point
+  kind: 12
+  location: input.luau:5:11 "length"
+  name: length
+

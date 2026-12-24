@@ -1,0 +1,15 @@
+== 3:10
+- CACHE/roblox/none.d.luau:25:2 "function Destroy(self): nil"
+
+== 4:16
+- CACHE/roblox/none.d.luau:42:2 "Position: Vector3"
+
+== 4:27
+- CACHE/roblox/none.d.luau:58:21 "Workspace extends Instance with\n\tGravity: number\nend"
+
+== 4:42
+nothing to change
+
+== 5:16
+- CACHE/roblox/none.d.luau:41:21 "Part extends Instance with\n\tPosition: Vector3\n\tMaterial: Enum.Material\nend"
+

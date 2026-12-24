@@ -1,0 +1,10 @@
+Check
+  notes.txt: Expected a `.luau` or `.lua` file.
+Format
+  notes.txt: Expected a `.luau` or `.lua` file.
+Lint
+  notes.txt: Expected a `.luau` or `.lua` file.
+Import
+  notes.txt: Expected a `.luau` or `.lua` file.
+Own
+  notes.txt: Expected a `.luau` or `.lua` file.

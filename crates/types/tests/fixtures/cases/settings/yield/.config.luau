@@ -1,0 +1,3 @@
+coroutine.yield()
+
+return {}

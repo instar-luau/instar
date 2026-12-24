@@ -1,0 +1,18 @@
+print(value)
+      ^^^^^ unknown_global: Nothing defines `value`.
+known = 1
+print(known)
+value.field = 1
+^^^^^ unknown_global: Nothing defines `value`.
+value()
+^^^^^ unknown_global: Nothing defines `value`.
+local function f()
+	return other
+	       ^^^^^ unknown_global: Nothing defines `other`.
+end
+type function g(t)
+	return types.optional(t)
+end
+print(_G, script)
+          ^^^^^^ unknown_global: Nothing defines `script`.
+print(extra)

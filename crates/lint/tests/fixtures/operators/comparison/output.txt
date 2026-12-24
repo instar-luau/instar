@@ -1,0 +1,26 @@
+local a = not x == y
+          ^^^^^^^^^^ comparison_precedence: `not` applies to the left side only. Add parentheses to show what you mean.
+local b = not (x == y)
+local c = (not x) == y
+local d = not x == not y
+local e = x < y < z
+          ^^^^^^^^^ comparison_precedence: This compares the result of the first comparison. Join them with `and` instead.
+local f = x == y == z
+          ^^^^^^^^^^^ comparison_precedence: This compares the result of the first comparison. Join them with `and` instead.
+local g = (x == y) == z
+
+local h = list == {}
+          ^^^^^^^^^^ constant_table_comparison: A new table never equals another one. Use `next(t) == nil` to detect empty tables.
+local i = list ~= { 1 }
+          ^^^^^^^^^^^^^ constant_table_comparison: A new table never equals another one. Use `next(t) == nil` to detect empty tables.
+
+local j = type(x) == "number"
+local k = type(x) == "numbre"
+                     ^^^^^^^^ unknown_type: `type` never returns this.
+local l = "strin" ~= type(x)
+          ^^^^^^^ unknown_type: `type` never returns this.
+local m = type(x) == "vector"
+local n = typeof(x) == "Instance"
+                       ^^^^^^^^^^ unknown_type: `typeof` never returns this.
+local o = typeof(x) == "Extra"
+                       ^^^^^^^ unknown_type: `typeof` never returns this.

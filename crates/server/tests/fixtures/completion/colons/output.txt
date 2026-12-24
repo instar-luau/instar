@@ -1,0 +1,9 @@
+== 2:9
+detail: function Destroy(): nil
+documentation: Removes the instance for good.
+from: null
+text: |
+  local part = Instance.new("Part")
+  part:Destroy($0)
+
+

@@ -1,0 +1,25 @@
+local a = 1
+      ^ prefer_const: Nothing reassigns `a`. Declare it with `const`.
+local b = 2
+b = 3
+local c, d = 1, 2
+      ^^^^ prefer_const: Nothing reassigns `c`, `d`. Declare them with `const`.
+local e, f = 1, 2
+f = 3
+local g
+local function h() end
+               ^ prefer_const: Nothing reassigns `h`. Declare it with `const`.
+local function i() end
+i = nil
+const j = 1
+local k = {}
+      ^ prefer_const: Nothing reassigns `k`. Declare it with `const`.
+k.field = 1
+for index = 1, 2 do
+	print(index)
+end
+local function l(parameter)
+               ^ prefer_const: Nothing reassigns `l`. Declare it with `const`.
+	return parameter
+end
+print(a, b, c, d, e, f, g, h, j, k, l)

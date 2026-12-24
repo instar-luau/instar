@@ -1,0 +1,7 @@
+rules = ["deprecated_api"]
+
+declarations = """
+@deprecated declare function old(): ()
+@[deprecated { use = "current", reason = "It leaks." }] declare function retired(value: number): ()
+declare function legacy(): ()
+"""

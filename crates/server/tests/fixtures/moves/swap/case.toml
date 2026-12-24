@@ -1,0 +1,5 @@
+method = "workspace/willRenameFiles"
+
+[moves]
+"one.luau" = "two.luau"
+"two.luau" = "one.luau"

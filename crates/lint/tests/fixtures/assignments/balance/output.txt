@@ -1,0 +1,17 @@
+local a, b = 1
+^^^^^^^^^^^^^^ unbalanced_assignment: There are fewer values than names. Add `nil` if the rest should be empty.
+local c, d = 1, 2, 3
+^^^^^^^^^^^^^^^^^^^^ unbalanced_assignment: There are more values than names, so some are unused.
+local e, f = nil
+local g, h = call()
+local i, j = ...
+local k, l = (call())
+^^^^^^^^^^^^^^^^^^^^^ unbalanced_assignment: There are fewer values than names. Add `nil` if the rest should be empty.
+local m
+local n: number, o: string = 1
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ unbalanced_assignment: There are fewer values than names. Add `nil` if the rest should be empty.
+a, b = 1
+^^^^^^^^ unbalanced_assignment: There are fewer values than names. Add `nil` if the rest should be empty.
+a, b = b, a
+a, b = b, a, c
+^^^^^^^^^^^^^^ unbalanced_assignment: There are more values than names, so some are unused.

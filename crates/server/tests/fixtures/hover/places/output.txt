@@ -1,0 +1,9 @@
+== 2:17
+contents:
+  kind: plaintext
+  value: |
+    ReplicatedStorage.Both: ModuleScript
+
+    ReplicatedStorage.Both: Script
+range: shared/input.luau:2:15 "Both"
+

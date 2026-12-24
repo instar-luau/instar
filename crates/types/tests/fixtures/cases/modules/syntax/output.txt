@@ -1,0 +1,8 @@
+input.luau
+--!strict
+local other = require("./other")
+local value: string = other.value
+                      ^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+local = 1
+      ^ Expected name.
+

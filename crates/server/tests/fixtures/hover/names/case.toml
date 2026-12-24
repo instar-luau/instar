@@ -1,0 +1,2 @@
+method = "textDocument/hover"
+capabilities = { textDocument = { hover = { contentFormat = ["markdown"] } } }

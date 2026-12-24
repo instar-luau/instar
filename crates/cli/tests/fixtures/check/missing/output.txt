@@ -1,0 +1,7 @@
+status 2
+
+=== stderr
+  error: Cannot use `ROOT/nope.luau`. This does not exist.
+
+Checked 0 files in TIME
+  1 error.

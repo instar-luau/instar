@@ -1,0 +1,9 @@
+{
+  "name": "renamed",
+  "globIgnorePaths": [
+    "**/*.spec.luau"
+  ],
+  "tree": {
+    "$path": "source"
+  }
+}

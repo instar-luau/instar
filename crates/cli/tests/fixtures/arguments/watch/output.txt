@@ -1,0 +1,8 @@
+status 2
+
+=== stderr
+error: `--watch` cannot read stdin. Pass files instead.
+
+Usage: instar [OPTIONS] <COMMAND>
+
+For more information, try '--help'.

@@ -1,0 +1,8 @@
+status 2
+
+=== stderr
+error: `--stdin-filepath` needs stdin. Add `-` to the inputs.
+
+Usage: instar [OPTIONS] <COMMAND>
+
+For more information, try '--help'.

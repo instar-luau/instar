@@ -1,0 +1,16 @@
+count = 1
+^^^^^ unscoped_variables: This creates the global `count`. Declare it with `local`.
+count += 1
+^^^^^ unscoped_variables: This creates the global `count`. Declare it with `local`.
+print = nil
+^^^^^ builtin_global_write: This replaces the built-in `print`.
+function string() end
+         ^^^^^^ builtin_global_write: This replaces the built-in `string`.
+function helper() end
+         ^^^^^^ unscoped_variables: This creates the global `helper`. Declare it with `local`.
+function shared.helper() end
+_G.value = 1
+local a
+a = 1
+extra = 2
+^^^^^ builtin_global_write: This replaces the built-in `extra`.

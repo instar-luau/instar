@@ -1,0 +1,26 @@
+== 10:6
+open -> "open($0)"
+
+== 11:8
+floor -> "floor($0)"
+abs -> "abs($0)"
+acos -> "acos($0)"
+asin -> "asin($0)"
+atan -> "atan($0)"
+atan2 -> "atan2($0)"
+ceil -> "ceil($0)"
+clamp -> "clamp($0)"
+cos -> "cos($0)"
+cosh -> "cosh($0)"
+deg -> "deg($0)"
+e -> "e"
+exp -> "exp($0)"
+fmod -> "fmod($0)"
+frexp -> "frexp($0)"
+huge -> "huge"
+isfinite -> "isfinite($0)"
+isinf -> "isinf($0)"
+isnan -> "isnan($0)"
+ldexp -> "ldexp($0)"
+...
+

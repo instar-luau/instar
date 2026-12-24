@@ -1,0 +1,12 @@
+== 5:11
+contents:
+  kind: plaintext
+  value: self: t1 where t1 = { read shrink: (t1) -> (T...) }
+range: input.luau:5:8 "self"
+
+== 6:10
+contents:
+  kind: plaintext
+  value: function self:shrink(): ()
+range: input.luau:6:7 "shrink"
+

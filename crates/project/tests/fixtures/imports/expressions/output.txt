@@ -1,0 +1,84 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local shared = ReplicatedStorage:WaitForChild("shared")
+local parent = script.Parent
+local changed = script.Parent
+changed = nil
+
+require(shared.util)
+        ^^^^^^^^^^^ shared/util.luau
+require(ReplicatedStorage.shared.deep.leaf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ shared/deep/leaf.luau
+require(shared:FindFirstChild("leaf", true))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ shared/deep/leaf.luau
+require(shared["util"])
+        ^^^^^^^^^^^^^^ shared/util.luau
+require((parent :: typeof(script.Parent)).util)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ shared/util.luau
+require(game.Workspace.map.door)
+        ^^^^^^^^^^^^^^^^^^^^^^^ map/door.luau
+require(workspace:WaitForChild("map", 5).door)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ map/door.luau
+require(script:FindFirstAncestor("shared").util)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ shared/util.luau
+require(game.ServerScriptService.server.secret)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ server/secret.luau
+require("@deep/leaf")
+        ^^^^^^^^^^^^ shared/deep/leaf.luau
+require("@leaf")
+        ^^^^^^^ shared/deep/leaf.luau
+require("@place/shared/util")
+        ^^^^^^^^^^^^^^^^^^^^ shared/util.luau
+require [[./util]]
+        ^^^^^^^^^^ shared/util.luau
+
+-- unresolved
+require(changed.util)
+        ^^^^^^^^^^^^ nothing
+require(script.Parent.Name)
+        ^^^^^^^^^^^^^^^^^^ nothing
+require(shared:FindFirstChild("missing"))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ nothing
+require(shared.deep)
+        ^^^^^^^^^^^ nothing
+require("@loop")
+        ^^^^^^^ nothing
+require("util")
+        ^^^^^^ nothing
+require(`./util`)
+        ^^^^^^^^ nothing
+require(game.ServerScriptService.server.main)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ nothing
+local value = require("./util") :: any
+
+Roblox
+
+client/view.luau
+  ../../StarterPlayer/StarterPlayerScripts/client/view
+  game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("client"):WaitForChild("view")
+
+map/door.luau
+  ../../Workspace/map/door
+  game:GetService("Workspace"):WaitForChild("map"):WaitForChild("door")
+
+server/main.server.luau
+  no path
+
+server/secret.luau
+  ../../ServerScriptService/server/secret
+  game:GetService("ServerScriptService"):WaitForChild("server"):WaitForChild("secret")
+
+shared/.config.luau
+  ./.config
+  script.Parent:WaitForChild(".config")
+
+shared/Name.luau
+  ./Name
+  script.Parent:WaitForChild("Name")
+
+shared/deep/leaf.luau
+  @leaf
+  script.Parent:WaitForChild("deep"):WaitForChild("leaf")
+
+shared/util.luau
+  ./util
+  script.Parent:WaitForChild("util")

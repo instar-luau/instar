@@ -1,0 +1,2 @@
+method = "textDocument/rangeFormatting"
+parameters = { options = { tabSize = 4, insertSpaces = false }, range = { start = { line = 1, character = 0 }, end = { line = 1, character = 5 } } }

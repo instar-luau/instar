@@ -1,0 +1,17 @@
+require(game.ReplicatedStorage.shared)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ shared.luau
+
+Roblox
+
+local.luau
+  ./local
+  script.Parent:WaitForChild("local")
+
+server.luau
+  ../../ServerScriptService/server
+  game:GetService("ServerScriptService"):WaitForChild("server")
+  runs on the other side
+
+shared.luau
+  ../../ReplicatedStorage/shared
+  game:GetService("ReplicatedStorage"):WaitForChild("shared")

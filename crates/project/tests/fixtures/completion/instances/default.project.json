@@ -1,0 +1,10 @@
+{
+	"name": "place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"source": { "$path": "source" },
+			"library": { "$path": "library" }
+		}
+	}
+}

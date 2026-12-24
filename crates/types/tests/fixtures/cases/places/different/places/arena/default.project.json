@@ -1,0 +1,17 @@
+{
+	"name": "place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"shared": {
+				"$path": "../../shared",
+				"input": {
+					"$path": "../../input.luau"
+				},
+				"local": {
+					"$path": "settings.luau"
+				}
+			}
+		}
+	}
+}

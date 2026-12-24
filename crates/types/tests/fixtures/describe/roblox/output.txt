@@ -1,0 +1,12 @@
+--!strict
+local part = Instance.new("Part")
+                      ^^^ (className: string, parent: Instance?): Instance @roblox/global/Instance.new roblox.d.luau:2249..2252 [function]
+print(part.Position.Magnitude, part.Material)
+           ^^^^^^^^ Vector3 in Part @roblox/globaltype/Part.Position roblox.d.luau:1386..1403
+                    ^^^^^^^^^ number in Vector3 @roblox/globaltype/Vector3.Magnitude roblox.d.luau:87..104
+part:Destroy()
+     ^^^^^^^ (): nil in Instance @roblox/globaltype/Instance.Destroy roblox.d.luau:573..600 [function] [method]
+print(workspace.Gravity, Enum.Material.Grass)
+                ^^^^^^^ number in Workspace @roblox/globaltype/Workspace.Gravity roblox.d.luau:1756..1771
+                         ^^^^ Enumerations @roblox/global/Enum [namespace]
+                                       ^^^^^ Enum.Material in typeof(Enum.Material) @roblox/enum/Material.Grass

@@ -1,0 +1,2 @@
+--!strict
+print(custom, other)

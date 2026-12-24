@@ -1,1 +1,0 @@
-allowed-duplicate-crates = ["core-foundation", "getrandom", "hashbrown", "syn", "windows-sys"]

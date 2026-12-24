@@ -1,0 +1,4 @@
+== 3:7
+alpha -> "alpha" "alpha" | "beta"
+beta -> "beta" "alpha" | "beta"
+

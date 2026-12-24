@@ -1,0 +1,6 @@
+input.luau
+local name: number = "one"
+return { name, engine }
+               ^^^^^^ Unknown global 'engine'; consider assigning to it first
+
+.config.luau: Configuration tables must be lists or have a name for every value.

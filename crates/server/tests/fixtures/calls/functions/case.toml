@@ -1,0 +1,2 @@
+method = "textDocument/prepareCallHierarchy"
+then = ["callHierarchy/incomingCalls", "callHierarchy/outgoingCalls"]

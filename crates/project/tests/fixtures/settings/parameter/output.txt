@@ -1,0 +1,11 @@
+input.luau
+  120, Tabs 4, LineFeed, Double
+  NonStrict, globals [], flags {}
+  roblox None, security None
+  unused_variable Some(Warning)
+  prefer_const None
+  divide_by_zero Some(Warning)
+instar.toml
+[lint]
+divide_by_zero = { parameters = true }
+                 ^^^^^^^^^^^^^^^^^^^^^ `divide_by_zero` has no setting called `parameters`.

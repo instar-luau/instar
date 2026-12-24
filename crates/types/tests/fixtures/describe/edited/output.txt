@@ -1,0 +1,22 @@
+--!strict
+local value = 1
+local function double(number: number)
+	return number * 2
+end
+
+local fresh = double(value)
+      ^^^^^ number
+              ^^^^^^ (number: number): number input.luau:41..47 [function]
+                     ^^^^^ number
+local function nested(input: string)
+                      ^^^^^ string
+	local result = input
+	                  ^ nothing
+	return { size = #result }
+	                    ^ nothing
+end
+
+print(value, nested("a").size)
+^^^^^ <T...>(...: T...): () @luau/global/print [function]
+      ^^^^^ number
+                         ^^^^ number

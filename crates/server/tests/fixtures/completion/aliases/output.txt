@@ -1,0 +1,18 @@
+== 1:20
+./ -> "./"
+../ -> "../"
+@self -> "@self"
+@shared -> "@shared"
+
+== 2:29
+one -> "one" library/one.luau
+two -> "two" library/two/init.luau
+
+== 3:36
+one -> "one" library/one.luau
+two -> "two" library/two/init.luau
+
+== 4:23
+deep -> "deep"
+.. -> ".."
+

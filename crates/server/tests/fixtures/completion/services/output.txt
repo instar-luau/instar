@@ -1,0 +1,12 @@
+== 1:35
+Players -> "Players" Players
+ReplicatedStorage -> "ReplicatedStorage" ReplicatedStorage
+ServerScriptService -> "ServerScriptService" ServerScriptService
+...
+
+== 2:32
+Players -> "Players" Players
+ReplicatedStorage -> "ReplicatedStorage" ReplicatedStorage
+ServerScriptService -> "ServerScriptService" ServerScriptService
+...
+

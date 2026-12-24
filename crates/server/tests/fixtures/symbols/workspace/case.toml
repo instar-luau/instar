@@ -1,0 +1,2 @@
+method = "workspace/symbol"
+parameters = { query = "name" }

@@ -1,0 +1,11 @@
+local a = "\d"
+           ^^ bad_string_escape: This backslash does nothing. Use `\\` for a real one.
+local b = '\n\t\x41\065\z \u{41}\\\'\"'
+local c = `\{ \` \q {a} \w`
+                 ^^ bad_string_escape: This backslash does nothing. Use `\\` for a real one.
+                        ^^ bad_string_escape: This backslash does nothing. Use `\\` for a real one.
+local d = [[\d]]
+local e = "\é"
+           ^^ bad_string_escape: This backslash does nothing. Use `\\` for a real one.
+local f = "\{"
+           ^^ bad_string_escape: This backslash does nothing. Use `\\` for a real one.

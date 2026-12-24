@@ -1,0 +1,8 @@
+name: Instance
+summary: Base of `Class.Part`.
+methods:
+  - name: Instance:children
+    parameters: []
+    returns: []
+    deprecation_message: |
+      Use `Class.Instance:GetChildren()|GetChildren()` instead.

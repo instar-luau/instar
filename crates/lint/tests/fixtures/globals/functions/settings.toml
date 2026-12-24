@@ -1,0 +1,2 @@
+rules = ["unused_variable"]
+global_functions = true

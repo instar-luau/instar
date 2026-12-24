@@ -1,5 +1,0 @@
-[lint]
-presets = ["none"]
-
-[lint.rules.FormatString]
-enabled = true

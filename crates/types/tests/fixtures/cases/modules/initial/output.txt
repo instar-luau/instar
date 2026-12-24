@@ -1,0 +1,12 @@
+library/init.luau
+local outer: never = require("@value")
+                     ^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'number'
+
+return outer
+
+library/part.luau
+local inner: never = require("@value")
+                     ^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'string'
+
+return inner
+

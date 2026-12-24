@@ -1,0 +1,1 @@
+rules = ["empty_loop", "zero_step_loop", "for_range"]

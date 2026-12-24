@@ -1,0 +1,10 @@
+# top
+[lint]
+x = 1
+
+[[rule]]
+include = ["a.toml"]
+schema = { path = "old.json" } # why
+
+[z]
+y = 2

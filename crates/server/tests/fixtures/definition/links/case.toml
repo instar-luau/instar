@@ -1,0 +1,2 @@
+method = "textDocument/definition"
+capabilities = { textDocument = { definition = { linkSupport = true } } }

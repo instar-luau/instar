@@ -1,0 +1,53 @@
+local a = a
+          ^ Read global Value
+local function b(c, ...)
+	c = a
+	^ Write Parameter from line 2
+	    ^ Read Variable from line 1
+	return b, c, ...
+	       ^ Read Function from line 2
+	          ^ Read Parameter from line 2
+end
+local d = function(d) return d end
+                             ^ Read Parameter from line 6
+
+if local e = a then
+             ^ Read Variable from line 1
+	e()
+	^ Read Variable from line 8
+elseif e then
+       ^ Read global Value
+	e()
+	^ Read global Value
+end
+
+local f = if local g = a then g else g
+                       ^ Read Variable from line 1
+                              ^ Read Variable from line 14
+                                     ^ Read global Value
+
+repeat
+	local h = 1
+until h
+      ^ Read Variable from line 17
+
+for i = i, 2 do
+        ^ Read global Value
+	i += 1
+	^ Update Loop from line 20
+end
+
+for j, k in j do
+            ^ Read global Value
+	k(j)
+	^ Read Loop from line 24
+	  ^ Read Loop from line 24
+end
+
+a, n = n, a
+^ Write Variable from line 1
+   ^ Write global Value
+       ^ Read global Value
+          ^ Read Variable from line 1
+a.b.c = 1
+^ Read Variable from line 1

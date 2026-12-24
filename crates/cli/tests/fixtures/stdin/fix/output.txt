@@ -1,0 +1,9 @@
+status 0
+
+=== stdout
+local x = 1
+return x
+
+=== stderr
+Linted 1 file in TIME
+  1 file changed.

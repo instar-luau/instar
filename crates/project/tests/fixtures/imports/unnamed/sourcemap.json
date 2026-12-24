@@ -1,0 +1,35 @@
+{
+	"name": "Game",
+	"className": "DataModel",
+	"children": [
+		{
+			"name": "Shared",
+			"className": "Folder",
+			"children": [
+				{
+					"name": "main",
+					"className": "ModuleScript",
+					"filePaths": [
+						"init.luau"
+					],
+					"children": [
+						{
+							"name": "input",
+							"className": "ModuleScript",
+							"filePaths": [
+								"input.luau"
+							]
+						}
+					]
+				},
+				{
+					"name": "main",
+					"className": "ModuleScript",
+					"filePaths": [
+						"other.luau"
+					]
+				}
+			]
+		}
+	]
+}

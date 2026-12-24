@@ -1,0 +1,31 @@
+[package]
+name = "instar-generator"
+version.workspace = true
+edition.workspace = true
+description = "Published Roblox types and documentation"
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+htmd.workspace = true
+instar-assets.workspace = true
+instar-format.workspace = true
+instar-syntax.workspace = true
+instar-types.workspace = true
+pulldown-cmark.workspace = true
+pulldown-cmark-to-cmark.workspace = true
+rayon.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+vermis.workspace = true
+yaml_serde.workspace = true
+
+[dev-dependencies]
+instar-fixtures.workspace = true
+
+[lints]
+workspace = true

@@ -1,3 +1,0 @@
-local value = values[
-key
-]

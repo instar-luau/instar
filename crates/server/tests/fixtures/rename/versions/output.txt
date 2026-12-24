@@ -1,0 +1,11 @@
+== 1:10
+documentChanges:
+  -
+    edits: |
+      local fresh = 1
+      return fresh
+
+    textDocument:
+      uri: ROOT/input.luau
+      version: 1
+

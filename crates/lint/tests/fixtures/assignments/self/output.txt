@@ -1,0 +1,30 @@
+local a, b = 1, 2
+a = a
+^^^^^ self_assignment: This assignment changes nothing.
+a = (a)
+^^^^^^^ self_assignment: This assignment changes nothing.
+a, b = a, 3
+^ self_assignment: This assignment changes nothing.
+t.x = t.x
+t[1] = t[1]
+t[i] = t[j]
+get().x = get().x
+a = b
+a = a -- kept
+^^^^^ self_assignment: This assignment changes nothing.
+if a then a = a end
+          ^^^^^ self_assignment: This assignment changes nothing.
+
+--- Remove the assignment (safe)
+- a = a
+
+--- Remove the assignment (safe)
+- a = (a)
+
+--- Remove the assignment (safe)
+- a = a -- kept
++  -- kept
+
+--- Remove the assignment (safe)
+- if a then a = a end
++ if a then  end

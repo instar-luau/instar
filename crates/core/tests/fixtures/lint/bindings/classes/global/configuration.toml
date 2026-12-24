@@ -1,8 +1,0 @@
-[lint]
-presets = ["none"]
-
-[lint.rules.unused_variable]
-enabled = true
-
-[lint.rules.LocalUnused]
-enabled = true

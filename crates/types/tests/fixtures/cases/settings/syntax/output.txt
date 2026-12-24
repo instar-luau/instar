@@ -1,0 +1,10 @@
+.config.luau
+return {
+        ^ Expected closing table.
+
+input.luau
+local name: number = "one"
+return { name, engine }
+               ^^^^^^ Unknown global 'engine'; consider assigning to it first
+
+.config.luau: config:2: Expected identifier when parsing expression, got <eof>

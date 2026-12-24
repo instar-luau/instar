@@ -1,0 +1,10 @@
+local a = 1 local b = 2
+            ^^^^^^^^^^^ same_line_statement: Start this statement on a new line, or end the previous one with `;`.
+local c = 3; local d = 4
+call() call() call()
+       ^^^^^^ same_line_statement: Start this statement on a new line, or end the previous one with `;`.
+if a then call() end
+local e do e = 1 end
+if a then call() call() end
+                 ^^^^^^ same_line_statement: Start this statement on a new line, or end the previous one with `;`.
+local f = function() end

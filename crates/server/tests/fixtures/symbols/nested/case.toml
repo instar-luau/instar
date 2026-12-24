@@ -1,0 +1,2 @@
+method = "textDocument/documentSymbol"
+capabilities = { textDocument = { documentSymbol = { hierarchicalDocumentSymbolSupport = true } } }

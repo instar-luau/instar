@@ -1,0 +1,23 @@
+-
+  parent:
+    parent:
+      parent:
+        parent:
+          parent:
+            range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend\n"
+          range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend"
+        range: input.luau:3:2 "return left + right * 2"
+      range: input.luau:3:9 "left + right * 2"
+    range: input.luau:3:16 "right * 2"
+  range: input.luau:3:16 "right"
+-
+  parent:
+    parent:
+      range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend\n"
+    range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend"
+  range: input.luau:2:2 "-- Sum of both."
+-
+  parent:
+    range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend\n"
+  range: input.luau:1:1 "local function add(left, right)\n\t-- Sum of both.\n\treturn left + right * 2\nend"
+

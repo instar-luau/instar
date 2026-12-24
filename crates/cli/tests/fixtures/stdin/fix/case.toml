@@ -1,0 +1,2 @@
+arguments = ["lint", "-", "--fix"]
+stdin = "local x = 1\nx = x\nreturn x\n"

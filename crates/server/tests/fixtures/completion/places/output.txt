@@ -1,0 +1,22 @@
+== 2:15
+Alpha -> "Alpha" ModuleScript
+Beta -> "Beta" ModuleScript
+Both -> "Both" ModuleScript
+ClassName -> "ClassName" string
+Destroy -> "Destroy()" function Destroy(): nil
+FindFirstAncestor -> "FindFirstAncestor()" function FindFirstAncestor(name: string): Instance?
+FindFirstAncestorOfClass -> "FindFirstAncestorOfClass()" function FindFirstAncestorOfClass(className: string): Instance?
+FindFirstAncestorWhichIsA -> "FindFirstAncestorWhichIsA()" function FindFirstAncestorWhichIsA(className: string): Instance?
+FindFirstChild -> "FindFirstChild()" function FindFirstChild(name: string, recursive: boolean?): Instance?
+FindFirstChildOfClass -> "FindFirstChildOfClass()" function FindFirstChildOfClass(className: string): Instance?
+FindFirstChildWhichIsA -> "FindFirstChildWhichIsA()" function FindFirstChildWhichIsA(className: string, recursive: boolean?): Instance?
+GetChildren -> "GetChildren()" function GetChildren(): {Instance}
+GetPropertyChangedSignal -> "GetPropertyChangedSignal()" function GetPropertyChangedSignal(property: string): any
+IsA -> "IsA()" function IsA(className: string): boolean
+Name -> "Name" string
+Parent -> "Parent" DataModel
+QueryDescendants -> "QueryDescendants()" function QueryDescendants(selector: string): {Instance}
+UniqueId -> "UniqueId" string
+WaitForChild -> "WaitForChild()" function WaitForChild(childName: string, timeOut: number?): Instance?
+shared -> "shared" Folder
+

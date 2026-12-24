@@ -1,0 +1,7 @@
+a()
+-- stylua: ignore
+b( )
+^^^^ format off
+-- stylua: ignore start
+                       ^ to line 5: format off
+c( )

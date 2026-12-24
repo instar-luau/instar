@@ -1,0 +1,5 @@
+local a = 1
+^^^^^^^^^^^ to line 3: format off
+^^^^^^^^^^^ to line 3: lint off first
+-- instar-lint ignore all first
+-- format: ignore all

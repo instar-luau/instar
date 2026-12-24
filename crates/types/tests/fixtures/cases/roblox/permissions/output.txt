@@ -1,0 +1,10 @@
+input.luau
+--!strict
+workspace.Gravity = 1
+^^^^^^^^^^^^^^^^^ Property Gravity of type 'Workspace' is read-only
+workspace.Name = "World"
+local secret = workspace.Secret
+               ^^^^^^^^^^^^^^^^ Key 'Secret' not found in external type 'Workspace'
+local gravity: string = workspace.Gravity
+                        ^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+

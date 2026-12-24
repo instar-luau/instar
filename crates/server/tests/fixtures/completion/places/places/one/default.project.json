@@ -1,0 +1,1 @@
+{"name": "one", "tree": {"$className": "DataModel", "ReplicatedStorage": {"shared": {"$path": "../../shared"}, "Alpha": {"$path": "alpha.luau"}, "Both": {"$path": "alpha.luau"}}}}

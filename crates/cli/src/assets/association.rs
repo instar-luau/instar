@@ -1,270 +1,186 @@
 use std::{
-    fs::{self, OpenOptions},
-    io::{self, Write as _},
-    path::{Component, MAIN_SEPARATOR, Path, PathBuf},
+    fs,
+    io::ErrorKind,
+    path::{MAIN_SEPARATOR_STR, Path, PathBuf},
 };
 
-use eyre::{Result, WrapErr as _, bail, eyre};
-use instar_core::workspace;
-use toml_edit::{Array, DocumentMut, InlineTable, Item, Table, TableLike, Value};
+use clap::ValueEnum;
+use eyre::{ContextCompat as _, Result, WrapErr as _, bail};
+use toml_edit::{Array, DocumentMut, InlineTable, Item, Table, TableLike, Value, value};
 
-use crate::{interrupt, paths::relative};
+use crate::{output::relative, replacement::replace};
+
+const ADDRESS: &str = "https://instar-luau.github.io/instar/schema.json";
 
 const PATTERN: &str = "**/instar.toml";
 
-#[derive(Copy, Clone, clap::ValueEnum)]
-pub(crate) enum Association {
+const LIMITS: &[&str] = &["exclude", "root", "keys"];
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub(crate) enum Tool {
     Tombi,
+
     Taplo,
 }
 
-pub(super) struct Configuration {
-    pub(super) path: PathBuf,
-    original: Option<String>,
-    proposed: String,
-}
-
-impl Configuration {
-    pub(super) fn apply(&self) -> Result<()> {
-        interrupt::check()?;
-
-        if self.original.as_deref() == Some(self.proposed.as_str()) {
-            let current = fs::read_to_string(&self.path)
-                .wrap_err_with(|| format!("Could not read `{}`.", self.path.display()))?;
-
-            if current != self.proposed {
-                bail!(
-                    "TOML tool configuration `{}` changed during generation.",
-                    self.path.display()
-                );
-            }
-
-            return Ok(());
-        }
-
-        if let Some(original) = &self.original {
-            workspace::replace(&self.path, original, &self.proposed)
-                .wrap_err_with(|| format!("Could not update `{}`.", self.path.display()))?;
-        } else {
-            let directory = self.path.parent().ok_or_else(|| {
-                eyre!("The TOML tool configuration path has no parent directory.")
-            })?;
-
-            let mut staged = tempfile::NamedTempFile::new_in(directory)
-                .wrap_err("Could not stage the TOML tool configuration.")?;
-
-            staged
-                .write_all(self.proposed.as_bytes())
-                .wrap_err("Could not write the TOML tool configuration.")?;
-
-            staged
-                .as_file()
-                .sync_all()
-                .wrap_err("Could not flush the TOML tool configuration to disk.")?;
-
-            interrupt::check()?;
-
-            staged
-                .persist_noclobber(&self.path)
-                .wrap_err_with(|| format!("Could not create `{}`.", self.path.display()))?;
-        }
-
-        Ok(())
-    }
-}
-
-pub(super) fn prepare(
-    directory: &Path,
-    association: Association,
-    schema: Option<&Path>,
-) -> Result<Configuration> {
-    let (names, field): (&[&str], _) = match association {
-        Association::Tombi => (
-            &[
+impl Tool {
+    fn files(self) -> &'static [&'static str] {
+        match self {
+            Self::Tombi => &[
                 ".tombi.toml",
                 "tombi.toml",
                 ".config/tombi.toml",
                 "pyproject.toml",
             ],
-            "schemas",
-        ),
 
-        Association::Taplo => (&[".taplo.toml", "taplo.toml"], "rule"),
-    };
+            Self::Taplo => &[".taplo.toml", "taplo.toml"],
+        }
+    }
 
-    let mut path = directory.join(names[0]);
-    let mut original = None;
-    let mut document = DocumentMut::new();
+    fn field(self) -> &'static str {
+        match self {
+            Self::Tombi => "schemas",
+            Self::Taplo => "rule",
+        }
+    }
+}
 
-    for name in names {
-        let candidate = directory.join(name);
+pub(crate) struct Association {
+    path: PathBuf,
+    before: Option<String>,
+    after: String,
+}
 
-        let metadata = match fs::symlink_metadata(&candidate) {
-            Ok(metadata) => metadata,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+impl Association {
+    pub(crate) fn new(root: &Path, tool: Tool, schema: Option<&Path>) -> Result<Self> {
+        let (path, before, mut document) = find(root, tool)?;
+        let unreadable = || format!("Could not add the schema to `{}`.", path.display());
 
-            Err(error) => {
-                return Err(error)
-                    .wrap_err_with(|| format!("Could not read `{}`.", candidate.display()));
-            }
+        let address = match schema {
+            Some(schema) => relative(root, schema)
+                .to_str()
+                .wrap_err("The path of the schema is not valid UTF-8.")?
+                .replace(MAIN_SEPARATOR_STR, "/"),
+
+            None => ADDRESS.to_owned(),
         };
 
-        if !metadata.is_file() {
-            bail!(
-                "TOML tool configuration `{}` must be a regular file.",
-                candidate.display()
-            );
+        let settings = if path.ends_with("pyproject.toml") {
+            tombi(&mut document)
+                .and_then(Item::as_table_like_mut)
+                .wrap_err("`tool.tombi` must be a table.")
+                .wrap_err_with(unreadable)?
+        } else {
+            document.as_table_mut()
+        };
+
+        let entries = settings
+            .entry(tool.field())
+            .or_insert_with(|| Item::ArrayOfTables(toml_edit::ArrayOfTables::new()));
+
+        configure(entries, tool, &address)
+            .wrap_err_with(|| format!("`{}` has an unexpected value.", tool.field()))
+            .wrap_err_with(unreadable)?;
+
+        Ok(Self {
+            after: document.to_string(),
+            path,
+            before,
+        })
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub(crate) fn apply(&self) -> Result<()> {
+        if self.before.as_ref() == Some(&self.after) {
+            return Ok(());
         }
 
-        let contents = fs::read_to_string(&candidate)
-            .wrap_err_with(|| format!("Could not read `{}`.", candidate.display()))?;
+        replace(&self.path, self.before.as_deref(), &self.after)
+            .wrap_err_with(|| format!("Could not write `{}`.", self.path.display()))
+    }
+}
 
-        let parsed = contents
-            .parse::<DocumentMut>()
-            .wrap_err_with(|| format!("Could not parse `{}`.", candidate.display()))?;
+fn find(root: &Path, tool: Tool) -> Result<(PathBuf, Option<String>, DocumentMut)> {
+    for name in tool.files() {
+        let path = root.join(name);
+        let unreadable = || format!("Could not read `{}`.", path.display());
 
-        if *name == "pyproject.toml"
-            && parsed
-                .get("tool")
-                .and_then(|tool| tool.get("tombi"))
-                .is_none()
-        {
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
+            Err(error) => return Err(error).wrap_err_with(unreadable),
+        };
+
+        let mut document: DocumentMut = text.parse().wrap_err_with(unreadable)?;
+
+        if *name == "pyproject.toml" && tombi(&mut document).is_none() {
             continue;
         }
 
-        if metadata.permissions().readonly() {
-            bail!(
-                "TOML tool configuration `{}` is read-only.",
-                candidate.display()
-            );
-        }
+        let path = path.canonicalize().wrap_err_with(unreadable)?;
 
-        OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(&candidate)
-            .wrap_err_with(|| format!("Could not update `{}`.", candidate.display()))?
-            .try_lock()
-            .map_err(io::Error::other)
-            .wrap_err_with(|| format!("Could not lock `{}`.", candidate.display()))?;
-
-        path = candidate;
-        original = Some(contents);
-        document = parsed;
-        break;
+        return Ok((path, Some(text), document));
     }
 
-    let address = if let Some(schema) = schema {
-        let directory = normalize(directory);
-        let schema = normalize(schema);
-        let address = relative(&schema, &directory);
-
-        address
-            .to_str()
-            .ok_or_else(|| eyre!("The generated schema path must be valid UTF-8."))?
-            .replace(MAIN_SEPARATOR, "/")
-    } else {
-        "https://instar-luau.github.io/instar/schema.json".to_owned()
-    };
-
-    let configuration: &mut dyn TableLike = if path.ends_with("pyproject.toml") {
-        document
-            .get_mut("tool")
-            .and_then(|tool| tool.get_mut("tombi"))
-            .and_then(Item::as_table_like_mut)
-            .ok_or_else(|| eyre!("Could not associate the schema: `tool.tombi` must be a table."))?
-    } else {
-        document.as_table_mut()
-    };
-
-    let entries = configuration
-        .entry(field)
-        .or_insert_with(|| toml_edit::value(Array::new()));
-
-    configure(entries, association, &address)
-        .wrap_err_with(|| format!("Could not update `{field}` in `{}`.", path.display()))?;
-
-    let proposed = document.to_string();
-
-    Ok(Configuration {
-        path,
-        original,
-        proposed,
-    })
+    Ok((root.join(tool.files()[0]), None, DocumentMut::new()))
 }
 
-fn normalize(path: &Path) -> PathBuf {
-    let mut normalized = PathBuf::new();
-
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-
-            Component::ParentDir => {
-                normalized.pop();
-            }
-
-            _ => normalized.push(component.as_os_str()),
-        }
-    }
-
-    normalized
+fn tombi(document: &mut DocumentMut) -> Option<&mut Item> {
+    document
+        .get_mut("tool")?
+        .get_mut("tombi")
+        .filter(|tombi| !tombi.is_none())
 }
 
-fn configure(entries: &mut Item, association: Association, address: &str) -> Result<()> {
+fn configure(entries: &mut Item, tool: Tool, address: &str) -> Result<()> {
     match entries {
         Item::ArrayOfTables(entries) => {
-            let selected = select(
-                entries.iter().map(|entry| entry as &dyn TableLike),
-                association,
-            );
+            let found = entries.iter_mut().filter(|entry| is_ours(*entry));
 
-            let mut entry = selected.map_or_else(Table::new, |index| entries.remove(index));
+            let found = match tool {
+                Tool::Tombi => { found }.next(),
+                Tool::Taplo => found.last(),
+            };
 
-            configure_entry(&mut entry, association, address)?;
+            if let Some(entry) = found {
+                return point(entry, tool, address);
+            }
 
-            match association {
-                Association::Tombi => {
-                    order(&mut entry, 0);
-                    entries.insert(0, entry);
-                }
+            let mut entry = Table::new();
+            entry.insert("include", value(Array::from_iter([PATTERN])));
+            point(&mut entry, tool, address)?;
 
-                Association::Taplo => {
-                    order(&mut entry, isize::MAX);
-                    entries.push(entry);
-                }
+            match tool {
+                Tool::Tombi => entries.insert(0, entry),
+                Tool::Taplo => entries.push(entry),
             }
         }
 
         Item::Value(Value::Array(entries)) => {
-            if !entries.iter().all(Value::is_inline_table) {
-                bail!("Expected an array of tables.");
+            let found = entries
+                .iter_mut()
+                .filter_map(Value::as_inline_table_mut)
+                .filter(|entry| is_ours(*entry));
+
+            let found = match tool {
+                Tool::Tombi => { found }.next(),
+                Tool::Taplo => found.last(),
+            };
+
+            if let Some(entry) = found {
+                return point(entry, tool, address);
             }
 
-            let selected = select(
-                entries
-                    .iter()
-                    .filter_map(Value::as_inline_table)
-                    .map(|entry| entry as &dyn TableLike),
-                association,
-            );
+            let mut entry = InlineTable::new();
+            entry.insert("include", Array::from_iter([PATTERN]).into());
+            point(&mut entry, tool, address)?;
 
-            let mut entry = selected.map_or_else(
-                || Value::InlineTable(InlineTable::new()),
-                |index| entries.remove(index),
-            );
-
-            configure_entry(
-                entry
-                    .as_inline_table_mut()
-                    .ok_or_else(|| eyre!("Expected an inline table."))?,
-                association,
-                address,
-            )?;
-
-            match association {
-                Association::Tombi => entries.insert_formatted(0, entry),
-                Association::Taplo => entries.push_formatted(entry),
+            match tool {
+                Tool::Tombi => entries.insert(0, entry),
+                Tool::Taplo => entries.push(entry),
             }
         }
 
@@ -274,75 +190,39 @@ fn configure(entries: &mut Item, association: Association, address: &str) -> Res
     Ok(())
 }
 
-fn select<'entry>(
-    entries: impl Iterator<Item = &'entry dyn TableLike>,
-    association: Association,
-) -> Option<usize> {
-    let mut matching = entries.enumerate().filter_map(|(index, entry)| {
-        let include = entry.get("include")?.as_array()?;
+fn is_ours(entry: &dyn TableLike) -> bool {
+    let is_pattern = entry
+        .get("include")
+        .and_then(Item::as_array)
+        .is_some_and(|include| {
+            include.len() == 1 && include.get(0).and_then(Value::as_str) == Some(PATTERN)
+        });
 
-        (include.len() == 1
-            && include.get(0)?.as_str() == Some(PATTERN)
-            && ["exclude", "root", "keys"]
-                .iter()
-                .all(|key| !entry.contains_key(key)))
-        .then_some(index)
-    });
-
-    match association {
-        Association::Tombi => matching.next(),
-        Association::Taplo => matching.last(),
-    }
+    is_pattern && !LIMITS.iter().any(|limit| entry.contains_key(limit))
 }
 
-fn configure_entry(
-    entry: &mut dyn TableLike,
-    association: Association,
-    address: &str,
-) -> Result<()> {
-    entry
-        .entry("include")
-        .or_insert_with(|| toml_edit::value(Array::from_iter([PATTERN])));
+fn point(entry: &mut dyn TableLike, tool: Tool, address: &str) -> Result<()> {
+    let schema = match tool {
+        Tool::Tombi => entry,
 
-    let schema = match association {
-        Association::Tombi => entry,
-
-        Association::Taplo => entry
+        Tool::Taplo => entry
             .entry("schema")
-            .or_insert_with(|| toml_edit::value(InlineTable::new()))
+            .or_insert_with(|| value(InlineTable::new()))
             .as_table_like_mut()
-            .ok_or_else(|| eyre!("`schema` must be a table."))?,
+            .wrap_err("`schema` must be a table.")?,
     };
 
-    let path = schema.entry("path").or_insert(Item::None);
-
-    if path.as_str() != Some(address) {
-        let mut value = Value::from(address);
-
-        if let Some(previous) = path.as_value() {
-            *value.decor_mut() = previous.decor().clone();
+    match schema.get_mut("path").and_then(Item::as_value_mut) {
+        Some(path) => {
+            let mut address = Value::from(address);
+            address.decor_mut().clone_from(path.decor());
+            *path = address;
         }
 
-        *path = Item::Value(value);
+        None => {
+            schema.insert("path", value(address));
+        }
     }
 
     Ok(())
-}
-
-fn order(table: &mut Table, position: isize) {
-    table.set_position(Some(position));
-
-    for (_, item) in table.iter_mut() {
-        match item {
-            Item::Table(child) => order(child, position),
-
-            Item::ArrayOfTables(children) => {
-                for child in children.iter_mut() {
-                    order(child, position);
-                }
-            }
-
-            _ => {}
-        }
-    }
 }

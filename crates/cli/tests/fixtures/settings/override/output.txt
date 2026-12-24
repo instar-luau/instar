@@ -1,0 +1,12 @@
+status 0
+
+=== stderr
+Formatted 1 file in TIME
+  1 file changed.
+
+=== a.luau
+return call(
+	first,
+	second,
+	third
+)

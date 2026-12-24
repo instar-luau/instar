@@ -1,0 +1,13 @@
+status 0
+
+=== stderr
+unused_variable
+
+  warning: Variable `unused` is never used.
+   ,-[a.luau:1:7]
+ 1 | local unused = 1
+   :       ^^^^^^
+   `----
+
+Linted 1 file in TIME
+  1 warning.

@@ -1,0 +1,1646 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Instar",
+  "description": "Settings of a folder and everything below it.",
+  "type": "object",
+  "properties": {
+    "check": {
+      "description": "Type checking.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Check"
+        }
+      ]
+    },
+    "definitions": {
+      "description": "Luau declaration files in the order they load, and JSON files that document them.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\.(luau|lua|json)$"
+      }
+    },
+    "exclude": {
+      "description": "Files to treat like ignored ones, in the syntax of `.gitignore`. Instar uses their types and\nsuggests importing them, but reports nothing in them and leaves them as they are. A pattern\nsuch as `!generated` does the opposite.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "flags": {
+      "description": "Luau flags by name, without `FFlag` or `FInt`.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Flag"
+      }
+    },
+    "format": {
+      "description": "Formatting.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Format"
+        }
+      ]
+    },
+    "globals": {
+      "description": "Extra names that count as declared.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "imports": {
+      "description": "Imports, both suggested and formatted ones.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Imports"
+        }
+      ]
+    },
+    "lint": {
+      "description": "Linting.",
+      "type": "object",
+      "properties": {
+        "almost_swapped": {
+          "description": "`a = b; b = a` instead of a swap.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "and_or_conditional": {
+          "description": "`and`/`or` in place of an `if` expression.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "bad_string_escape": {
+          "description": "Unknown string escapes.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "builtin_global_write": {
+          "description": "Writes to declared globals.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "collapsible_if": {
+          "description": "Nested branches that can share one condition.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "comment_directive": {
+          "description": "Invalid, repeated, or misplaced `--!` directives.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "compare_nan": {
+          "description": "`==` or `~=` with NaN, even against itself.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "comparison_precedence": {
+          "description": "`not a == b` and other misleading comparisons.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "constant_condition": {
+          "description": "Conditions that always succeed or always fail, except in endless loops.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "constant_table_comparison": {
+          "description": "`t == {}` tests identity, not emptiness.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "deprecated_api": {
+          "description": "Deprecated table APIs, numeric `getfenv`/`setfenv`, or `@deprecated` calls.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "divide_by_zero": {
+          "description": "Division or modulo by literal zero.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "duplicate_condition": {
+          "description": "Repeated conditions in `if`, `and`, or `or` chains.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "duplicate_function": {
+          "description": "Duplicate function definitions in one block.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "duplicate_local": {
+          "description": "Names repeated in one declaration.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "else_after_return": {
+          "description": "`else` after all earlier branches return.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "empty_if": {
+          "description": "Empty conditional branches.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "empty_loop": {
+          "description": "Empty loop bodies.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "exclude": {
+          "description": "More files to leave out, or `!` patterns for ignored files to lint.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "for_range": {
+          "description": "Suspicious loop bounds, direction, or indexing.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "format_string": {
+          "description": "Invalid format, pack, pattern, replacement, or date strings.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "global_usage": {
+          "description": "All global reads and writes.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "global_used_as_local": {
+          "description": "Globals confined to one function.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "if_expression_assignment": {
+          "description": "Branches assigning the same local.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "if_same_then_else": {
+          "description": "Identical branch bodies.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "ignored_pcall_result": {
+          "description": "Unchecked `pcall` or `xpcall` success flags.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "implicit_return": {
+          "description": "Mixed explicit and implicit returns outside strict mode.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "integer_parsing": {
+          "description": "Numeric literals outside representable precision or range.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "length_as_condition": {
+          "description": "`#t` as a condition; zero is truthy.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "local_shadow": {
+          "description": "Names hiding locals or referenced globals.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "loop_invariant_call": {
+          "description": "Repeated math calls with fixed inputs, like `math.sqrt(2)`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "manual_table_clone": {
+          "description": "Entry-copying loops replaceable by `table.clone`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "misleading_and_or": {
+          "description": "`a and b or c` with `b` equal to `nil` or `false`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "mixed_table": {
+          "description": "Mixed list entries and keyed fields.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "multi_line_statement": {
+          "description": "Continuations not indented past the statement start.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "must_use": {
+          "description": "Discarded results of pure calls like `math.floor`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "negated_condition": {
+          "description": "Negated conditions with swappable branches.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "non_const_require": {
+          "description": "`require` without one known path or instance.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "parenthesized_conditions": {
+          "description": "Unnecessary parentheses around conditions.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "placeholder_read": {
+          "description": "Reads of the `_` placeholder.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "prefer_const": {
+          "description": "Locals never reassigned, even if their contents change.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                },
+                "mutated_tables_stay_local": {
+                  "description": "Keep tables whose contents change `local`.",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "preset": {
+          "description": "Rules to start with.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Preset"
+            }
+          ],
+          "default": "default"
+        },
+        "redundant_native_attribute": {
+          "description": "`@native` in a `--!native` module.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "restricted_globals": {
+          "description": "Access to globals listed in `names`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                },
+                "names": {
+                  "description": "Global names with the reasons for avoiding them.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "restricted_module_paths": {
+          "description": "String imports listed in `paths`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                },
+                "paths": {
+                  "description": "Import paths with the reasons for avoiding them.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^\\S(.*\\S)?$"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "roblox_incorrect_color3_new_bounds": {
+          "description": "`Color3.new` components outside 0–1.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "roblox_manual_fromscale_or_fromoffset": {
+          "description": "Zero offsets (`fromScale`) or zero scales (`fromOffset`).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "roblox_prefer_get_players": {
+          "description": "`Players:GetChildren()` can include non-players.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "roblox_suspicious_udim2_new": {
+          "description": "Two numbers set X scale and offset, not X and Y.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "same_line_statement": {
+          "description": "Consecutive statements starting on one line.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "self_assignment": {
+          "description": "Redundant assignments like `x = x`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "string_concat_in_loop": {
+          "description": "Repeated copying of a growing string.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "table_literal": {
+          "description": "Duplicate table keys or indices.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "table_operations": {
+          "description": "Off-by-one positions or a shared table in `table.create`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "type_check_inside_call": {
+          "description": "`type(x == 'number')` instead of `type(x) == 'number'`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unbalanced_assignment": {
+          "description": "Mismatched value and binding counts.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "uninitialized_local": {
+          "description": "Locals read but never assigned.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unknown_global": {
+          "description": "Reads of globals that nothing defines, in files without type checking.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unknown_type": {
+          "description": "Unknown names compared with `type` or `typeof`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unreachable_code": {
+          "description": "Statements after `return`, `break`, `continue`, or `error`.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unscoped_variables": {
+          "description": "Assignments to undeclared globals.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unused_variable": {
+          "description": "Bindings and imports that are never read.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "global_functions": {
+                  "description": "Report global functions that the file does not use.",
+                  "type": "boolean",
+                  "default": false
+                },
+                "ignore_pattern": {
+                  "description": "Regular expression for names to skip.",
+                  "type": "string",
+                  "format": "regex",
+                  "default": "^_"
+                },
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                },
+                "loop_variables": {
+                  "description": "Report unused loop variables.",
+                  "type": "boolean",
+                  "default": false
+                },
+                "parameters": {
+                  "description": "Report unused function parameters.",
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "zero_step_loop": {
+          "description": "Numeric `for` with a zero step.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Level"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "level": {
+                  "description": "How much findings matter, whatever the preset says.",
+                  "$ref": "#/definitions/Level",
+                  "default": "warn"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "roblox": {
+      "description": "Support for Roblox, or the APIs that scripts may use. Omit to follow the project's instances.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/Security"
+        }
+      ]
+    },
+    "sourcemaps": {
+      "description": "Sourcemaps to use instead of Rojo projects. `[]` uses none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "Binding": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "`local`.",
+          "const": "local"
+        },
+        {
+          "description": "`const`.",
+          "const": "const"
+        }
+      ]
+    },
+    "BlankLines": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "One blank line between groups.",
+          "const": "between_groups"
+        },
+        {
+          "description": "No blank lines between groups.",
+          "const": "none"
+        }
+      ]
+    },
+    "Check": {
+      "type": "object",
+      "properties": {
+        "exclude": {
+          "description": "More files to leave out, or `!` patterns for ignored files to check.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "description": "Mode of files without a directive such as `--!strict`.",
+          "$ref": "#/definitions/Mode",
+          "default": "nonstrict"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Custom": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Unique name.",
+          "type": "string"
+        },
+        "patterns": {
+          "description": "Path globs.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "patterns"
+      ]
+    },
+    "Flag": {
+      "description": "Value of a Luau flag.",
+      "anyOf": [
+        {
+          "description": "Turns a feature on or off.",
+          "type": "boolean"
+        },
+        {
+          "description": "Limits a feature.",
+          "type": "integer",
+          "format": "int32"
+        }
+      ]
+    },
+    "Format": {
+      "type": "object",
+      "properties": {
+        "exclude": {
+          "description": "More files to leave out, or `!` patterns for ignored files to format.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "indent": {
+          "description": "Spaces per level, or `tabs`.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string",
+              "const": "tabs"
+            }
+          ],
+          "default": "tabs"
+        },
+        "line_ending": {
+          "description": "Characters that end a line.",
+          "$ref": "#/definitions/LineEnding",
+          "default": "lf"
+        },
+        "quotes": {
+          "description": "Delimiters of quoted strings.",
+          "$ref": "#/definitions/Quotes",
+          "default": "double"
+        },
+        "width": {
+          "description": "Columns that a line should fit in.",
+          "type": "integer",
+          "format": "uint",
+          "default": 120,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "Imports": {
+      "type": "object",
+      "properties": {
+        "binding": {
+          "description": "Keyword of added imports. Omit to follow the project's code.",
+          "$ref": "#/definitions/Binding"
+        },
+        "blank_lines": {
+          "description": "Lines between groups.",
+          "$ref": "#/definitions/BlankLines",
+          "default": "between_groups"
+        },
+        "exclude": {
+          "description": "Modules to never suggest.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "groups": {
+          "description": "Groups in order. The first match wins, and other paths go last.",
+          "type": "array",
+          "default": [
+            "alias",
+            "relative",
+            "other"
+          ],
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Standard"
+              },
+              {
+                "$ref": "#/definitions/Custom"
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+        "order": {
+          "description": "Order of neighbouring imports.",
+          "$ref": "#/definitions/Order",
+          "default": "preserve"
+        },
+        "require": {
+          "description": "How added imports refer to a module. Omit to follow the project's code.",
+          "$ref": "#/definitions/Require"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Level": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Reports nothing.",
+          "const": "off"
+        },
+        {
+          "description": "Subtle suggestion in editors.",
+          "const": "hint"
+        },
+        {
+          "description": "Only informs.",
+          "const": "info"
+        },
+        {
+          "description": "Counts toward the warning limit.",
+          "const": "warn"
+        },
+        {
+          "description": "Fails the command.",
+          "const": "error"
+        }
+      ]
+    },
+    "LineEnding": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "`\\n`.",
+          "const": "lf"
+        },
+        {
+          "description": "`\\r\\n`.",
+          "const": "crlf"
+        }
+      ]
+    },
+    "Mode": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Allows `any` for unannotated values.",
+          "const": "nonstrict"
+        },
+        {
+          "description": "Checks uses against inferred types.",
+          "const": "strict"
+        },
+        {
+          "description": "Reports syntax errors only.",
+          "const": "nocheck"
+        }
+      ]
+    },
+    "Order": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "As written.",
+          "const": "preserve"
+        },
+        {
+          "description": "By path.",
+          "const": "alphabetical"
+        },
+        {
+          "description": "By group, then by path.",
+          "const": "grouped"
+        }
+      ]
+    },
+    "Preset": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Rules that find likely mistakes.",
+          "const": "default"
+        },
+        {
+          "description": "Every rule.",
+          "const": "all"
+        },
+        {
+          "description": "Only rules with a level of their own.",
+          "const": "none"
+        }
+      ]
+    },
+    "Quotes": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Double quotes unless single quotes avoid escapes.",
+          "const": "double"
+        },
+        {
+          "description": "Single quotes unless double quotes avoid escapes.",
+          "const": "single"
+        },
+        {
+          "description": "Existing delimiters.",
+          "const": "preserve"
+        }
+      ]
+    },
+    "Require": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "Path in a string.",
+          "const": "string"
+        },
+        {
+          "description": "Instance, such as `script.Parent.module`.",
+          "const": "instance"
+        }
+      ]
+    },
+    "Security": {
+      "type": "string",
+      "oneOf": [
+        {
+          "description": "APIs of local scripts.",
+          "const": "local"
+        },
+        {
+          "description": "APIs of Studio plugins.",
+          "const": "plugin"
+        },
+        {
+          "description": "APIs that only Roblox may use.",
+          "const": "roblox"
+        }
+      ]
+    },
+    "Standard": {
+      "oneOf": [
+        {
+          "description": "Paths starting with `@`.",
+          "type": "string",
+          "const": "alias"
+        },
+        {
+          "description": "Paths starting with `./` or `../`.",
+          "type": "string",
+          "const": "relative"
+        },
+        {
+          "description": "Every other path.",
+          "type": "string",
+          "const": "other"
+        }
+      ]
+    }
+  }
+}

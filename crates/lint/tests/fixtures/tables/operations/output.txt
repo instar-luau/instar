@@ -1,0 +1,24 @@
+table.insert(list, 0, item)
+                   ^ table_operations: Arrays start at 1.
+table.insert(list, 1, item)
+table.insert(list, #list, item)
+                   ^^^^^ table_operations: This inserts before the last item. Leave out the position to append.
+table.insert(list, #list + 1, item)
+                   ^^^^^^^^^ table_operations: `table.insert` already appends. Leave out the position.
+table.insert(list, #other + 1, item)
+table.insert(list, item)
+table.remove(list, 0)
+                   ^ table_operations: Arrays start at 1.
+table.remove(list, #list - 1)
+                   ^^^^^^^^^ table_operations: This removes the second-to-last item. Leave out the position to remove the last.
+table.remove(list, #list)
+table.move(list, 0, 2, 1)
+                 ^ table_operations: Arrays start at 1.
+table.move(list, 1, 2, 0)
+                       ^ table_operations: Arrays start at 1.
+table.move(list, 1, 2, 3)
+table.create(10, {})
+                 ^^ table_operations: Every item will be this same table. Fill it in a loop.
+table.create(10, {} :: { number })
+                 ^^ table_operations: Every item will be this same table. Fill it in a loop.
+table.create(10, 0)

@@ -2,9 +2,9 @@
 name = "instar-cli"
 version.workspace = true
 edition.workspace = true
-description = "Luau project checking and development tools"
-repository.workspace = true
+description = "Luau language server, type checker, formatter, and linter for Roblox and standalone Luau"
 readme.workspace = true
+repository.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -13,35 +13,43 @@ categories.workspace = true
 name = "instar"
 path = "src/main.rs"
 
+[[test]]
+harness = false
+name = "cases"
+
 [dependencies]
-instar-bridge.workspace = true
-instar-core.workspace = true
+instar-assets.workspace = true
+instar-format.workspace = true
+instar-generator.workspace = true
+instar-lint.workspace = true
+instar-project.workspace = true
 instar-server.workspace = true
+instar-syntax.workspace = true
+instar-types.workspace = true
+instar-watcher.workspace = true
 
 clap.workspace = true
 console.workspace = true
 ctrlc.workspace = true
 eyre.workspace = true
 indicatif.workspace = true
+libc.workspace = true
+line-index.workspace = true
 miette.workspace = true
-notify.workspace = true
-notify-debouncer-full.workspace = true
+mimalloc.workspace = true
 owo-colors.workspace = true
+rayon.workspace = true
 serde_json.workspace = true
-similar = { workspace = true, features = ["inline"] }
+similar.workspace = true
 tempfile.workspace = true
-tokio-util.workspace = true
 toml_edit.workspace = true
 tracing.workspace = true
-tracing-error.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
 datatest-stable.workspace = true
-
-[[test]]
-name = "server"
-harness = false
+instar-fixtures.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

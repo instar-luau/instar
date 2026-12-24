@@ -1,0 +1,163 @@
+{
+  "profiles": {
+    "none": {
+      "classes": [
+        {
+          "name": "Object",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Instance",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "DataModel",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Workspace",
+          "service": true,
+          "creatable": false,
+          "properties": [
+            {
+              "name": "Fallen Parts",
+              "read": true,
+              "write": false
+            }
+          ]
+        }
+      ],
+      "deprecations": {
+        "Workspace": {
+          "Gravity": {
+            "replacement": "Pull"
+          }
+        }
+      }
+    },
+    "local": {
+      "classes": [
+        {
+          "name": "Object",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Instance",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "DataModel",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Workspace",
+          "service": true,
+          "creatable": false,
+          "properties": [
+            {
+              "name": "Fallen Parts",
+              "read": true,
+              "write": false
+            }
+          ]
+        }
+      ],
+      "deprecations": {
+        "Workspace": {
+          "Gravity": {
+            "replacement": "Pull"
+          }
+        }
+      }
+    },
+    "plugin": {
+      "classes": [
+        {
+          "name": "Object",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Instance",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "DataModel",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Workspace",
+          "service": true,
+          "creatable": false,
+          "properties": [
+            {
+              "name": "Fallen Parts",
+              "read": true,
+              "write": false
+            }
+          ]
+        }
+      ],
+      "deprecations": {
+        "Workspace": {
+          "Gravity": {
+            "replacement": "Pull"
+          }
+        }
+      }
+    },
+    "roblox": {
+      "classes": [
+        {
+          "name": "Object",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Instance",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "DataModel",
+          "service": false,
+          "creatable": false
+        },
+        {
+          "name": "Workspace",
+          "service": true,
+          "creatable": false,
+          "properties": [
+            {
+              "name": "Fallen Parts",
+              "read": true,
+              "write": false
+            }
+          ]
+        }
+      ],
+      "deprecations": {
+        "Workspace": {
+          "Gravity": {
+            "replacement": "Pull"
+          }
+        }
+      }
+    }
+  },
+  "enumerations": {
+    "Material": [
+      "Grass",
+      "Sand"
+    ]
+  },
+  "palette": []
+}

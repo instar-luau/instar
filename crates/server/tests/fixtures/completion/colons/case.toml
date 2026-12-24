@@ -1,0 +1,3 @@
+method = "textDocument/completion"
+accept = "Destroy"
+capabilities = { textDocument = { completion = { completionItem = { resolveSupport = { properties = ["documentation", "detail", "additionalTextEdits"] }, snippetSupport = true, insertReplaceSupport = true, documentationFormat = ["markdown"] } } } }

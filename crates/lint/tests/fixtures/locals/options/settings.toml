@@ -1,0 +1,3 @@
+rules = ["unused_variable"]
+parameters = true
+loop_variables = true

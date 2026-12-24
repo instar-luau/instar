@@ -1,0 +1,18 @@
+local a = first
+and second
+
+local b = first
+	and second
+
+call(
+	first,
+second
+^^^^^^ multi_line_statement: Indent this line to show that it continues the statement above.
+)
+
+local c = object
+:method()
+
+return object
+	:first()
+	:second()

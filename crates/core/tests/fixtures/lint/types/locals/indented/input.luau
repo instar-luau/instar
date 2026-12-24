@@ -1,2 +1,0 @@
-local value:
-    number = 1

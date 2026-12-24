@@ -1,0 +1,11 @@
+input.luau
+--!strict
+local shapes = require("./shapes")
+
+local square: shapes.Square = { side = "one" }
+                                       ^^^^^ Expected this to be 'number', but got 'string'
+local circle: shapes.Circle = { radius = 1 }
+              ^^^^^^^^^^^^^ Unknown type 'shapes.Circle'
+
+return square
+

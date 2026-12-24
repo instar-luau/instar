@@ -1,0 +1,11 @@
+require("@std/types")
+        ^^^^^^^^^^^^ libraries/types.luau
+require("@lint")
+        ^^^^^^^ libraries/types.luau
+require("@deep")
+        ^^^^^^^ libraries/types.luau
+
+Luau
+
+libraries/types.luau
+  @deep

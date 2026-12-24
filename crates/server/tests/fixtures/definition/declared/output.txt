@@ -1,0 +1,21 @@
+== 2:16
+- second.d.luau:2:18 "make"
+
+== 3:8
+- first.d.luau:4:2 "function open(self): ()"
+
+== 4:14
+- first.d.luau:3:2 "size: number"
+
+== 4:20
+- first.d.luau:2:21 "Box with\n\tsize: number\n\tfunction open(self): ()\nend"
+
+== 4:30
+- second.d.luau:5:2 "shape: string"
+
+== 4:40
+- first.d.luau:3:2 "size: number"
+
+== 5:16
+- second.d.luau:4:21 "Lid extends Box with\n\tshape: string\nend"
+

@@ -1,2 +1,0 @@
-local total = 1
-print(total)

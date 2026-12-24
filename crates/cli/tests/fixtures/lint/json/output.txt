@@ -1,0 +1,10 @@
+status 1
+
+=== stdout
+{"code":"unused_variable","labels":[{"end":{"column":14,"line":1},"message":null,"path":"a.luau","primary":true,"start":{"column":13,"line":1}}],"message":"Variable `x` is never used.","severity":"error"}
+{"code":"same_line_statement","labels":[{"end":{"column":33,"line":2},"message":null,"path":"a.luau","primary":true,"start":{"column":18,"line":2}}],"message":"Start this statement on a new line, or end the previous one with `;`.","severity":"warn"}
+{"code":"unused_variable","labels":[{"end":{"column":29,"line":2},"message":null,"path":"a.luau","primary":true,"start":{"column":24,"line":2}}],"message":"Variable `other` is never used.","severity":"error"}
+
+=== stderr
+Linted 1 file in TIME
+  2 errors; 1 warning.

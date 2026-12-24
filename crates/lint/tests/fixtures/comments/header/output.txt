@@ -1,0 +1,29 @@
+--!strict
+--!nonstrict
+^^^^^^^^^^^^ comment_directive: An earlier comment already chose the type checking mode.
+--!native
+--!optimize 2
+--!optimize 3
+^^^^^^^^^^^^^ comment_directive: Choose optimization level `0`, `1`, or `2`.
+--!native code
+^^^^^^^^^^^^^^ comment_directive: Remove the text after the first word.
+--!nolint LocalUnused
+--!nolint unused_variable
+--!nolint Unknown
+^^^^^^^^^^^^^^^^^ comment_directive: There is no lint rule with this name.
+--!typo
+^^^^^^^ comment_directive: Luau does not know this directive.
+--! note
+--!
+
+@native
+^^^^^^^ redundant_native_attribute: `--!native` already covers the whole file.
+local function a() end
+
+@native @checked
+^^^^^^^ redundant_native_attribute: `--!native` already covers the whole file.
+local function b() end
+
+--!strict
+^^^^^^^^^ comment_directive: Move this above the first line of code.
+call(a, b)

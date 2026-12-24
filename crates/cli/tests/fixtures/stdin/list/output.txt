@@ -1,0 +1,7 @@
+status 1
+
+=== stderr
+Needs formatting  stdin.luau
+
+Checked formatting of 1 file in TIME
+  1 file needs formatting.

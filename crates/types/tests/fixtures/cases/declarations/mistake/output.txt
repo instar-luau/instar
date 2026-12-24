@@ -1,0 +1,14 @@
+broken.d.luau
+declare first: Missing
+               ^^^^^^^ Unknown type 'Missing'
+
+input.luau
+--!strict
+local value: number = first
+                      ^^^^^ Unknown global 'first'; consider assigning to it first
+
+syntax.d.luau
+declare second
+              ^ Expected declared type.
+              ^ Expected type.
+

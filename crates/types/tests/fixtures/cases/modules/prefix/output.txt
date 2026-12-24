@@ -1,0 +1,7 @@
+input.luau
+﻿#!/usr/bin/env luau
+--!strict
+local other = require("./other")
+local value: string = other
+                      ^^^^^ Expected this to be 'string', but got 'number'
+

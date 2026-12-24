@@ -1,0 +1,25 @@
+[package]
+name = "instar-format"
+version.workspace = true
+edition.workspace = true
+description = "Source formatter for Luau"
+repository.workspace = true
+license.workspace = true
+
+[[test]]
+harness = false
+name = "style"
+
+[dependencies]
+globset.workspace = true
+instar-syntax.workspace = true
+unicode-width.workspace = true
+vermis.workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+instar-fixtures.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,7 @@
+return require("../entry")
+               ^^^^^^^^^^ init.luau
+
+Luau
+
+init.luau
+  ../entry

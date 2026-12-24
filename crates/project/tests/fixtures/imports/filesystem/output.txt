@@ -1,0 +1,20 @@
+require("./neighbor")
+        ^^^^^^^^^^^^ neighbor.luau
+require("@fixture/neighbor")
+        ^^^^^^^^^^^^^^^^^^^ neighbor.luau
+require("@game/Modules/neighbor")
+        ^^^^^^^^^^^^^^^^^^^^^^^^ nothing
+require(game.Modules.neighbor)
+        ^^^^^^^^^^^^^^^^^^^^^ nothing
+require("./missing")
+        ^^^^^^^^^^^ nothing
+require("./target")
+        ^^^^^^^^^^ target.luau
+
+Roblox
+
+neighbor.luau
+  ./neighbor
+
+target.luau
+  ./target

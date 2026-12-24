@@ -1,0 +1,1 @@
+overrides = ["format.width=60", "lint.unused_variable=\"hint\""]

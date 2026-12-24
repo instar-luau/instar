@@ -1,0 +1,2 @@
+rules = ["unscoped_variables", "builtin_global_write"]
+declarations = "declare extra: number"

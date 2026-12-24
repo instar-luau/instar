@@ -1,0 +1,20 @@
+function used() end
+function unused() end
+         ^^^^^^ unused_variable: Function `unused` is never used.
+function _skipped() end
+used()
+value = 1
+
+function twice() end
+         ^^^^^ unused_variable: Function `twice` is never used.
+function twice() end
+
+--- Rename to `_unused` (manual)
+- function unused() end
++ function _unused() end
+
+--- Rename to `_twice` (manual)
+- function twice() end
+- function twice() end
++ function _twice() end
++ function _twice() end

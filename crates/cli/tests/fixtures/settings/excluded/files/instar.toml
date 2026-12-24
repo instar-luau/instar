@@ -1,0 +1,4 @@
+exclude = ["packages"]
+
+[format]
+exclude = ["library.luau"]

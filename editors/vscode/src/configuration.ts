@@ -34,7 +34,7 @@ export async function configuration(
 
         return Object.fromEntries(
             settings.filter(([name]) =>
-                ["diagnostic_scope", "completion_snippets", "import", "hints"].includes(name),
+                ["diagnostics", "imports", "snippets", "hints"].includes(name),
             ),
         );
     });

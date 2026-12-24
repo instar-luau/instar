@@ -1,0 +1,68 @@
+{
+	"classes": [
+		{
+			"name": "Instance",
+			"service": false,
+			"creatable": false,
+			"properties": [
+				{
+					"name": "Secret",
+					"read": false,
+					"write": false
+				}
+			]
+		},
+		{
+			"name": "Folder",
+			"service": false,
+			"creatable": true
+		},
+		{
+			"name": "Part",
+			"service": false,
+			"creatable": true
+		},
+		{
+			"name": "Script",
+			"service": false,
+			"creatable": true
+		},
+		{
+			"name": "LocalScript",
+			"service": false,
+			"creatable": true
+		},
+		{
+			"name": "ModuleScript",
+			"service": false,
+			"creatable": true
+		},
+		{
+			"name": "Workspace",
+			"service": true,
+			"creatable": false,
+			"properties": [
+				{
+					"name": "Gravity",
+					"read": true,
+					"write": false
+				}
+			]
+		},
+		{
+			"name": "ReplicatedStorage",
+			"service": true,
+			"creatable": false
+		},
+		{
+			"name": "ServerScriptService",
+			"service": true,
+			"creatable": false
+		},
+		{
+			"name": "Players",
+			"service": true,
+			"creatable": false
+		}
+	]
+}

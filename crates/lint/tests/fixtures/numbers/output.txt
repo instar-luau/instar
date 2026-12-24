@@ -1,0 +1,32 @@
+local a = 9007199254740993
+          ^^^^^^^^^^^^^^^^ integer_parsing: This number is too large to store exactly.
+local b = 9007199254740992
+local c = 0xffffffffffffffff
+          ^^^^^^^^^^^^^^^^^^ integer_parsing: This number is too large to store exactly.
+local d = 0x1_0000_0000_0000_0001
+          ^^^^^^^^^^^^^^^^^^^^^^^ integer_parsing: This number is too large to store exactly.
+local e = 0b11
+local f = 1e300
+local g = 9_007_199_254_740_993
+          ^^^^^^^^^^^^^^^^^^^^^ integer_parsing: This number is too large to store exactly.
+
+local h = x / 0
+              ^ divide_by_zero: This divides by zero.
+local i = x // 0
+               ^ divide_by_zero: This divides by zero.
+local j = x % 0
+              ^ divide_by_zero: This divides by zero.
+local k = 0 / 0
+              ^ divide_by_zero: This divides by zero.
+local l = 0 / x
+
+if x == 0 / 0 or x ~= -(0 / 0) then
+   ^^^^^^^^^^ compare_nan: NaN never equals anything. Use `x ~= x` to detect it.
+            ^ divide_by_zero: This divides by zero.
+                 ^^^^^^^^^^^^^ compare_nan: NaN never equals anything. Use `x ~= x` to detect it.
+                            ^ divide_by_zero: This divides by zero.
+	call()
+end
+if x ~= x then
+	call()
+end

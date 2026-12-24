@@ -1,3 +1,0 @@
-````luau
-local function twice(value: number): number
-````

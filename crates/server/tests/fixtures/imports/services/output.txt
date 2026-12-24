@@ -1,0 +1,12 @@
+== 3:11
+detail: game:GetService("Players")
+documentation: null
+from: null
+text: |
+  --!strict
+
+  local Players = game:GetService("Players")
+
+  print(Players)
+
+

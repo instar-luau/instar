@@ -1,0 +1,2 @@
+arguments = ["check", "-", "--stdin-filepath", "sub/main.luau"]
+stdin = "--!strict\nlocal part: string = require(\"../part\")\nreturn part\n"

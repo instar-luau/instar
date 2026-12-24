@@ -1,0 +1,2 @@
+rules = ["comparison_precedence", "constant_table_comparison", "unknown_type"]
+declarations = "declare class Extra end"

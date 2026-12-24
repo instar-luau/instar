@@ -1,0 +1,30 @@
+== 2:20
+contents:
+  kind: plaintext
+  value: function require(target: any): any
+range: input.luau:2:16 "require"
+
+== 6:17
+contents:
+  kind: plaintext
+  value: local shapes: {  }
+range: input.luau:6:14 "shapes"
+
+== 6:23
+contents:
+  kind: plaintext
+  value: type shapes.Shape = "circle" | "square"
+range: input.luau:6:21 "Shape"
+
+== 7:15
+contents:
+  kind: plaintext
+  value: type Size = "big" | "small"
+range: input.luau:7:13 "Size"
+
+== 8:17
+contents:
+  kind: plaintext
+  value: number
+range: input.luau:8:14 "number"
+

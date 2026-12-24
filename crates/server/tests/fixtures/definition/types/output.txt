@@ -1,0 +1,21 @@
+== 3:10
+- shapes.luau:3:13 "Circle"
+
+== 4:10
+- shapes.luau:3:13 "Circle"
+
+== 4:24
+- shapes.luau:1:13 "Shape"
+
+== 4:31
+- shapes.luau:5:16 "{}"
+
+== 6:17
+- shapes.luau:3:13 "Circle"
+
+== 8:9
+- shapes.luau:3:22 "{ radius: number, kind: Shape }"
+
+== 8:15
+- shapes.luau:3:22 "{ radius: number, kind: Shape }"
+

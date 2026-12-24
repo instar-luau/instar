@@ -1,0 +1,2 @@
+method = "textDocument/semanticTokens/full"
+capabilities = { textDocument = { semanticTokens = { tokenTypes = ["type", "variable", "function"], tokenModifiers = ["readonly"] } } }

@@ -1,0 +1,25 @@
+local a = {}
+a.field = 1
+
+local b = {}
+b.nested.field = 1
+
+local c = {}
+table.insert(c, 1)
+
+local d = {}
+local alias = d
+      ^^^^^ prefer_const: Nothing reassigns `alias`. Declare it with `const`.
+alias.field = 1
+
+local e = {}
+function e.method() end
+
+local f = {}
+      ^ prefer_const: Nothing reassigns `f`. Declare it with `const`.
+print(f.field)
+
+local g = call()
+      ^ prefer_const: Nothing reassigns `g`. Declare it with `const`.
+g.field = 1
+print(a, b, c, d, e, g)

@@ -1,0 +1,50 @@
+-
+  color:
+    alpha: 1.0
+    blue: 0.0
+    green: 0.5
+    red: 1.0
+  range: input.luau:1:11 "Color3.new(1, 0.5, 0)"
+-
+  color:
+    alpha: 1.0
+    blue: 0.0
+    green: 0.501960813999176
+    red: 1.0
+  range: input.luau:2:11 "Color3.fromRGB(255, 128, 0)"
+-
+  color:
+    alpha: 1.0
+    blue: 1.0
+    green: 1.0
+    red: 0.0
+  range: input.luau:3:11 "Color3.fromHSV(0.5, 1, 1)"
+-
+  color:
+    alpha: 1.0
+    blue: 0.5333333611488342
+    green: 1.0
+    red: 0.0
+  range: input.luau:4:11 "Color3.fromHex(\"#0f8\")"
+-
+  color:
+    alpha: 1.0
+    blue: 0.5333333611488342
+    green: 1.0
+    red: 0.0
+  range: input.luau:5:11 "Color3.fromHex(\"00ff88\")"
+-
+  color:
+    alpha: 1.0
+    blue: 0.0
+    green: 0.0
+    red: 0.0
+  range: input.luau:6:11 "Color3.new()"
+-
+  color:
+    alpha: 1.0
+    blue: 0.0
+    green: 0.0
+    red: 0.5
+  range: input.luau:8:11 "Color3.new(1 / 2, 0, 0)"
+

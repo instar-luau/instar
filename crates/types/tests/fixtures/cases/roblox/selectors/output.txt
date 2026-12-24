@@ -1,0 +1,15 @@
+input.luau
+--!strict
+local parts: never = workspace:QueryDescendants("Part.tag#Name[Material = Grass]")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got '{Part}'
+local either: never = workspace:QueryDescendants("Part, Folder > Script")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'{Part | Script}'
+local relative: never = workspace:QueryDescendants("> Folder:has(> Part):not(.hidden)")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got '{Folder}'
+local named: never = workspace:QueryDescendants(".tag")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got '{Instance}'
+local unknown: never = workspace:QueryDescendants("Unknown")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got '{Instance}'
+local malformed: never = workspace:QueryDescendants("Part[")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got '{Instance}'
+

@@ -1,0 +1,45 @@
+== 2:16
+contents:
+  kind: plaintext
+  value: |
+    function make(name: string): Box
+
+    Makes a box.
+range: input.luau:2:14 "make"
+
+== 3:8
+contents:
+  kind: plaintext
+  value: function Box:open(): ()
+range: input.luau:3:6 "open"
+
+== 4:14
+contents:
+  kind: plaintext
+  value: Box.size: number
+range: input.luau:4:12 "size"
+
+== 4:20
+contents:
+  kind: plaintext
+  value: box: Box
+range: input.luau:4:18 "box"
+
+== 4:30
+contents:
+  kind: plaintext
+  value: Lid.shape: string
+range: input.luau:4:27 "shape"
+
+== 4:40
+contents:
+  kind: plaintext
+  value: Box.size: number
+range: input.luau:4:38 "size"
+
+== 5:16
+contents:
+  kind: plaintext
+  value: Lid
+range: input.luau:5:14 "Lid"
+

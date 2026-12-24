@@ -1,0 +1,39 @@
+local size = 9
+local text = ""
+
+for i = 1, 3 do
+	call(math.sqrt(2), math.sqrt(size), math.sqrt(i))
+	     ^^^^^^^^^^^^ loop_invariant_call: This has the same result each time. Compute it before the loop.
+	                   ^^^^^^^^^^^^^^^ loop_invariant_call: This has the same result each time. Compute it before the loop.
+	local scale = 4
+	call(math.sqrt(scale))
+	text = text .. i
+	^^^^^^^^^^^^^^^^ string_concat_in_loop: This copies the whole string each time. Collect the parts and use `table.concat`.
+	text ..= "!"
+	^^^^^^^^^^^^ string_concat_in_loop: This copies the whole string each time. Collect the parts and use `table.concat`.
+
+	local line = ""
+	line ..= i
+	call(line)
+
+	defer(function()
+		text ..= "later"
+		return math.sqrt(2)
+	end)
+end
+
+text ..= "end"
+call(math.sqrt(2))
+
+while x do
+	while y do
+		text = text .. "a" .. "b"
+		^^^^^^^^^^^^^^^^^^^^^^^^^ string_concat_in_loop: This copies the whole string each time. Collect the parts and use `table.concat`.
+		text = "a" .. text
+	end
+end
+
+repeat
+	call(math.floor(1.5))
+	     ^^^^^^^^^^^^^^^ loop_invariant_call: This has the same result each time. Compute it before the loop.
+until math.floor(1.5) == 1

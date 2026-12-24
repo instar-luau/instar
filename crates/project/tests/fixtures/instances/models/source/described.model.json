@@ -1,0 +1,16 @@
+{
+  "className": "Folder",
+  "children": [
+    {
+      "name": "Handler",
+      "className": "ModuleScript",
+      "properties": {
+        "Source": "return 1"
+      }
+    },
+    {
+      "name": "Part",
+      "className": "Part"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+status 0
+
+=== stderr
+empty_if
+
+  warning: This branch does nothing.
+   ,-[a.luau:2:1]
+ 1 | local x = 1
+ 2 | if x then end
+   : ^^^^^^^^^
+   `----
+
+Linted 1 file in TIME
+  1 warning.

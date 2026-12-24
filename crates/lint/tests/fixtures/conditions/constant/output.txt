@@ -1,0 +1,47 @@
+if true then
+   ^^^^ constant_condition: This condition always succeeds.
+	call()
+elseif nil then
+       ^^^ constant_condition: This condition always fails.
+	call()
+elseif {} then
+       ^^ constant_condition: This condition always succeeds.
+	call()
+elseif "" then
+       ^^ constant_condition: This condition always succeeds.
+	call()
+elseif function() end then
+       ^^^^^^^^^^^^^^ constant_condition: This condition always succeeds.
+	call()
+end
+
+while true do
+	call()
+end
+
+repeat
+	call()
+until false
+
+while 1 do
+      ^ constant_condition: This condition always succeeds.
+	call()
+end
+
+if #list then
+   ^^^^^ length_as_condition: Zero counts as true. Compare the length with a number.
+	call()
+end
+
+if not #list then
+   ^^^^^^^^^ length_as_condition: Zero counts as true. Compare the length with a number.
+	call()
+end
+
+if #list > 0 then
+	call()
+end
+
+local a = if false then 1 else 2
+             ^^^^^ constant_condition: This condition always fails.
+local b = if x then 1 else 2

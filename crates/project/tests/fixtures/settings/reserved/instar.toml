@@ -1,0 +1,2 @@
+[imports]
+groups = [{ name = "other", patterns = ["*"] }]

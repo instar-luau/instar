@@ -1,0 +1,3 @@
+method = "textDocument/completion"
+edited = "--!strict\nlocal value = { size = 1 }\nlocal added = value.s\nreturn value\n"
+parameters = { position = { line = 2, character = 21 } }

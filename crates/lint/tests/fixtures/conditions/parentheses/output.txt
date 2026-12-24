@@ -1,0 +1,44 @@
+if (a) then
+   ^^^ parenthesized_conditions: Conditions do not need parentheses.
+	call()
+end
+
+while((a and b))do
+     ^^^^^^^^^^^ parenthesized_conditions: Conditions do not need parentheses.
+	call()
+end
+
+repeat
+	call()
+until (a)
+      ^^^ parenthesized_conditions: Conditions do not need parentheses.
+
+if (a) and (b) then
+	call()
+end
+
+if(a)then
+  ^^^ parenthesized_conditions: Conditions do not need parentheses.
+	call()
+end
+
+if (a --[[ why ]]) then
+   ^^^^^^^^^^^^^^^ parenthesized_conditions: Conditions do not need parentheses.
+	call()
+end
+
+--- Remove the parentheses (safe)
+- if (a) then
++ if a then
+
+--- Remove the parentheses (safe)
+- while((a and b))do
++ while a and b do
+
+--- Remove the parentheses (safe)
+- until (a)
++ until a
+
+--- Remove the parentheses (safe)
+- if(a)then
++ if a then

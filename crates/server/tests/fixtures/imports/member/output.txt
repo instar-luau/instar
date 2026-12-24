@@ -1,0 +1,13 @@
+== 2:13
+detail: require("./library/shapes").measure
+documentation: null
+from: library/shapes.luau
+text: |
+  local shapes = require("./library/shapes")
+
+  local measure = shapes.measure
+
+  local first = 1
+  print(measure)
+
+

@@ -1,0 +1,12 @@
+-
+  kind: 1
+  label: : number
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 47
+    line: 1
+  tooltip:
+    kind: plaintext
+    value: number
+

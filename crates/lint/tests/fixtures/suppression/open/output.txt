@@ -1,0 +1,3 @@
+-- instar-lint off
+^^^^^^^^^^^^^^^^^^ error: There is no `on` comment after this one.
+local a = 1

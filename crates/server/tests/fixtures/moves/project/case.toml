@@ -1,0 +1,5 @@
+method = "workspace/willRenameFiles"
+file = "places/shared/input.luau"
+
+[moves]
+"places" = "games"

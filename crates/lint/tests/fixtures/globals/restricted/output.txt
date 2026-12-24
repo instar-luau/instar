@@ -1,0 +1,12 @@
+wait(1)
+^^^^ restricted_globals: `wait` is restricted. Use `task.wait`.
+^^^^ global_usage: `wait` is a global.
+local value = wait
+              ^^^^ restricted_globals: `wait` is restricted. Use `task.wait`.
+              ^^^^ global_usage: `wait` is a global.
+print("done")
+^^^^^ global_usage: `print` is a global.
+
+local function f(wait)
+	wait()
+end

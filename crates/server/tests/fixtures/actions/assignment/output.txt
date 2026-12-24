@@ -1,0 +1,43 @@
+== 2:3
+-
+  diagnostics:
+    -
+      code: self_assignment
+      message: This assignment changes nothing.
+      range: input.luau:2:1 "value = value"
+      severity: 2
+      source: instar
+  edit:
+    input.luau: |
+      local value = 1
+      print(value)
+
+  isPreferred: true
+  kind: quickfix
+  title: Remove the assignment
+-
+  diagnostics:
+    -
+      code: self_assignment
+      message: This assignment changes nothing.
+      range: input.luau:2:1 "value = value"
+      severity: 2
+      source: instar
+  edit:
+    input.luau: |
+      local value = 1
+      -- instar-lint ignore self_assignment
+      value = value
+      print(value)
+
+  kind: quickfix
+  title: Disable `self_assignment` for this statement
+-
+  edit:
+    input.luau: |
+      local value = 1
+      print(value)
+
+  kind: source.fixAll.instar
+  title: Apply safe fixes
+

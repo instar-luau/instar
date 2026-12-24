@@ -1,0 +1,22 @@
+local a = require("./module")
+local b = require("@pkg/old")
+                  ^^^^^^^^^^ restricted_module_paths: `@pkg/old` is restricted. Use `@pkg/new`.
+local c = require(script.Parent.Module)
+local d = require(game:GetService("ReplicatedStorage").Module)
+local e = require(script:WaitForChild("Module"))
+local f = require(script["Module"])
+local path = "@pkg/old"
+local g = require(path)
+                  ^^^^ restricted_module_paths: `@pkg/old` is restricted. Use `@pkg/new`.
+local folder = script.Parent
+local h = require(folder.Module)
+local i = require(name)
+          ^^^^^^^^^^^^^ non_const_require: Only known paths and instances can be followed.
+local j = require(script[name])
+          ^^^^^^^^^^^^^^^^^^^^^ non_const_require: Only known paths and instances can be followed.
+local k = require(script:FindFirstChild(name))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ non_const_require: Only known paths and instances can be followed.
+local l = require("./a" .. name)
+          ^^^^^^^^^^^^^^^^^^^^^^ non_const_require: Only known paths and instances can be followed.
+local m = require()
+          ^^^^^^^^^ non_const_require: `require` takes one path or instance.

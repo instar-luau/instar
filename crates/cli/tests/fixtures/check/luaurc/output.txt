@@ -1,0 +1,13 @@
+status 1
+
+=== stderr
+settings
+
+  error: Expected one of `nonstrict`, `strict`, `nocheck`, not `wrong`.
+   ,-[.luaurc:1:1]
+ 1 | { "languageMode": "wrong" }
+   : ^
+   `----
+
+Checked 1 file in TIME
+  1 error.

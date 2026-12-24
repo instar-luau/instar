@@ -1,0 +1,9 @@
+input.luau
+--!strict
+local settings = require("./settings")
+
+local name: number = settings.name
+                     ^^^^^^^^^^^^^ Expected this to be 'number', but got 'string'
+local first: string = settings.list[1]
+                      ^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+

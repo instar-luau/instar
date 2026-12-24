@@ -1,0 +1,6 @@
+input.luau: |
+  local tool = require("@shared/kit")
+  local other = require("./deep/other")
+  print(tool, other)
+
+

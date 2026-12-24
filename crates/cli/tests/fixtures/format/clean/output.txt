@@ -1,0 +1,5 @@
+status 0
+
+=== stderr
+Checked formatting of 1 file in TIME
+  All files are formatted.

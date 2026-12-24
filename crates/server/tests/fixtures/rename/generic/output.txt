@@ -1,0 +1,24 @@
+== 12:14
+input.luau: |
+  --!strict
+  -- Long enough that the lines of both files differ.
+  local proxy = require("./proxy")
+
+  local task: proxy.Task<number> = {
+  	title = "count",
+  	run = function(value)
+  		print(value)
+  	end,
+  }
+
+  print(task.title)
+
+tasks.luau: |
+  export type Task<T> = {
+  	title: string,
+  	run: (T) -> (),
+  }
+
+  return {}
+
+

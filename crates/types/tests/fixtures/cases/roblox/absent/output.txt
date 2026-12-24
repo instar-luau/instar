@@ -1,0 +1,8 @@
+input.luau
+--!strict
+print(game, workspace, Enum, Vector3)
+      ^^^^ Unknown global 'game'; consider assigning to it first
+            ^^^^^^^^^ Unknown global 'workspace'; consider assigning to it first
+                       ^^^^ Unknown global 'Enum'; consider assigning to it first
+                             ^^^^^^^ Unknown global 'Vector3'; consider assigning to it first
+

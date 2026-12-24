@@ -1,0 +1,16 @@
+if a then
+^^^^^^^^^ empty_if: This branch does nothing.
+end
+
+if a then
+^^^^^^^^^ empty_if: This branch does nothing.
+	-- explained, still empty
+elseif b then
+	call()
+else
+^^^^ empty_if: This branch does nothing.
+end
+
+if a then
+	call()
+end

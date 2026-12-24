@@ -1,0 +1,5 @@
+call()
+-- format: off
+^^^^^^^^^^^^^^ format error: Place this comment between statements or fields.
+-- format: on
+;

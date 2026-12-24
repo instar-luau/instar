@@ -7,10 +7,10 @@ on:
       - Cargo.lock
       - Cargo.toml
       - breathers.toml
-      - clippy.toml
       - crates/**
       - editors/vscode/package.json
       - mise.toml
+      - oracle
   push:
     branches:
       - main
@@ -19,10 +19,10 @@ on:
       - Cargo.lock
       - Cargo.toml
       - breathers.toml
-      - clippy.toml
       - crates/**
       - editors/vscode/package.json
       - mise.toml
+      - oracle
 
 permissions:
   contents: read
@@ -76,15 +76,15 @@ jobs:
 
       - name: check native formatting
         if: runner.os == 'Linux'
-        working-directory: crates/bridge/native
+        working-directory: crates/types/native
         run: clang-format-22 --dry-run --Werror ./*.cpp ./*.hpp
 
       - name: lint native code
         if: runner.os == 'Linux'
-        working-directory: crates/bridge/native
+        working-directory: crates/types/native
         run: >-
           clang-tidy-22 ./*.cpp --quiet -- -std=c++17 -I..
           -I../vendor/luau/Analysis/include -I../vendor/luau/Ast/include
-          -I../vendor/luau/CLI/include -I../vendor/luau/Common/include
-          -I../vendor/luau/Config/include -I../vendor/luau/Require/include
-          -I../vendor/luau/VM/include -I../../../target/cxxbridge
+          -I../vendor/luau/Common/include -I../vendor/luau/Compiler/include
+          -I../vendor/luau/Config/include -I../vendor/luau/VM/include
+          -I../../../target/cxxbridge

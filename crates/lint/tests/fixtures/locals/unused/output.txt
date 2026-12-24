@@ -1,0 +1,96 @@
+local a = 1
+local b = call()
+      ^ unused_variable: Variable `b` is never used.
+local c = require("./c")
+      ^ unused_variable: Import `c` is never used.
+local _ignored = 1
+local function d() end
+               ^ unused_variable: Function `d` is never used.
+local function e() return e() end
+local f
+      ^ unused_variable: Variable `f` is never used.
+f = 1
+local g = 1
+      ^ unused_variable: Variable `g` is never used.
+g += 1
+local h, i = 1, 2
+      ^ unused_variable: Variable `h` is never used.
+print(i)
+local object = {}
+object.field = 1
+local Types = require("./types")
+type Alias = Types.Alias
+local list = {}
+for index, item in list do
+	print(item)
+end
+local function j(first, second)
+	return second
+end
+j()
+local k: typeof(a) = nil
+      ^ unused_variable: Variable `k` is never used.
+export type Shape = { value: number }
+local function l() end; print(1)
+               ^ unused_variable: Function `l` is never used.
+if local m = call() then
+         ^ unused_variable: Variable `m` is never used.
+	print(1)
+end
+
+--- Remove `b` and keep the call (manual)
+- local b = call()
++ call()
+
+--- Rename to `_b` (manual)
+- local b = call()
++ local _b = call()
+
+--- Remove `c` (manual)
+- local c = require("./c")
+
+--- Rename to `_c` (manual)
+- local c = require("./c")
++ local _c = require("./c")
+
+--- Remove `d` (manual)
+- local function d() end
+
+--- Rename to `_d` (manual)
+- local function d() end
++ local function _d() end
+
+--- Rename to `_f` (manual)
+- local f
+- f = 1
++ local _f
++ _f = 1
+
+--- Rename to `_g` (manual)
+- local g = 1
+- g += 1
++ local _g = 1
++ _g += 1
+
+--- Rename to `_h` (manual)
+- local h, i = 1, 2
++ local _h, i = 1, 2
+
+--- Remove `k` (manual)
+- local k: typeof(a) = nil
+
+--- Rename to `_k` (manual)
+- local k: typeof(a) = nil
++ local _k: typeof(a) = nil
+
+--- Remove `l` (manual)
+- local function l() end; print(1)
++  print(1)
+
+--- Rename to `_l` (manual)
+- local function l() end; print(1)
++ local function _l() end; print(1)
+
+--- Rename to `_m` (manual)
+- if local m = call() then
++ if local _m = call() then

@@ -1,0 +1,26 @@
+local a = Color3.new(255, 0, 0)
+          ^^^^^^^^^^^^^^^^^^^^^ roblox_incorrect_color3_new_bounds: `Color3.new` takes numbers from 0 to 1. Use `Color3.fromRGB` for 0 to 255.
+local b = Color3.new(1, 0.5, 0)
+local c = Color3.new(-1, x, 0)
+          ^^^^^^^^^^^^^^^^^^^^ roblox_incorrect_color3_new_bounds: `Color3.new` takes numbers from 0 to 1. Use `Color3.fromRGB` for 0 to 255.
+local d = UDim2.new(1, 0, 1, 0)
+          ^^^^^^^^^^^^^^^^^^^^^ roblox_manual_fromscale_or_fromoffset: Both offsets are 0. Use `UDim2.fromScale`.
+local e = UDim2.new(0, 10, 0, 10)
+          ^^^^^^^^^^^^^^^^^^^^^^^ roblox_manual_fromscale_or_fromoffset: Both scales are 0. Use `UDim2.fromOffset`.
+local f = UDim2.new(1, 10, 1, 10)
+local g = UDim2.new(1, 1)
+          ^^^^^^^^^^^^^^^ roblox_suspicious_udim2_new: Two numbers only set the X axis. Pass four numbers, or use `UDim2.fromScale` or `UDim2.fromOffset`.
+local h = UDim2.new(x, y)
+local i = UDim2.new(0, 0, 0, 0)
+
+local Players = game:GetService("Players")
+Players:GetChildren()
+^^^^^^^^^^^^^^^^^^^^^ roblox_prefer_get_players: This can include instances that are not players. Use `Players:GetPlayers()`.
+game:GetService("Players"):GetChildren()
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ roblox_prefer_get_players: This can include instances that are not players. Use `Players:GetPlayers()`.
+Players:GetPlayers()
+workspace:GetChildren()
+
+local function local_module(Color3)
+	return Color3.new(255)
+end

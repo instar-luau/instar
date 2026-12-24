@@ -1,0 +1,7 @@
+input.luau
+  90, Tabs 4, LineFeed, Single
+  NonStrict, globals [], flags {}
+  roblox None, security None
+  unused_variable Some(Warning)
+  prefer_const None
+  divide_by_zero Some(Warning)

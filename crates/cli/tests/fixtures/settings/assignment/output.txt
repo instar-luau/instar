@@ -1,0 +1,9 @@
+status 2
+
+=== stderr
+settings
+
+  error: `format.width`: Expected `FIELD=JSON`.
+
+Formatted 0 files in TIME
+  1 error.

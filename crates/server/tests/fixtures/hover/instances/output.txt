@@ -1,0 +1,18 @@
+== 1:11
+contents:
+  kind: plaintext
+  value: local storage: ReplicatedStorage
+range: shared/input.luau:1:7 "storage"
+
+== 1:27
+contents:
+  kind: plaintext
+  value: ModuleScript.Parent: Folder
+range: shared/input.luau:1:24 "Parent"
+
+== 2:18
+contents:
+  kind: plaintext
+  value: ReplicatedStorage.shared: Folder
+range: shared/input.luau:2:15 "shared"
+

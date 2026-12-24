@@ -1,0 +1,10 @@
+input.luau
+--!strict
+local missing = require("./missing")
+                ^^^^^^^^^^^^^^^^^^^^ Unknown require: unsupported path
+local dynamic = require(missing.path)
+                ^^^^^^^^^^^^^^^^^^^^^ Unknown require: unsupported path
+local cast = require("./missing") :: any
+
+return { missing, dynamic, cast }
+

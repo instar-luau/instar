@@ -24,16 +24,54 @@ body = """
 name = "instar-cli"
 changelog_update = true
 changelog_path = "CHANGELOG.md"
-changelog_include = ["instar-core", "instar-bridge", "instar-server"]
+changelog_include = [
+  "instar-assets",
+  "instar-format",
+  "instar-generator",
+  "instar-lint",
+  "instar-project",
+  "instar-server",
+  "instar-syntax",
+  "instar-types",
+  "instar-watcher",
+]
 
 [[package]]
-name = "instar-bridge"
+name = "instar-assets"
 git_tag_enable = false
 
 [[package]]
-name = "instar-core"
+name = "instar-fixtures"
+git_tag_enable = false
+
+[[package]]
+name = "instar-format"
+git_tag_enable = false
+
+[[package]]
+name = "instar-generator"
+git_tag_enable = false
+
+[[package]]
+name = "instar-lint"
+git_tag_enable = false
+
+[[package]]
+name = "instar-project"
 git_tag_enable = false
 
 [[package]]
 name = "instar-server"
+git_tag_enable = false
+
+[[package]]
+name = "instar-syntax"
+git_tag_enable = false
+
+[[package]]
+name = "instar-types"
+git_tag_enable = false
+
+[[package]]
+name = "instar-watcher"
 git_tag_enable = false

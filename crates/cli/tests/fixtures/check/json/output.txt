@@ -1,0 +1,8 @@
+status 1
+
+=== stdout
+{"code":"1000","labels":[{"end":{"column":25,"line":2},"message":null,"path":"a.luau","primary":true,"start":{"column":20,"line":2}}],"message":"Expected this to be 'number', but got 'string'","severity":"error"}
+
+=== stderr
+Checked 2 files in TIME
+  1 error.

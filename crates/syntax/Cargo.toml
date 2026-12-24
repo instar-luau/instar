@@ -1,0 +1,24 @@
+[package]
+name = "instar-syntax"
+version.workspace = true
+edition.workspace = true
+description = "Parsed Luau files with resolved names"
+repository.workspace = true
+license.workspace = true
+
+[[test]]
+harness = false
+name = "fixtures"
+
+[dependencies]
+line-index.workspace = true
+thiserror.workspace = true
+vermis.workspace = true
+yoke.workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+instar-fixtures.workspace = true
+
+[lints]
+workspace = true

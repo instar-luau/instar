@@ -1,0 +1,5 @@
+7: Expression
+  measure Binding parentheses Inside: (text: string): number input.luau:25..32 [function]
+  size Binding: number input.luau:80..84
+9: Property
+  inner Property: number input.luau:97..97

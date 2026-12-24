@@ -1,0 +1,10 @@
+input.luau
+--!strict
+local players = game:GetService("Players")
+local maximum: string = players.MaxPlayers
+                        ^^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+local unknown = game:GetService("Unknown")
+                                ^^^^^^^^^ Roblox has no service `Unknown`.
+local part = game:GetService("Part")
+                             ^^^^^^ Roblox has no service `Part`.
+

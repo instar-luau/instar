@@ -1,0 +1,2 @@
+method = "textDocument/signatureHelp"
+capabilities = { textDocument = { signatureHelp = { signatureInformation = { parameterInformation = { labelOffsetSupport = true } } } } }

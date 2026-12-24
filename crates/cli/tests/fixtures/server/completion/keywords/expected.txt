@@ -1,3 +1,0 @@
-local -> local
-const -> const
-do -> do

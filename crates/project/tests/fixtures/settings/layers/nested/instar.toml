@@ -1,0 +1,10 @@
+roblox = "plugin"
+globals = ["inner"]
+
+[format]
+line_ending = "crlf"
+indent = "tabs"
+
+[lint]
+prefer_const = "info"
+divide_by_zero = {}

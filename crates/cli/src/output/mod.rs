@@ -1,16 +1,19 @@
-mod delivery;
 mod diagnostics;
-mod highlight;
-mod logging;
+mod highlighting;
+mod json;
+mod log;
 mod preview;
 mod progress;
 mod publication;
+mod source;
 mod summary;
+mod terminal;
 
 pub(crate) use self::{
-    delivery::{generator, initialize, phase, root, styles, watching, workers},
-    diagnostics::{Validation, failure, findings, json},
+    diagnostics::failure,
+    log::log,
     progress::Progress,
     publication::publish,
-    summary::{associated, generated, interrupted, refreshed, summary, unformatted},
+    summary::summarize,
+    terminal::{Terminal, plural, relative, styles},
 };

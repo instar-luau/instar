@@ -1,0 +1,13 @@
+== 2:17
+detail: require("./library/shapes").Pair
+documentation: null
+from: library/shapes.luau
+text: |
+  local shapes2 = require("./library/shapes")
+
+  type Pair<A, B...> = shapes2.Pair<A, B...>
+
+  local shapes = 1
+  local value: Pair
+
+

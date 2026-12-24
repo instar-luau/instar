@@ -1,0 +1,45 @@
+declare extern type Part extends Instance with
+^^^^^^^ Keyword
+        ^^^^^^ Keyword
+               ^^^^ Keyword
+                    ^^^^ new Type
+                         ^^^^^^^ Keyword
+                                 ^^^^^^^^ Type
+                                          ^^^^ Keyword
+	Size: number
+	^^^^ Property
+	      ^^^^^^ Type
+	function Move(self, by: number): ()
+	^^^^^^^^ Keyword
+	         ^^^^ new Function
+	              ^^^^ new Parameter
+	                    ^^ new Parameter
+	                        ^^^^^^ Type
+end
+^^^ Keyword
+declare function print(value: any): ()
+^^^^^^^ Keyword
+        ^^^^^^^^ Keyword
+                 ^^^^^ new Function
+                       ^^^^^ new Parameter
+                              ^^^ Type
+
+class Point
+^^^^^ Keyword
+      ^^^^^ new Type
+	public x: number
+	^^^^^^ Keyword
+	       ^ new Property
+	          ^^^^^^ Type
+	function length(self)
+	^^^^^^^^ Keyword
+	         ^^^^^^ new Function
+	                ^^^^ new Parameter
+		return self.x
+		^^^^^^ Keyword
+		       ^^^^ Parameter
+		            ^ Property
+	end
+	^^^ Keyword
+end
+^^^ Keyword

@@ -1,0 +1,33 @@
+Check
+  main.luau
+  old.lua
+  source/a.luau
+  source/deep/b.luau
+  vendor/kept/c.luau
+Format
+  main.luau
+  old.lua
+  source/a.luau
+  source/deep/b.luau
+  vendor/kept/c.luau
+Lint
+  main.luau
+  old.lua
+  source/a.luau
+  source/deep/b.luau
+  vendor/kept/c.luau
+Import
+  .hidden/secret.luau
+  main.luau
+  old.lua
+  source/a.luau
+  source/a.spec.luau
+  source/deep/b.luau
+  vendor/kept/c.luau
+  vendor/lib.luau
+Own
+  main.luau
+  old.lua
+  source/a.luau
+  source/deep/b.luau
+  vendor/kept/c.luau

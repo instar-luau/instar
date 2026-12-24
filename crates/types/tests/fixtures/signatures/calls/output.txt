@@ -1,0 +1,12 @@
+11:
+  math.floor(<>(n: number) -> number @luau/global/math.floor @checked (number) -> number [chosen]
+12:
+  overloaded("a", <>(value: number) -> string  (number) -> string
+  overloaded("a", <>(value: string, extra: boolean?) -> number  (string, boolean?) -> number [chosen]
+13:
+  object:move(1, <T>(by: T, ...: number) -> (T, boolean)  <T>(unknown, T, ...number) -> (T, boolean)
+14:
+  table.insert(list, <V>(t: {V}, value: V) -> () @luau/global/table.insert <V>({V}, V) -> ()
+  table.insert(list, <V>(t: {V}, pos: number, value: V) -> () @luau/global/table.insert <V>({V}, number, V) -> ()
+15:
+  print(<T...>(...: T...) -> () @luau/global/print <T...>(T...) -> () [chosen]

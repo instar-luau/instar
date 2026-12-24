@@ -1,0 +1,17 @@
+require("../part")
+        ^^^^^^^^^ library/part.luau
+require("../../library")
+        ^^^^^^^^^^^^^^^ library/init.luau
+require("../")
+        ^^^^^ library/init.luau
+
+Luau
+
+library/init.luau
+  ../../library
+
+library/part.luau
+  ../part
+
+other.luau
+  ../../other

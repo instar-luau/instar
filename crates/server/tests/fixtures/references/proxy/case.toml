@@ -1,0 +1,2 @@
+method = "textDocument/references"
+parameters = { context = { includeDeclaration = true } }

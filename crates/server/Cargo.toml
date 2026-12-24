@@ -4,29 +4,38 @@ version.workspace = true
 edition.workspace = true
 description = "Language server for Luau projects"
 repository.workspace = true
-readme.workspace = true
 license.workspace = true
-keywords.workspace = true
-categories.workspace = true
+
+[[test]]
+harness = false
+name = "answers"
 
 [dependencies]
-instar-bridge.workspace = true
-instar-core.workspace = true
+instar-assets.workspace = true
+instar-format.workspace = true
+instar-lint.workspace = true
+instar-project.workspace = true
+instar-syntax.workspace = true
+instar-types.workspace = true
+instar-watcher.workspace = true
 
-eyre.workspace = true
-globset.workspace = true
+crossbeam-channel.workspace = true
+gen-lsp-types.workspace = true
 line-index.workspace = true
-notify.workspace = true
+lsp-server.workspace = true
 pulldown-cmark.workspace = true
-pulldown-cmark-to-cmark.workspace = true
+rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-serde_path_to_error.workspace = true
-tokio.workspace = true
-tokio-util = { workspace = true, features = ["io-util"] }
-tower-lsp-server.workspace = true
-tower-service.workspace = true
+thiserror.workspace = true
 tracing.workspace = true
+vermis.workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+instar-fixtures.workspace = true
+tempfile.workspace = true
+toml.workspace = true
 
 [lints]
 workspace = true

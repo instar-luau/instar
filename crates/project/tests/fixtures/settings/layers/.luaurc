@@ -1,0 +1,1 @@
+{ "languageMode": "strict", "globals": ["shared_value"], "lint": { "*": true } }

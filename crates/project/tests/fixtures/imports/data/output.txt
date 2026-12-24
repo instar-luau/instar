@@ -1,0 +1,10 @@
+require("./config")
+        ^^^^^^^^^^ config.json
+require("./extra")
+        ^^^^^^^^^ extra.jsonc
+require("./settings")
+        ^^^^^^^^^^^^ settings.toml
+require("./values")
+        ^^^^^^^^^^ values.yaml
+
+Roblox

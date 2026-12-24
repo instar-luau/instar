@@ -1,0 +1,8 @@
+name: utf8
+functions:
+  - name: utf8.nfcnormalize
+    parameters:
+      - name: str
+        type: string
+    returns:
+      - type: string

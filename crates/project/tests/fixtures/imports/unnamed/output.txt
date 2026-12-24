@@ -1,0 +1,11 @@
+return require("./")
+               ^^^^ init.luau
+
+Roblox
+
+init.luau
+  ./
+  script.Parent
+
+other.luau
+  no path

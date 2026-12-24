@@ -1,0 +1,5 @@
+--!nolint LocalUnused
+local a = 1
+if x then
+^^^^^^^^^ empty_if: This branch does nothing.
+end

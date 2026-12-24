@@ -1,0 +1,4 @@
+method = "workspace/willRenameFiles"
+
+[moves]
+"library/old.luau" = "library/new.luau"

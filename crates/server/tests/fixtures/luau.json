@@ -1,0 +1,39 @@
+{
+	"@luau/global/print": {
+		"documentation": "Prints all provided values.\n\n[Learn more](https://luau.org/library#print)"
+	},
+	"@luau/global/math": {
+		"documentation": "Math functions."
+	},
+	"@luau/global/math.floor": {
+		"documentation": "Rounds down.\n\n[Learn more](https://luau.org/library#floor)",
+		"params": [
+			{
+				"name": "n",
+				"documentation": "@luau/global/math.floor/param/0"
+			}
+		],
+		"returns": [
+			"@luau/global/math.floor/return/0"
+		]
+	},
+	"@luau/global/math.floor/param/0": {
+		"documentation": "Number to round."
+	},
+	"@luau/global/math.floor/return/0": {
+		"documentation": "Largest integer that is not above `n`."
+	},
+	"@luau/global/string.rep": {
+		"documentation": "Repeats a string.",
+		"params": [
+			{
+				"name": "s",
+				"documentation": "Text to repeat."
+			},
+			{
+				"name": "n",
+				"documentation": "Number of times."
+			}
+		]
+	}
+}

@@ -1,0 +1,40 @@
+{
+	"@roblox/global/workspace": {
+		"documentation": "@roblox/globaltype/Workspace"
+	},
+	"@roblox/globaltype/Workspace": {
+		"documentation": "Holds the 3D world."
+	},
+	"@roblox/globaltype/Part": {
+		"documentation": "Brick."
+	},
+	"@roblox/globaltype/Part.Position": {
+		"documentation": "Where the part is."
+	},
+	"@roblox/globaltype/Instance.Destroy": {
+		"documentation": "Removes the instance for good.",
+		"params": [
+			{
+				"name": "self",
+				"documentation": "The instance."
+			}
+		]
+	},
+	"@roblox/globaltype/Instance.FindFirstChild": {
+		"documentation": "Returns a child.",
+		"params": [
+			{
+				"name": "self",
+				"documentation": "The parent."
+			},
+			{
+				"name": "name",
+				"documentation": "Name of the child."
+			},
+			{
+				"name": "recursive",
+				"documentation": "Whether to search below children."
+			}
+		]
+	}
+}

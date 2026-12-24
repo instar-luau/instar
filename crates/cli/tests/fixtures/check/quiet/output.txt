@@ -1,0 +1,12 @@
+status 1
+
+=== stderr
+1000
+
+  error: Expected this to be 'number', but got 'string'
+   ,-[a.luau:2:20]
+ 1 | --!strict
+ 2 | local  x: number = "one"
+   :                    ^^^^^
+ 3 | return x
+   `----

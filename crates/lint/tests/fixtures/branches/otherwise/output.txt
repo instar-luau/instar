@@ -1,0 +1,57 @@
+local function f(a, b)
+	if a then
+		return 1
+	else
+	^^^^ else_after_return: Every earlier branch returns, so this does not need `else`.
+		call()
+	end
+
+	if a then
+		return 1
+	elseif b then
+		call()
+	else
+		call()
+	end
+
+	if not a then
+	   ^^^^^ negated_condition: Swap the branches and remove `not`.
+		call()
+	else
+		other()
+	end
+
+	if not a then
+		call()
+	end
+
+	if not a then
+		call()
+	elseif b then
+		other()
+	else
+		call()
+	end
+
+	local x
+	if a then
+	^^^^^^^^^ if_expression_assignment: Both branches assign the same local. Assign an `if` expression instead.
+		x = 1
+	else
+		x = 2
+	end
+
+	if a then
+		global = 1
+	else
+		global = 2
+	end
+
+	if a then
+		x = 1
+	else
+		b = 2
+	end
+
+	return x, b
+end

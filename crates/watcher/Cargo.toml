@@ -1,0 +1,17 @@
+[package]
+name = "instar-watcher"
+version.workspace = true
+edition.workspace = true
+description = "Notices changes in the files of Luau projects"
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+instar-project.workspace = true
+
+notify.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

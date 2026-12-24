@@ -1,0 +1,5 @@
+-- format: off
+do
+	-- format: on
+	^^^^^^^^^^^^^ format error: Place this comment in the same block as `off`.
+end

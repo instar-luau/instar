@@ -1,0 +1,38 @@
+[package]
+name = "instar-types"
+version.workspace = true
+edition.workspace = true
+description = "Type checking of Luau projects"
+repository.workspace = true
+license.workspace = true
+
+[[test]]
+harness = false
+name = "check"
+
+[[test]]
+harness = false
+name = "view"
+
+[dependencies]
+cxx.workspace = true
+instar-project.workspace = true
+instar-syntax.workspace = true
+libmimalloc-sys.workspace = true
+line-index.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+datatest-stable.workspace = true
+instar-fixtures.workspace = true
+tempfile.workspace = true
+
+[build-dependencies]
+cmake.workspace = true
+cxx-build.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,199 @@
+== 10:11
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    left: number
+    ```
+range: input.luau:10:9 "left"
+
+== 14:17
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    type Point = {
+        x: number,
+        y: number
+    }
+    ```
+
+    ---
+
+    Point in the plane.
+range: input.luau:14:15 "Point"
+
+== 21:8
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    local function add(left: number, right: number): number
+    ```
+
+    ---
+
+    Adds numbers.
+
+    ### Parameters
+
+    - `left` — First number.
+    - `right` — Second number.
+
+    ### Returns
+
+    Their sum.
+range: input.luau:21:7 "add"
+
+== 21:20
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    local origin: Point
+    ```
+
+    ---
+
+    Where things start.
+range: input.luau:21:18 "origin"
+
+== 21:25
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    Point.x: number
+    ```
+range: input.luau:21:25 "x"
+
+== 21:30
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    const limit: number
+    ```
+range: input.luau:21:28 "limit"
+
+== 21:38
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    string
+    ```
+range: input.luau:21:35 "\"text\""
+
+== 21:45
+contents:
+  kind: markdown
+  value: |
+    **math**
+
+    ---
+
+    Math functions.
+range: input.luau:21:43 "math"
+
+== 21:50
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function math.floor(n: number): number
+    ```
+
+    ---
+
+    Rounds down.
+
+    ### Parameters
+
+    - `n` — Number to round.
+
+    ### Returns
+
+    Largest integer that is not above `n`.
+
+    [Learn more](https://luau.org/library#floor)
+range: input.luau:21:48 "floor"
+
+== 22:10
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function origin.move(by: number): ()
+    ```
+
+    ---
+
+    Moves things.
+range: input.luau:22:8 "move"
+
+== 23:22
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function string:rep(_: number): string
+    ```
+
+    ---
+
+    Repeats a string.
+
+    ### Parameters
+
+    - `s` — Text to repeat.
+    - `n` — Number of times.
+range: input.luau:23:20 "rep"
+
+== 25:9
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function floor(n: number): number
+    ```
+
+    ---
+
+    Rounds down.
+
+    ### Parameters
+
+    - `n` — Number to round.
+
+    ### Returns
+
+    Largest integer that is not above `n`.
+
+    [Learn more](https://luau.org/library#floor)
+range: input.luau:25:7 "floor"
+
+== 25:20
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function print<T...>(...: T...): ()
+    ```
+
+    ---
+
+    Prints all provided values.
+
+    [Learn more](https://luau.org/library#print)
+range: input.luau:25:17 "print"
+
+== 25:28
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    local text: string
+    ```
+range: input.luau:25:24 "text"
+

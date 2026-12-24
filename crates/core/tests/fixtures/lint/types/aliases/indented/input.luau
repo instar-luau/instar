@@ -1,3 +1,0 @@
-type Value =
-    First
-    | Second

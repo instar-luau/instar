@@ -1,0 +1,63 @@
+== 2:8
+-
+  diagnostics:
+    -
+      code: unused_variable
+      message: Variable `unused` is never used.
+      range: input.luau:2:8 "unused"
+      severity: 2
+      source: instar
+      tags:
+        - 1
+  edit:
+    input.luau: |
+      local function main()
+      end
+      
+      main()
+
+  isPreferred: true
+  kind: quickfix
+  title: Remove `unused`
+-
+  diagnostics:
+    -
+      code: unused_variable
+      message: Variable `unused` is never used.
+      range: input.luau:2:8 "unused"
+      severity: 2
+      source: instar
+      tags:
+        - 1
+  edit:
+    input.luau: |
+      local function main()
+      	local _unused = 1
+      end
+      
+      main()
+
+  kind: quickfix
+  title: Rename to `_unused`
+-
+  diagnostics:
+    -
+      code: unused_variable
+      message: Variable `unused` is never used.
+      range: input.luau:2:8 "unused"
+      severity: 2
+      source: instar
+      tags:
+        - 1
+  edit:
+    input.luau: |
+      local function main()
+      	-- instar-lint ignore unused_variable
+      	local unused = 1
+      end
+      
+      main()
+
+  kind: quickfix
+  title: Disable `unused_variable` for this statement
+

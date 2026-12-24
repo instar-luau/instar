@@ -1,0 +1,16 @@
+input.luau
+--!strict
+local other = require("./other")
+              ^^^^^^^^^^^^^^^^^^ Cyclic dependencies are only supported if all modules in the cycle use 'export' syntax. The following modules do not use 'export': other.luau, input.luau
+
+return { value = 1, other = other }
+
+other.luau
+--!strict
+local input = require("./input")
+              ^^^^^^^^^^^^^^^^^^ Cyclic dependencies are only supported if all modules in the cycle use 'export' syntax. The following modules do not use 'export': input.luau, other.luau
+
+local value: string = input.value
+
+return { value = value }
+

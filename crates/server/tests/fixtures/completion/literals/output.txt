@@ -1,0 +1,7 @@
+== 3:6
+choice -> "choice" "alpha" | "beta"
+"alpha" -> "\"alpha\"" "alpha" | "beta"
+"beta" -> "\"beta\"" "alpha" | "beta"
+assert -> "assert()" function assert<T>(_: T, _: string?): intersect<T, ~(false?)>
+...
+

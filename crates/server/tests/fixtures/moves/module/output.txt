@@ -1,0 +1,9 @@
+input.luau: |
+  local first = require("./library/new")
+  local second = require('./library/new')
+  local path = "./library/old"
+  local third = require("./library/new")
+  local other = require("./library/other")
+  print(first, second, third, other)
+
+

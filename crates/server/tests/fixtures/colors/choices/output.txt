@@ -1,0 +1,16 @@
+-
+  label: Color3.fromRGB(255, 51, 0)
+  textEdit:
+    newText: Color3.fromRGB(255, 51, 0)
+    range: input.luau:2:11 "Color3.fromRGB(255, 128, 0)"
+-
+  label: Color3.new(1, 0.2, 0)
+  textEdit:
+    newText: Color3.new(1, 0.2, 0)
+    range: input.luau:2:11 "Color3.fromRGB(255, 128, 0)"
+-
+  label: Color3.fromHex("#ff3300")
+  textEdit:
+    newText: Color3.fromHex("#ff3300")
+    range: input.luau:2:11 "Color3.fromRGB(255, 128, 0)"
+

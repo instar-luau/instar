@@ -1,0 +1,21 @@
+5: Property
+  move Property parentheses Inside: (self: any, by: number): () input.luau:61..65 [function]
+  x Property: number input.luau:43..44
+  y Property: string input.luau:50..51
+6: Property
+  byte Property parentheses Inside [method]: (_: string, _: number?, _: number?): ...number in typeof(string) @luau/global/string.byte [function]
+  find Property parentheses Inside [method]: (_: string, _: string, _: number?, _: boolean?): (number?, number?, ...string) in typeof(string) @luau/global/string.find [function]
+  format Property parentheses Inside [method]: (_: string, ...: unknown): string in typeof(string) @luau/global/string.format [function]
+  gmatch Property parentheses Inside [method]: (_: string): () -> (...string) in typeof(string) @luau/global/string.gmatch [function] [method]
+  gsub Property parentheses Inside [method]: (_: string, _: ((string) -> string) | string | {⏎    [string]: string⏎}, _: number?): (string, number) in typeof(string) @luau/global/string.gsub [function] [method]
+  len Property parentheses After [method]: (): number in typeof(string) @luau/global/string.len [function] [method]
+  lower Property parentheses After [method]: (_: string): string in typeof(string) @luau/global/string.lower [function]
+  match Property parentheses Inside [method]: (_: string, _: string, _: number?): ...string in typeof(string) @luau/global/string.match [function]
+  pack Property parentheses Inside [method]: (_: string, ...: unknown): string in typeof(string) @luau/global/string.pack [function]
+  packsize Property parentheses After [method]: (): number in typeof(string) @luau/global/string.packsize [function] [method]
+  rep Property parentheses Inside [method]: (_: number): string in typeof(string) @luau/global/string.rep [function] [method]
+  reverse Property parentheses After [method]: (_: string): string in typeof(string) @luau/global/string.reverse [function]
+  split Property parentheses Inside [method]: (_: string?): {string} in typeof(string) @luau/global/string.split [function] [method]
+  sub Property parentheses Inside [method]: (_: number, _: number?): string in typeof(string) @luau/global/string.sub [function] [method]
+  unpack Property parentheses Inside [method]: (_: string, _: string, _: number?): ...unknown in typeof(string) @luau/global/string.unpack [function]
+  upper Property parentheses After [method]: (_: string): string in typeof(string) @luau/global/string.upper [function]

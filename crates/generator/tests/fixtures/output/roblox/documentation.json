@@ -1,0 +1,179 @@
+{
+  "@roblox/enum/Material": {
+    "documentation": "Look of a surface.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/enums/Material)"
+  },
+  "@roblox/enum/Material.First": {
+    "documentation": "The first.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/enums/Material#First)"
+  },
+  "@roblox/global/BrickColor": {
+    "documentation": "White\n\nGrey\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/BrickColor)"
+  },
+  "@roblox/global/CFrame": {},
+  "@roblox/global/Color3": {},
+  "@roblox/global/Enum": {},
+  "@roblox/global/RBXScriptConnection": {},
+  "@roblox/global/Vector2": {},
+  "@roblox/global/Vector3": {
+    "documentation": "Three numbers.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/Vector3)"
+  },
+  "@roblox/global/Vector3.new": {
+    "overloads": {
+      "() -> Vector3": "@roblox/global/Vector3.new/overload/1",
+      "(number, number, number) -> Vector3": "@roblox/global/Vector3.new/overload/0"
+    }
+  },
+  "@roblox/global/Vector3.new/overload/0": {
+    "documentation": "Creates one from numbers.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/Vector3#new)",
+    "params": [
+      {
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/0",
+        "name": "x"
+      },
+      {
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/1",
+        "name": "y"
+      },
+      {
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/2",
+        "name": "z"
+      }
+    ]
+  },
+  "@roblox/global/Vector3.new/overload/0/param/0": {},
+  "@roblox/global/Vector3.new/overload/0/param/1": {},
+  "@roblox/global/Vector3.new/overload/0/param/2": {},
+  "@roblox/global/Vector3.new/overload/1": {
+    "documentation": "Creates an empty one."
+  },
+  "@roblox/global/Vector3.zero": {},
+  "@roblox/global/task": {
+    "documentation": "Scheduler.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/libraries/task)"
+  },
+  "@roblox/global/task.wait": {
+    "returns": [
+      "@roblox/global/task.wait/return/0"
+    ]
+  },
+  "@roblox/global/task.wait/return/0": {},
+  "@roblox/global/tick": {
+    "returns": [
+      "@roblox/global/tick/return/0"
+    ]
+  },
+  "@roblox/global/tick/return/0": {},
+  "@roblox/global/utf8": {},
+  "@roblox/global/utf8.nfcnormalize": {
+    "params": [
+      {
+        "documentation": "@roblox/global/utf8.nfcnormalize/param/0",
+        "name": "str"
+      }
+    ],
+    "returns": [
+      "@roblox/global/utf8.nfcnormalize/return/0"
+    ]
+  },
+  "@roblox/global/utf8.nfcnormalize/param/0": {},
+  "@roblox/global/utf8.nfcnormalize/return/0": {},
+  "@roblox/global/workspace": {},
+  "@roblox/globaltype/BrickColor": {
+    "documentation": "White\n\nGrey\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/BrickColor)"
+  },
+  "@roblox/globaltype/CFrame": {},
+  "@roblox/globaltype/Color3": {},
+  "@roblox/globaltype/Instance": {
+    "documentation": "Base of [`Part`](https://create.roblox.com/docs/reference/engine/classes/Part).\n\n[Learn more](https://create.roblox.com/docs/reference/engine/classes/Instance)"
+  },
+  "@roblox/globaltype/Instance.children": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Instance.children/param/0",
+        "name": "self"
+      }
+    ]
+  },
+  "@roblox/globaltype/Instance.children/param/0": {},
+  "@roblox/globaltype/Part": {
+    "documentation": "A [`Part`](https://create.roblox.com/docs/reference/engine/classes/Part) that is an [`instance`](https://create.roblox.com/docs/reference/engine/classes/Instance).\n\n[Learn more](https://create.roblox.com/docs/reference/engine/classes/Part)"
+  },
+  "@roblox/globaltype/Part.Material": {
+    "documentation": "Look of the surface. See [materials](https://create.roblox.com/docs/parts/materials#custom).\n\n[Learn more](https://create.roblox.com/docs/reference/engine/classes/Part#Material)"
+  },
+  "@roblox/globaltype/Part.Move": {
+    "documentation": "Moves `it` by m^(2).\n\n````luau\npart:Move(target)\n````",
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Part.Move/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Part.Move/param/1",
+        "name": "to"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Part.Move/return/0"
+    ]
+  },
+  "@roblox/globaltype/Part.Move/param/0": {},
+  "@roblox/globaltype/Part.Move/param/1": {
+    "documentation": "Destination, such as `Vector3.zero`."
+  },
+  "@roblox/globaltype/Part.Move/return/0": {
+    "documentation": "Nothing."
+  },
+  "@roblox/globaltype/RBXScriptConnection": {},
+  "@roblox/globaltype/Vector2": {},
+  "@roblox/globaltype/Vector3": {
+    "documentation": "Three numbers.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/Vector3)"
+  },
+  "@roblox/globaltype/Vector3.Dot": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Vector3.Dot/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.Dot/param/1",
+        "name": "other"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Vector3.Dot/return/0"
+    ]
+  },
+  "@roblox/globaltype/Vector3.Dot/param/0": {},
+  "@roblox/globaltype/Vector3.Dot/param/1": {},
+  "@roblox/globaltype/Vector3.Dot/return/0": {},
+  "@roblox/globaltype/Vector3.Sample": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Vector3.Sample/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.Sample/param/1",
+        "name": "points"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.Sample/param/2",
+        "name": "material"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.Sample/param/3",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Vector3.Sample/return/0",
+      "@roblox/globaltype/Vector3.Sample/return/1"
+    ]
+  },
+  "@roblox/globaltype/Vector3.Sample/param/0": {},
+  "@roblox/globaltype/Vector3.Sample/param/1": {},
+  "@roblox/globaltype/Vector3.Sample/param/2": {},
+  "@roblox/globaltype/Vector3.Sample/param/3": {},
+  "@roblox/globaltype/Vector3.Sample/return/0": {},
+  "@roblox/globaltype/Vector3.Sample/return/1": {},
+  "@roblox/globaltype/Vector3.zero": {}
+}

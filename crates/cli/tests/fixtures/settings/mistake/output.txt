@@ -1,0 +1,26 @@
+status 2
+
+=== stdout
+roblox              = false                           default
+check.mode          = "nonstrict"                     default
+format.indent       = "tabs"                          default
+format.line_ending  = "lf"                            default
+format.quotes       = "double"                        default
+format.width        = 120                             default
+imports.binding     = "local"                         default
+imports.blank_lines = "between_groups"                default
+imports.groups      = ["alias", "relative", "other"]  default
+imports.order       = "preserve"                      default
+imports.require     = "string"                        default
+lint.preset         = "default"                       default
+
+=== stderr
+settings
+
+  error: invalid type: string "wide", expected a nonzero usize
+   ,-[ROOT/instar.toml:2:9]
+ 1 | [format]
+ 2 | width = "wide"
+   :         ^^^^^^
+ 3 | indent = 2
+   `----

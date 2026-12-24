@@ -1,0 +1,6 @@
+status 2
+
+=== stderr
+  error: Could not add the schema to `ROOT/tombi.toml`.
+  | `schemas` has an unexpected value.
+  | Expected an array of tables.

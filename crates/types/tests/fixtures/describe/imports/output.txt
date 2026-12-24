@@ -1,0 +1,12 @@
+--!strict
+local shapes = require("./shapes")
+
+local circle: shapes.Circle = shapes.create(1)
+                     ^^^^^^ {⏎    radius: number,⏎    shape: Shape⏎} shapes.luau:31..63 [namespace]
+                                     ^^^^^^ (radius: number): shapes.Circle shapes.luau:255..261 [function]
+local other: shapes.Circle = circle
+             ^^^^^^ { create: (radius: number) -> shapes.Circle } shapes.luau:253..272 [namespace]
+print(circle.radius, other.shape:name())
+             ^^^^^^ number in Circle shapes.luau:33..39
+                           ^^^^^ Shape in Circle shapes.luau:49..54 [namespace]
+                                 ^^^^ (self: Shape): string in Shape shapes.luau:79..83 [function]

@@ -1,0 +1,47 @@
+require("./neighbor")
+        ^^^^^^^^^^^^ target.luau
+require("./disk")
+        ^^^^^^^^ nothing
+require("@self/child")
+        ^^^^^^^^^^^^^ child.luau
+require("../shared")
+        ^^^^^^^^^^^ shared.luau
+require("@game/Modules/neighbor")
+        ^^^^^^^^^^^^^^^^^^^^^^^^ target.luau
+require(script.Parent.neighbor)
+        ^^^^^^^^^^^^^^^^^^^^^^ target.luau
+require("@escape/disk")
+        ^^^^^^^^^^^^^^ nothing
+require("./duplicate")
+        ^^^^^^^^^^^^^ nothing
+require("./neighbor.luau")
+        ^^^^^^^^^^^^^^^^^ nothing
+
+Roblox
+
+child.luau
+  @self/child
+  script:WaitForChild("child")
+
+disk.luau
+  no path
+
+duplicate.luau
+  no path
+
+first.luau
+  no path
+
+neighbor.luau
+  no path
+
+second.luau
+  no path
+
+shared.luau
+  ../shared
+  game:WaitForChild("shared")
+
+target.luau
+  ./neighbor
+  script.Parent:WaitForChild("neighbor")

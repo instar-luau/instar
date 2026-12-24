@@ -1,0 +1,2 @@
+method = "textDocument/foldingRange"
+capabilities = { textDocument = { foldingRange = { lineFoldingOnly = true, rangeLimit = 2, foldingRangeKind = { valueSet = ["comment"] } } } }

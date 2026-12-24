@@ -1,0 +1,11 @@
+[package]
+name = "instar-fixtures"
+version.workspace = true
+edition.workspace = true
+description = "Test cases kept in files"
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

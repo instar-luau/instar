@@ -1,6 +1,0 @@
-{
-  "method": "textDocument/rename",
-  "params": {
-    "newName": "performTask"
-  }
-}

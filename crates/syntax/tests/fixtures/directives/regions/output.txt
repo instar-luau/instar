@@ -1,0 +1,20 @@
+if a then
+	-- format: off
+	              ^ to line 4: format off
+	b( )
+	c( )
+	-- format: on
+	d()
+end
+
+do
+	-- format: off
+	              ^ format off
+	-- format: on
+end
+
+return {
+	-- format: off
+	              ^ format off
+	-- format: on
+}

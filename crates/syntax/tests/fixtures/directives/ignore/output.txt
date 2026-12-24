@@ -1,0 +1,12 @@
+-- instar-lint ignore first, second
+local a = 1
+^^^^^^^^^^^ lint off first second
+local b = 2
+
+return {
+	a = 1,
+	-- format: ignore
+	b  =  2,
+	^^^^^^^ format off
+	c = 3,
+}

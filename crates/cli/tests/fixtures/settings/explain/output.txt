@@ -1,0 +1,18 @@
+status 0
+
+=== stdout
+globals             = ["shared"]                      .luaurc
+globals             = ["outer"]                       instar.toml
+roblox              = false                           default
+check.mode          = "strict"                        .luaurc
+format.indent       = 4                               instar.toml
+format.line_ending  = "lf"                            default
+format.quotes       = "double"                        default
+format.width        = 120                             default
+imports.binding     = "const"                         matches the code
+imports.blank_lines = "between_groups"                default
+imports.groups      = ["alias", "relative", "other"]  default
+imports.order       = "preserve"                      default
+imports.require     = "string"                        matches the code
+lint.mixed_table    = "warn"                          instar.toml
+lint.preset         = "default"                       default

@@ -1,0 +1,70 @@
+-
+  kind: 13
+  name: first
+  range: input.luau:4:1 "local first = require(\"./part\")"
+  selectionRange: input.luau:4:7 "first"
+-
+  kind: 13
+  name: second
+  range: input.luau:5:1 "local second = require(\"./part\").value"
+  selectionRange: input.luau:5:7 "second"
+-
+  children:
+    -
+      kind: 7
+      name: size
+      range: input.luau:7:16 "size: number"
+      selectionRange: input.luau:7:16 "size"
+    -
+      kind: 7
+      name: name
+      range: input.luau:7:30 "name: string"
+      selectionRange: input.luau:7:30 "name"
+  kind: 11
+  name: Shape
+  range: input.luau:7:1 "type Shape = { size: number, name: string }"
+  selectionRange: input.luau:7:6 "Shape"
+-
+  kind: 12
+  name: area
+  range: input.luau:10:1 "const function area(shape: Shape): number\n\treturn shape.size\nend"
+  selectionRange: input.luau:10:16 "area"
+-
+  children:
+    -
+      kind: 13
+      name: inner
+      range: input.luau:15:2 "local inner = by"
+      selectionRange: input.luau:15:8 "inner"
+  kind: 12
+  name: first.scale
+  range: input.luau:14:1 "function first.scale(self: any, by: number)\n\tlocal inner = by\n\treturn inner\nend"
+  selectionRange: input.luau:14:10 "first.scale"
+-
+  kind: 6
+  name: first:grow
+  range: input.luau:19:1 "function first:grow() end"
+  selectionRange: input.luau:19:10 "first:grow"
+-
+  children:
+    -
+      kind: 7
+      name: width
+      range: input.luau:23:2 "width = 10"
+      selectionRange: input.luau:23:2 "width"
+    -
+      children:
+        -
+          kind: 13
+          name: nested
+          range: input.luau:25:3 "local nested = 1"
+          selectionRange: input.luau:25:9 "nested"
+      kind: 12
+      name: callback
+      range: input.luau:24:2 "callback = function()\n\t\tlocal nested = 1\n\tend"
+      selectionRange: input.luau:24:2 "callback"
+  kind: 13
+  name: settings
+  range: input.luau:22:1 "local settings = {\n\twidth = 10,\n\tcallback = function()\n\t\tlocal nested = 1\n\tend,\n\t[\"quoted\"] = true,\n}"
+  selectionRange: input.luau:22:7 "settings"
+

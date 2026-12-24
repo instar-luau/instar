@@ -1,0 +1,31 @@
+local Module = require("module")
+               ^^^^^^^ Read global Value
+type A<T, U...> = (T, U...) -> A<T>
+                   ^ Inspect Generic from line 2
+                      ^ Inspect Pack from line 2
+                               ^ Inspect Alias from line 2
+                                 ^ Inspect Generic from line 2
+type B = Module.Item | Other
+         ^^^^^^ Inspect Variable from line 1
+                       ^^^^^ Inspect global Type
+type C = typeof(Module)
+                ^^^^^^ Inspect Variable from line 1
+
+local function f<T>(value: T): T
+                           ^ Inspect Generic from line 6
+                               ^ Inspect Generic from line 6
+	return value :: T
+	       ^^^^^ Read Parameter from line 6
+	                ^ Inspect Generic from line 6
+end
+
+type function g(t)
+	return t, Module
+	       ^ Read Parameter from line 10
+	          ^^^^^^ Read Variable from line 1
+end
+
+local h: C = f<<B>>(1)
+         ^ Inspect Alias from line 4
+             ^ Read Function from line 6
+                ^ Inspect Alias from line 3

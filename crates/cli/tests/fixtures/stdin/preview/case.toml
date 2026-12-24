@@ -1,0 +1,2 @@
+arguments = ["format", "-", "--preview"]
+stdin = "local  x=1"

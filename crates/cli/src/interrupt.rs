@@ -1,29 +1,21 @@
-use std::{
-    io::{self, ErrorKind},
-    sync::LazyLock,
-    time::Duration,
-};
+use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
 use eyre::{Result, WrapErr as _};
-use tokio_util::sync::CancellationToken;
 
-pub(super) const INTERVAL: Duration = Duration::from_millis(100);
+static REPLACEMENTS: RwLock<()> = RwLock::new(());
 
-pub(super) static CANCELLATION: LazyLock<CancellationToken> = LazyLock::new(CancellationToken::new);
+pub(crate) fn listen(status: i32, notify: impl Fn() + Send + 'static) -> Result<()> {
+    ctrlc::set_handler(move || {
+        let _replacements = REPLACEMENTS.write().unwrap_or_else(PoisonError::into_inner);
+        notify();
 
-pub(super) fn initialize() -> Result<()> {
-    ctrlc::set_handler(|| CANCELLATION.cancel())
-        .wrap_err("Could not initialize interrupt handling.")
+        // SAFETY: This only ends the process. It skips the cleanup of native code, which other
+        // threads are still running.
+        unsafe { libc::_exit(status) }
+    })
+    .wrap_err("Could not listen for interrupts.")
 }
 
-pub(super) fn is_requested() -> bool {
-    CANCELLATION.is_cancelled()
-}
-
-pub(super) fn check() -> Result<()> {
-    if is_requested() {
-        Err(io::Error::from(ErrorKind::Interrupted).into())
-    } else {
-        Ok(())
-    }
+pub(crate) fn delay() -> RwLockReadGuard<'static, ()> {
+    REPLACEMENTS.read().unwrap_or_else(PoisonError::into_inner)
 }

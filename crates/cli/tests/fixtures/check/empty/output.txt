@@ -1,0 +1,5 @@
+status 0
+
+=== stderr
+Checked 0 files in TIME
+  No files selected.

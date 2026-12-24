@@ -144,10 +144,10 @@ test("keeps client settings local while preserving server configuration", async 
         };
 
         const settings = {
-            diagnostic_scope: "workspace",
-            completion_snippets: false,
-            import: { enabled: false },
-            hints: { parameter_names: false },
+            diagnostics: "project",
+            snippets: false,
+            imports: "off",
+            hints: { parameters: false },
         };
 
         const values = [

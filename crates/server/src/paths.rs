@@ -1,83 +1,75 @@
-use std::path::{Component, Path, PathBuf};
+use gen_lsp_types::{CompletionItem, CompletionItemKind};
 
-use tower_lsp_server::jsonrpc::{Error, Result};
+use super::{Result, completion::Place, literal::Literal};
 
-use crate::error::failure;
+pub(crate) fn complete(place: &Place<'_>, literal: &Literal) -> Result<Vec<CompletionItem>> {
+    let project = &place.snapshot.project;
+    let navigator = project.navigator();
+    let text = place.file.text();
+    let typed = &text[literal.range.start..place.offset];
 
-pub(crate) fn is_intersecting(left: &Path, right: &Path) -> bool {
-    left.starts_with(right) || right.starts_with(left)
-}
-
-pub(crate) fn destination(path: &Path) -> Result<PathBuf> {
-    let path = lexical(path)?;
-
-    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
-        return Err(Error::invalid_params(
-            "File rename destination has no name.",
-        ));
+    let Some(module) = project.modules(place.path)?.into_iter().next() else {
+        return Ok(Vec::new());
     };
 
-    Ok(identity(parent)?.join(name))
-}
+    let Some(separator) = typed.rfind('/') else {
+        let starts = ["./", "../", "@self"].map(ToOwned::to_owned);
 
-pub(crate) fn identity(path: &Path) -> Result<PathBuf> {
-    let normalized = lexical(path)?;
-    let mut ancestor = normalized.as_path();
-    let mut remainder = Vec::new();
+        let aliases = navigator
+            .aliases(&module)?
+            .into_iter()
+            .map(|alias| format!("@{alias}"));
 
-    while !ancestor.try_exists().map_err(failure)? {
-        let (Some(parent), Some(name)) = (ancestor.parent(), ancestor.file_name()) else {
-            return Err(Error::invalid_params(
-                "File operation path has no existing ancestor.",
-            ));
-        };
-
-        remainder.push(name);
-        ancestor = parent;
-    }
-
-    let mut canonical = ancestor.canonicalize().map_err(failure)?;
-
-    for component in remainder.into_iter().rev() {
-        canonical.push(component);
-    }
-
-    lexical(&canonical)
-}
-
-pub(crate) fn lexical(path: &Path) -> Result<PathBuf> {
-    if !path.is_absolute() || path.to_str().is_none_or(|path| path.contains('\0')) {
-        return Err(Error::invalid_params(
-            "File operation paths must be absolute UTF-8 paths without null characters.",
-        ));
-    }
-
-    let mut normalized = PathBuf::new();
-
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-
-            Component::ParentDir => {
-                normalized.pop();
-            }
-
-            component => normalized.push(component.as_os_str()),
-        }
-    }
-
-    let text = normalized
-        .to_str()
-        .ok_or_else(|| Error::invalid_params("File operation path is not UTF-8."))?;
-
-    #[cfg(windows)]
-    let text = if let Some(network) = text.strip_prefix(r"\\?\UNC\") {
-        format!("//{}", network.replace('\\', "/"))
-    } else {
-        text.strip_prefix(r"\\?\")
-            .unwrap_or(text)
-            .replace('\\', "/")
+        return Ok(starts
+            .into_iter()
+            .chain(aliases)
+            .map(|start| CompletionItem {
+                kind: Some(CompletionItemKind::Folder),
+                text_edit: Some(place.edit(&literal.range, literal.escape(&start))),
+                sort_text: Some(start.clone()),
+                label: start,
+                ..CompletionItem::default()
+            })
+            .collect());
     };
 
-    Ok(PathBuf::from(text))
+    let directory = &typed[..=separator];
+    let start = literal.range.start + separator + 1;
+
+    let end = text[place.offset..literal.range.end]
+        .find('/')
+        .map_or(literal.range.end, |length| place.offset + length);
+
+    let mut items: Vec<_> = navigator
+        .suggestions(&module, directory)?
+        .into_iter()
+        .map(|found| CompletionItem {
+            kind: Some(if found.module.is_some() {
+                CompletionItemKind::Module
+            } else {
+                CompletionItemKind::Folder
+            }),
+            detail: found
+                .module
+                .map(|module| place.snapshot.relative(&module.path)),
+            text_edit: Some(place.edit(&(start..end), literal.escape(&found.name))),
+            sort_text: Some(found.name.clone()),
+            label: found.name,
+            ..CompletionItem::default()
+        })
+        .collect();
+
+    if directory.split_terminator('/').all(|part| part == "..") {
+        items.push(CompletionItem {
+            label: "..".to_owned(),
+            kind: Some(CompletionItemKind::Folder),
+            text_edit: Some(place.edit(&(start..end), "..".to_owned())),
+            sort_text: Some("~".to_owned()),
+            ..CompletionItem::default()
+        });
+    }
+
+    items.sort_by(|left, right| left.sort_text.cmp(&right.sort_text));
+
+    Ok(items)
 }

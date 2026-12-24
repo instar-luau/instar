@@ -1,0 +1,8 @@
+status 2
+
+=== stderr
+error: Stdin can only be read once. Pass a single `-`.
+
+Usage: instar [OPTIONS] <COMMAND>
+
+For more information, try '--help'.

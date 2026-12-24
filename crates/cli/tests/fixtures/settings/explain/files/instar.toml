@@ -1,0 +1,7 @@
+globals = ["outer"]
+
+[format]
+indent = 4
+
+[lint]
+mixed_table = "warn"

@@ -1,0 +1,13 @@
+-
+  range: input.luau:2:22 "\"./part\""
+  target: ROOT/part.luau
+-
+  range: input.luau:1:9 "https://luau.org/library#math"
+  target: https://luau.org/library#math
+-
+  range: input.luau:1:45 "http://example.com/a_(b)"
+  target: http://example.com/a_(b)
+-
+  range: input.luau:4:18 "https://roblox.com/x"
+  target: https://roblox.com/x
+

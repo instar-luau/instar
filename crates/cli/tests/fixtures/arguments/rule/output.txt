@@ -1,0 +1,6 @@
+status 2
+
+=== stderr
+error: invalid value 'nope' for '--rule <RULE>...': There is no lint rule with this name.
+
+For more information, try '--help'.

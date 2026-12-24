@@ -1,0 +1,3 @@
+schemas = [
+  { include = ["a.toml"] },
+]

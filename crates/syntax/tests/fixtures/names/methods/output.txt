@@ -1,0 +1,9 @@
+function object.a(self) return self end
+         ^^^^^^ Read global Value
+                               ^^^^ Read Parameter from line 1
+function object:b() return self end
+         ^^^^^^ Read global Value
+                           ^^^^ Read Receiver from self
+print(self)
+^^^^^ Read global Value
+      ^^^^ Read global Value

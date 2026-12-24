@@ -1,0 +1,16 @@
+input.luau
+--!strict
+local grass: Enum.Material = Enum.Material.Grass
+local wrong: Enum.Material = Enum.Shape.Ball
+                             ^^^^^^^^^^^^^^^ Expected this to be 'Enum.Material', but got 'Enum.Shape'
+local missing = Enum.Material.Unknown
+                ^^^^^^^^^^^^^^^^^^^^^ Key 'Unknown' not found in external type 'typeof(Enum.Material)'
+local items: never = Enum.Material:GetEnumItems()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'{Enum.Material}'
+local found: never = Enum.Shape:FromName("Ball")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'Enum.Shape?';  this is because  	 * `Enum.Shape` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local value: string = Enum.Shape.Ball.Value
+                      ^^^^^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+local item: EnumItem = grass
+local collection: Enum = Enum.Material
+

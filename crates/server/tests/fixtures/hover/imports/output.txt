@@ -1,0 +1,46 @@
+== 3:25
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    type shapes.Circle = {
+        radius: number
+    }
+    ```
+range: input.luau:3:22 "Circle"
+
+== 3:42
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function shapes.create(radius: number): shapes.Circle
+    ```
+
+    ---
+
+    Makes a circle.
+range: input.luau:3:38 "create"
+
+== 4:17
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    Circle.radius: number
+    ```
+
+    ---
+
+    Distance from the center.
+range: input.luau:4:14 "radius"
+
+== 4:25
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    local shapes: { create: (radius: number) -> shapes.Circle }
+    ```
+range: input.luau:4:22 "shapes"
+

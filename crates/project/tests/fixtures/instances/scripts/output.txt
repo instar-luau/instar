@@ -1,0 +1,20 @@
+scripts: ModuleScript source/init.luau
+  client: LocalScript source/client.client.lua
+  data: ModuleScript source/data.json
+  empty: Folder
+    note: StringValue
+  folder: Configuration
+    value: ModuleScript source/folder/value.luau
+  list: ModuleScript source/list.yaml
+  note: StringValue
+  plain: ModuleScript source/plain.lua
+  server: Script source/server.server.luau
+  service: Script source/service/init.server.luau
+    child: LocalScript source/service/child/init.client.luau
+      leaf: ModuleScript source/service/child/leaf.luau
+  settings: ModuleScript source/settings.toml
+  table: LocalizationTable
+    child: ModuleScript source/table/child.luau
+  tool: Script source/tool.plugin.luau
+  twin: ModuleScript
+  words: LocalizationTable

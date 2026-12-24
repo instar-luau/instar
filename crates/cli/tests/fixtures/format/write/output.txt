@@ -1,0 +1,19 @@
+status 1
+
+=== stderr
+format
+
+  error: Expected `ignore`, `off`, or `on`.
+   ,-[bad.luau:1:1]
+ 1 | -- format: maybe
+   : ^^^^^^^^^^^^^^^^
+ 2 | return 1
+   `----
+
+Formatted 3 files in TIME
+  1 error; 1 file changed.
+
+=== a.luau
+--!strict
+local x: number = "one"
+return x

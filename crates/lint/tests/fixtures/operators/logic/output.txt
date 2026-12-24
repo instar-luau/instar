@@ -1,0 +1,10 @@
+local a = x and y or z
+          ^^^^^^^^^^^^ and_or_conditional: This picks the last value if the middle one is falsy. Use an `if` expression.
+local b = x and nil or z
+          ^^^^^^^^^^^^^^ misleading_and_or: This always picks the last value because the middle one is falsy.
+local c = x and false or z
+          ^^^^^^^^^^^^^^^^ misleading_and_or: This always picks the last value because the middle one is falsy.
+local d = x or y and z
+local e = (x and y) or z
+          ^^^^^^^^^^^^^^ and_or_conditional: This picks the last value if the middle one is falsy. Use an `if` expression.
+local f = x and y

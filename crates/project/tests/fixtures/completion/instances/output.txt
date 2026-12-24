@@ -1,0 +1,27 @@
+@game
+@library
+
+./
+  config: source/config.json
+  folder: source/folder/init.luau
+  nested: folder
+
+../
+  library: folder
+  source: folder
+
+@self/
+
+./folder/
+  deep: source/folder/deep.luau
+
+./nested/
+  inner: folder
+
+@library/
+  shared: library/shared.luau
+
+@game/
+  ReplicatedStorage: folder
+
+./missing/

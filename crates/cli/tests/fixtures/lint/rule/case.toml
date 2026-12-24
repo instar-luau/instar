@@ -1,0 +1,1 @@
+arguments = ["lint", "--rule", "empty_if"]

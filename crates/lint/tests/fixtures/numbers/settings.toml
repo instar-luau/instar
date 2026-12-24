@@ -1,0 +1,1 @@
+rules = ["integer_parsing", "divide_by_zero", "compare_nan"]

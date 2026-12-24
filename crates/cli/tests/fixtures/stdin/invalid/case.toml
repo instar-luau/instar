@@ -1,0 +1,2 @@
+arguments = ["format", "-"]
+stdin = "local ="

@@ -1,0 +1,10 @@
+== 1:13
+detail: require("./counter")
+documentation: null
+from: counter.luau
+text: |
+  const counter = require("./counter")
+
+  print(counter)
+
+

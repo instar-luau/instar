@@ -1,0 +1,30 @@
+status 1
+
+=== stderr
+syntax
+
+  error: Expected expression.
+   ,-[a.luau:2:1]
+ 1 | local x =
+ 2 | local = 2
+   : ^^^^^
+ 3 | print(x
+   `----
+syntax
+
+  error: Expected name.
+   ,-[a.luau:2:7]
+ 1 | local x =
+ 2 | local = 2
+   :       ^
+ 3 | print(x
+   `----
+syntax
+
+  error: Expected closing arguments.
+   ,-[a.luau:4:1]
+ 3 | print(x
+   `----
+
+Formatted 1 file in TIME
+  3 errors.

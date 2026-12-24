@@ -1,0 +1,2 @@
+method = "textDocument/selectionRange"
+parameters = { positions = [{ line = 2, character = 19 }, { line = 1, character = 6 }, { line = 3, character = 3 }] }

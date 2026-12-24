@@ -1,0 +1,21 @@
+input.luau
+  60, Spaces 2, LineFeed, Single
+  Strict, globals ["shared_value", "outer"], flags {"LuauExample": Boolean(true)}
+  roblox None, security None
+  unused_variable Some(Hint)
+  prefer_const None
+  divide_by_zero None
+nested/input.luau
+  60, Tabs 4, CarriageReturnLineFeed, Single
+  Strict, globals ["shared_value", "outer", "inner"], flags {"LuauExample": Boolean(true)}
+  roblox Some(true), security Plugin
+  unused_variable Some(Hint)
+  prefer_const Some(Information)
+  divide_by_zero Some(Warning)
+nested/loose/input.luau
+  60, Tabs 4, CarriageReturnLineFeed, Single
+  NonStrict, globals ["shared_value", "other_value", "outer", "inner"], flags {"LuauExample": Boolean(true)}
+  roblox Some(true), security Plugin
+  unused_variable Some(Hint)
+  prefer_const Some(Information)
+  divide_by_zero Some(Warning)

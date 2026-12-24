@@ -1,0 +1,19 @@
+print(table.getn(list))
+      ^^^^^^^^^^ deprecated_api: `table.getn` is deprecated. Use `#` instead.
+table.foreach(list, print)
+^^^^^^^^^^^^^ deprecated_api: `table.foreach` is deprecated. Use a `for` loop instead.
+table.foreachi(list, print)
+^^^^^^^^^^^^^^ deprecated_api: `table.foreachi` is deprecated. Use a `for` loop instead.
+table.insert(list, 1)
+getfenv(1)
+^^^^^^^^^^ deprecated_api: `getfenv` is deprecated. Try `debug.info` instead.
+setfenv(2, {})
+^^^^^^^^^^^^^^ deprecated_api: `setfenv` is deprecated.
+getfenv(call)
+old()
+^^^ deprecated_api: `old` is deprecated.
+retired(1)
+^^^^^^^ deprecated_api: `retired` is deprecated. Use `current` instead. It leaks.
+legacy()
+local old = 1
+print(old)

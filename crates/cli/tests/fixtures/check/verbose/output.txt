@@ -1,0 +1,14 @@
+status 1
+
+=== stderr
+1000
+
+  error: Expected this to be 'string', but got 'number'
+   ,-[a.luau:1:19]
+ 1 | local x: string = 1
+   :                   ^
+ 2 | return x
+   `----
+
+Checked 1 file in TIME
+  1 error.

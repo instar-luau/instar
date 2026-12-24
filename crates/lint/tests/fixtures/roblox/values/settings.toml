@@ -1,0 +1,8 @@
+rules = ["roblox_incorrect_color3_new_bounds", "roblox_manual_fromscale_or_fromoffset", "roblox_prefer_get_players", "roblox_suspicious_udim2_new"]
+
+declarations = """
+declare Color3: any
+declare UDim2: any
+declare game: any
+declare workspace: any
+"""

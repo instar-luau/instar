@@ -1,0 +1,17 @@
+-
+  kind: 13
+  location: sub/other.luau:1:7 "name"
+  name: name
+-
+  kind: 7
+  location: sub/other.luau:3:10 "name"
+  name: name
+-
+  kind: 12
+  location: input.luau:1:16 "getName"
+  name: getName
+-
+  kind: 13
+  location: input.luau:2:7 "game_name"
+  name: game_name
+

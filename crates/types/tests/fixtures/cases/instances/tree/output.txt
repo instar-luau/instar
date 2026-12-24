@@ -1,0 +1,22 @@
+input.luau
+--!strict
+local folder: never = script.Parent
+                      ^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Folder'
+local sibling: never = script.Parent.sibling
+                       ^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ModuleScript'
+local module = require(script.Parent.sibling)
+local value: string = module.value
+                      ^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+local service: never = game.ReplicatedStorage
+                       ^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ReplicatedStorage'
+local through: never = game:GetService("ReplicatedStorage").shared
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Folder'
+local world: never = workspace.model
+                     ^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Folder'
+local marker: never = workspace.marker
+                      ^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Part'
+local top: never = game.Parent
+                   ^^^^^^^^^^^ Expected this to be unreachable, but got 'nil'
+local missing = script.Parent.missing
+                ^^^^^^^^^^^^^^^^^^^^^ Key 'missing' not found in external type 'Folder'
+

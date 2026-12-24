@@ -1,0 +1,13 @@
+exclude = ["vendor", "*.spec.luau"]
+
+[check]
+exclude = ["!vendor/kept"]
+
+[format]
+exclude = ["source"]
+
+[lint]
+exclude = ["source/deep"]
+
+[imports]
+exclude = ["main.luau"]

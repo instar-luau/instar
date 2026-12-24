@@ -1,0 +1,19 @@
+== 1:14
+contents:
+  kind: plaintext
+  value: |
+    function math.floor(n: number): number
+
+    Rounds down.
+
+    Parameters
+
+    - n — Number to round.
+
+    Returns
+
+    Largest integer that is not above n.
+
+    Learn more (https://luau.org/library#floor)
+range: input.luau:1:12 "floor"
+

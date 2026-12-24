@@ -1,0 +1,14 @@
+globals = ["outer"]
+
+[format]
+width = 100
+quotes = "single"
+indent = 2
+
+[lint]
+preset = "none"
+unused_variable = "error"
+prefer_const = "off"
+
+[flags]
+LuauExample = true

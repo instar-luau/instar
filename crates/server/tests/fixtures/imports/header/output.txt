@@ -1,0 +1,13 @@
+== 4:13
+detail: require("./counter")
+documentation: null
+from: counter.luau
+text: |
+  --!strict
+  -- Selects players.
+
+  local counter = require("./counter")
+
+  print(counter)
+
+

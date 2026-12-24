@@ -1,0 +1,125 @@
+6494 findings match
+
+1 extra duplicate_condition
+  snippets/Linter/946bfb4b06f62c78.luau:18: _ = (true and true) or true
+
+1 extra local_shadow
+  snippets/Parser/dda6a098e1085da7.luau:4: local Types = nil
+
+1 extra misleading_and_or
+  snippets/Linter/c5c62edeebf08982.luau:6: _ = (math.random() < 0.5 and false) or 42 -- currently ignored
+
+82 extra unused_variable
+  conformance/iflocal.luau:15: if local x = nil then
+  conformance/iflocal.luau:24: if local x = false then
+  conformance/iflocal.luau:33: if local x = nil then
+  conformance/iflocal.luau:53: if local x = nil then
+  conformance/iflocal.luau:63: if local x = nil then
+  conformance/iflocal.luau:77: if local x = nil then
+  conformance/iflocal.luau:79: elseif local y = false then
+  conformance/iflocal.luau:130: if local val = maybeGet(false) then
+  conformance/iflocal.luau:179: if local ok = pcall(function() error("boom") end) then
+  conformance/iflocal.luau:200: if local ok = xpcall(function() error("boom") end, function() handlerRan = true return "handled" end) then
+  conformance/iflocal.luau:227: if local a = multiFalsy() then
+  conformance/iflocal.luau:241: if local a = falseThenTrue() then
+  conformance/iflocal.luau:250: if const x = nil then
+  conformance/iflocal.luau:270: if local x = nil then
+  conformance/iflocal.luau:300: if local x = sideEffectNil() then
+  conformance/iflocal.luau:326: if local even = (i % 2 == 0) then
+  conformance/iflocal.luau:475: local y = if local a = falseThenTrue() then "then" else "else"
+  conformance/iflocal.luau:500: local y = if local x = false then 1 else 2
+  conformance/iter.luau:559: local sum = 0
+  conformance/tables.luau:607: local r = ''
+  conformance/whilelocal.luau:28: while local x = nil do
+  conformance/whilelocal.luau:37: while local x = false do
+  conformance/whilelocal.luau:83: while local x = true do
+  conformance/whilelocal.luau:212: while const x = nil do
+  golden/analysis/refinements/while_local_annotation_rejects_optional_source.luau:3: while local x: string = v do
+  golden/analysis/refinements/while_local_table_annotation_mismatch.luau:2: while local x: { y: number } = once and { y = "oops" } or nil do
+  snippets/AstJsonEncoder/b226e2288a7159e2.luau:1: if local x = y then end
+  snippets/AstJsonEncoder/91d5efeb24b2e76d.luau:1: if const x = y then end
+  snippets/AstJsonEncoder/3f16af9bd6114f17.luau:1: if local x: number = y then end
+  snippets/AstJsonEncoder/24361ad3f387bc40.luau:1: while local x = y do end
+  snippets/AstJsonEncoder/185736e6e36eaf1d.luau:1: while local x: number = y do end
+  snippets/AstJsonEncoder/47b88ec7159bf68f.luau:1: while const x = y do end
+  snippets/AstVisitor/70862a7a089296db.luau:2: if local a: number = foo() then return end
+  snippets/AstVisitor/892dbddd6e1f080c.luau:2: while local a: number = foo() do break end
+  snippets/AstVisitor/b079aca0d7b68c33.luau:2: while const a: number = foo() do break end
+  snippets/BytecodeCompiler/82dac388046a9152.luau:3: local res = 0
+  snippets/Compiler/b9de0dce36bce8a0.luau:2: local up: number = 2
+  snippets/Compiler/9327e699c66a312b.luau:2: local unknown = ...
+  snippets/Compiler/b4f7c60e590da7a1.luau:4: if local x = foo() then
+  snippets/Compiler/2e1c063c09bbd93a.luau:1: local a = 1 a *= 2
+  snippets/Compiler/7779fe4f9bd0211a.luau:1: local a = '' a ..= 'a'
+  snippets/Compiler/249584e7f9bf31ec.luau:1: local a = '' a ..= 'a' .. 'b'
+  snippets/Compiler/5311affea59d550e.luau:1: local a = '' a ..= 'a' .. 'b' .. 'c'
+  snippets/FragmentAutocomplete/87a4eb81f9f517f1.luau:5: if local myTest = getTester() then
+  snippets/FragmentAutocomplete/e6e7e684ca40af0e.luau:5: if local thenBinding = getTester() then
+  snippets/FragmentAutocomplete/e6e7e684ca40af0e.luau:7: elseif local elseifBinding = getTester() then
+  snippets/FragmentAutocomplete/2c753ffe0f91ec5c.luau:6: elseif local myTest = getTester() then
+  snippets/FragmentAutocomplete/204a5dcf4ab08b5a.luau:5: if local outer = getTester() then
+  snippets/FragmentAutocomplete/204a5dcf4ab08b5a.luau:6: if local inner = getTester() then
+  snippets/FragmentAutocomplete/1d3eb5c1a8dbe584.luau:5: if local myTest = getTester() then
+  snippets/FragmentAutocomplete/e13ba49844f7446b.luau:5: if local myTest = getTester() then
+  snippets/FragmentAutocomplete/e6b73ad2bd850854.luau:5: if const myTest = getTester() then
+  snippets/FragmentAutocomplete/da2cba9244187f00.luau:5: while local myTest = getTester() do
+  snippets/FragmentAutocomplete/011a8dd2f9520aa7.luau:5: while local outer = getTester() do
+  snippets/FragmentAutocomplete/011a8dd2f9520aa7.luau:6: while local inner = getTester() do
+  snippets/FragmentAutocomplete/83eec5758aef4f6d.luau:5: while local myTest = getTester() do
+  snippets/Linter/07888e4adb722d35.luau:2: local foo
+  snippets/Linter/f4644d635af6a6fc.luau:3: if local a = x then
+  snippets/Linter/f4644d635af6a6fc.luau:4: elseif local b = x then
+  snippets/Linter/f4644d635af6a6fc.luau:5: elseif const c = x then
+  snippets/Linter/6bfe52887e8f0243.luau:4: elseif local b = x then
+  snippets/Parser/3e23a8d9baa62ea9.luau:2: local v1 = 1
+  snippets/Parser/3e23a8d9baa62ea9.luau:4: local v2 = 2
+  snippets/Parser/49422cefdd032e2a.luau:2: while local x = x do
+  snippets/Parser/69279feab8ef8ccf.luau:1: if local x = getValue() then end
+  snippets/Parser/927be790e804eb10.luau:1: if local x = v then end
+  snippets/Parser/7c0753ebc55eba05.luau:1: if const x = v then end
+  snippets/Parser/0e07cd268b939c3f.luau:1: return if local x = a() then (if local y = b() then y else 0) else -1
+  snippets/Parser/38d6efe3544564c5.luau:1: while const x: number = y do end
+  snippets/PrettyPrinter/9193e7f3ea2ee939.luau:2: local a = 1
+  snippets/TypeInfer.functions/29080abef9ec8b2d.luau:3: function foo() end
+  snippets/TypeInfer.operators/0bff373fc6704b2d.luau:4: local c = 9
+  snippets/TypeInfer.operators/b182aa519cade9e5.luau:2: local s = 10
+  snippets/TypeInfer.operators/30441fda75511f14.luau:2: local s = 10
+  snippets/TypeInfer.operators/d5435aea3271b296.luau:5: local y = vector.zero
+  snippets/TypeInfer.operators/b4ac5273a2b3a83d.luau:2: local s = 'hello'
+  snippets/TypeInfer.operators/960b275d83d69ebe.luau:13: local v1: V2 = setmetatable({ x = 1, y = 2 }, VMT)
+  snippets/TypeInfer.operators/f4871aa653a0ff8d.luau:12: local v1: V2 = setmetatable({ x = 1, y = 2 }, VMT)
+  snippets/TypeInfer.operators/3955c99a3a10bf95.luau:2: local byteCursor: number = 0
+  snippets/TypeInfer.operators/b170041c6496946d.luau:23: local class = new()
+  snippets/TypeInfer.refinements/3f729e52c4068242.luau:3: while local x: typeof(y) = {} do
+  snippets/TypeInfer.unionTypes/e4d99869683606c5.luau:3: local s = 0
+
+1 missing global_used_as_local
+  golden/analysis/user-defined-type-functions/no_globals_in_type_funs.luau:4: function f()
+
+5 missing local_shadow
+  conformance/calls.luau:36: function a:x (x) return x+self.i end
+  conformance/calls.luau:48: function a:add (x) self.x, a.y = self.x+x, 20; return self end
+  conformance/calls.luau:55: function a.b.c:f2 (x,y) self[x] = y end
+  conformance/calls.luau:110: function a:deep (n) if n>0 then return self:deep(n-1) else return 101 end end
+  snippets/IrLowering/c82febbcba6a61c7.luau:5: for l0=512,187 do
+
+2 missing multi_line_statement
+  snippets/TypeFunction.user/a549fca8d3d87c25.luau:3: function _<t32...,t0...,t0...,t0...>(...):(any)&(any)
+  snippets/TypeFunction.user/a549fca8d3d87c25.luau:8: function _<t32...,t0...,t0...,t0...>(...):(any)&(any)
+
+15 missing unused_variable
+  golden/analysis/type-functions/setmetatable_inside_typeof.luau:1: local typeDefs: any
+  golden/analysis/type-states/global_reassign_func.luau:7: function f()
+  golden/analysis/user-defined-type-functions/no_globals_in_type_funs.luau:4: function f()
+  snippets/Parser/5a857a3d18b94786.luau:2: local Types = nil
+  snippets/Parser/dda6a098e1085da7.luau:2: local Types = nil
+  snippets/Parser/dda6a098e1085da7.luau:4: local Types = nil
+  snippets/TypeInfer.aliases/32fd78735a0c91b2.luau:2: local Foo, Bar = require(workspace.A), require(workspace.B)
+  snippets/TypeInfer.aliases/e6ea53b703ed3dfe.luau:2: function get()
+  snippets/TypeInfer.aliases/229bf342cba803ae.luau:2: function get()
+  snippets/TypeInfer.aliases/b4ada1ff984b6aa7.luau:10: function newKeyPool()
+  snippets/TypeInfer.annotations/09a53a8637f809cb.luau:2: function id(i) return i end
+  snippets/TypeInfer.functions/29080abef9ec8b2d.luau:5: function foo() end
+  snippets/TypeInfer.refinements/9705880e38d89e5d.luau:4: function select<K, V>(t: { [K]: V }, columns: { K }): { [K]: V }
+  snippets/TypeInfer.typeInstantiations/aef1b228ccc0036f.luau:5: local x = 5
+  snippets/TypeInfer.typeInstantiations/35e187cc97c2dd0e.luau:5: local x = 5

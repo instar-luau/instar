@@ -1,9 +1,0 @@
-[
-    Finding {
-        rule: "MultiLineStatement",
-        severity: Warning,
-        range: 81..87,
-        message: "Statement continuation is not indented beyond the statement's starting column.",
-        fixes: [],
-    },
-]

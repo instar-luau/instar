@@ -1,0 +1,15 @@
+== 3:9
+_VERSION -> "_VERSION" string
+ipairs -> "ipairs()" function ipairs<V>(tab: {V}): (({V}, number) -> (number?, V), {V}, number)
+pairs -> "pairs()" function pairs<K, V>(_: {
+    [K]: V
+}): (({
+    [K]: V
+}, K?) -> (K?, V), {
+    [K]: V
+}, nil)
+...
+
+== 4:11
+Players -> "Players" game:GetService("Players")
+

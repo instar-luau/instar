@@ -1,0 +1,7 @@
+class
+-- format: off
+^^^^^^^^^^^^^^ format error: Place this comment between statements or fields.
+Item
+public value: number
+-- format: on
+end

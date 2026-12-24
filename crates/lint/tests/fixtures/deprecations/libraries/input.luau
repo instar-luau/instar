@@ -1,0 +1,12 @@
+print(table.getn(list))
+table.foreach(list, print)
+table.foreachi(list, print)
+table.insert(list, 1)
+getfenv(1)
+setfenv(2, {})
+getfenv(call)
+old()
+retired(1)
+legacy()
+local old = 1
+print(old)

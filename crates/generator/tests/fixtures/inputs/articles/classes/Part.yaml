@@ -1,0 +1,20 @@
+name: Part
+type: class
+summary: |
+  A `Class.Part` that is an `Class.Instance|instance`.
+description: |
+properties:
+  - name: Part.Material
+    summary: |
+      Look of the surface. See [materials](../../../parts/materials.md#custom).
+methods:
+  - name: Part:Move
+    parameters:
+      - name: to
+        summary: |
+          Destination, such as `Datatype.Vector3.zero|no-link`.
+    returns:
+      - type: ()
+        summary: |
+          Nothing.
+events: null

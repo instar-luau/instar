@@ -1,0 +1,16 @@
+== 9:6
+detail: function open(force: number): string
+documentation: Opens the box.
+from: null
+text: |
+  --!strict
+  local Box = {}
+
+  --- Opens the box.
+  function Box.open(force: number): string
+  	return tostring(force)
+  end
+
+  Box.open($0)
+
+

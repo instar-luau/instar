@@ -1,3 +1,0 @@
-consume({
-    value,
-}, other)

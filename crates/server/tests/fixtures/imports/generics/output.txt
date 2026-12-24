@@ -1,0 +1,12 @@
+== 1:18
+detail: require("./library/shapes").Shape
+documentation: null
+from: library/shapes.luau
+text: |
+  local shapes = require("./library/shapes")
+
+  type Shape<T = string> = shapes.Shape<T>
+
+  local value: Shape
+
+

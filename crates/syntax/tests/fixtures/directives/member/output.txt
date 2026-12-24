@@ -1,0 +1,5 @@
+class Item
+	-- format: ignore
+	public value:   number
+	^^^^^^^^^^^^^^^^^^^^^^ format off
+end

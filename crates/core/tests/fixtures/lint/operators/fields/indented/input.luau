@@ -1,2 +1,0 @@
-local value = object
-    .field

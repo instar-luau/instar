@@ -1,43 +1,50 @@
 use std::process::ExitCode;
 
+#[cfg(target_os = "linux")]
+use super::allocator;
+
 use super::{
     arguments::{Arguments, Command},
-    assets, execution, interrupt, output,
+    assets, files,
+    finding::Finding,
+    interrupt,
+    output::{self, Terminal},
+    settings,
 };
 
-pub(super) fn main() -> ExitCode {
+pub(crate) fn main() -> ExitCode {
     let arguments = Arguments::parse();
+    let terminal = Terminal::new(&arguments);
+    output::log(&terminal);
 
-    let result = output::initialize(&arguments).and_then(|()| {
-        interrupt::initialize()?;
+    #[cfg(target_os = "linux")]
+    allocator::avoid_huge_pages();
 
-        let result = match &arguments.command {
-            Command::Assets(options) => assets::run(options),
-            Command::Files(operation) => execution::run(operation),
-            Command::Server => instar_server::run(&interrupt::CANCELLATION),
-        };
+    let notify = {
+        let terminal = terminal.clone();
+        let message = arguments.command.interrupted();
 
-        if interrupt::is_requested() {
-            output::interrupted(&arguments);
+        move || terminal.interrupted(message)
+    };
 
-            let is_watching = matches!(
-                &arguments.command,
-                Command::Files(operation) if operation.options().should_watch
-            );
+    let status = if arguments.command.is_watching() {
+        0
+    } else {
+        130
+    };
 
-            Ok(if is_watching { 0 } else { 130 })
-        } else {
-            result
-        }
+    let result = interrupt::listen(status, notify).and_then(|()| match &arguments.command {
+        Command::Files(operation) => files::run(operation, &terminal),
+        Command::Settings(options) => settings::run(options, &terminal),
+        Command::Assets(options) => assets::run(options, &terminal).map(|()| 0),
+        Command::Server => Ok(instar_server::run().map(|()| 0)?),
     });
 
-    match result {
-        Ok(status) => ExitCode::from(status),
+    let status = result.unwrap_or_else(|error| {
+        output::failure(&terminal, &Finding::failure(error.as_ref()));
 
-        Err(error) => {
-            output::failure(&error);
+        2
+    });
 
-            ExitCode::from(2)
-        }
-    }
+    ExitCode::from(status)
 }

@@ -1,0 +1,3 @@
+a()
+-- format: ignore
+^^^^^^^^^^^^^^^^^ format error: There is nothing after this comment to ignore.

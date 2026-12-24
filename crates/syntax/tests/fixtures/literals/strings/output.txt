@@ -1,0 +1,29 @@
+local a = "plain"
+          ^^^^^^^ "plain"
+local b = "\a\b\f\n\r\t\v\\\"\'"
+          ^^^^^^^^^^^^^^^^^^^^^^ "\x07\x08\x0c\n\r\t\x0b\\\"\'"
+local c = "\x41\65\0659"
+          ^^^^^^^^^^^^^^ "AAA9"
+local d = "\u{48}\u{20AC}\u{1F600}"
+          ^^^^^^^^^^^^^^^^^^^^^^^^^ "H\xe2\x82\xac\xf0\x9f\x98\x80"
+local e = "a\z
+          ^^^^ to line 6: "ab"
+	b"
+local f = "a\
+          ^^^ to line 8: "a\nb"
+b"
+local g = `plain`
+          ^^^^^^^ "plain"
+local h = [[
+          ^^ to line 11: "a"
+a]]
+local i = [==[a]]b]==]
+          ^^^^^^^^^^^^ "a]]b"
+local j = "\x4"
+          ^^^^^ no value
+local k = "\300"
+          ^^^^^^ no value
+local l = "\u{}"
+          ^^^^^^ no value
+local m = "\u{110000}"
+          ^^^^^^^^^^^^ no value

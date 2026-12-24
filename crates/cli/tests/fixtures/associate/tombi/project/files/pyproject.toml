@@ -1,0 +1,5 @@
+[tool.tombi]
+x = 1
+
+[tool.other]
+y = 1

@@ -1,2 +1,0 @@
-local result = first +
-second

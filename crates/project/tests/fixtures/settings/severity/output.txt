@@ -1,0 +1,11 @@
+input.luau
+  120, Tabs 4, LineFeed, Double
+  NonStrict, globals [], flags {}
+  roblox None, security None
+  unused_variable Some(Warning)
+  prefer_const None
+  divide_by_zero Some(Warning)
+instar.toml
+[lint]
+unused_variable = "fatal"
+                  ^^^^^^^ Expected one of `off`, `hint`, `info`, `warn`, `error`, not `fatal`.

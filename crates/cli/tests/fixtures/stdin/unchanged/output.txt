@@ -1,0 +1,8 @@
+status 0
+
+=== stdout
+local x = 1
+
+=== stderr
+Formatted 1 file in TIME
+  No changes needed.

@@ -1,0 +1,20 @@
+Check
+  source/a.luau
+  source/deep/b.luau
+  vendor/lib.luau
+Format
+  source/a.luau
+  source/deep/b.luau
+  vendor/lib.luau
+Lint
+  source/a.luau
+  source/deep/b.luau
+  vendor/lib.luau
+Import
+  source/a.luau
+  source/a.spec.luau
+  source/deep/b.luau
+  vendor/lib.luau
+Own
+  source/a.luau
+  source/deep/b.luau

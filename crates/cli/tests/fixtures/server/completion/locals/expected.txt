@@ -1,3 +1,0 @@
-ending -> ending
-main -> main()
-const -> const

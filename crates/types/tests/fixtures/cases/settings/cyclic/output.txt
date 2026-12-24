@@ -1,0 +1,1 @@
+.config.luau: Configuration tables are nested too deeply.

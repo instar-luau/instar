@@ -1,0 +1,4 @@
+method = "workspace/willRenameFiles"
+
+[moves]
+"library" = "shared/kit"

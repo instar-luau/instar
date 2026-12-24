@@ -1,0 +1,5 @@
+status 0
+
+=== stderr
+Checked 1 file in TIME
+  No errors.

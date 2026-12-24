@@ -1,0 +1,5 @@
+method = "workspace/willRenameFiles"
+
+[moves]
+"deep/inside/shared/tool.luau" = "deep/inside/shared/kit.luau"
+"deep/inside/shared/other.luau" = "deep/other.luau"

@@ -1,0 +1,2 @@
+arguments = ["format", "-", "--check"]
+stdin = "local  x=1"

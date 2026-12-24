@@ -1,0 +1,9 @@
+status 2
+
+=== stderr
+error: the following required arguments were not provided:
+  <--generate|--refresh|--associate <TOOL>>
+
+Usage: instar assets <--generate|--refresh|--associate <TOOL>> [TARGET]...
+
+For more information, try '--help'.

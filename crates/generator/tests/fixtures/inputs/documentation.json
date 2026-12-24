@@ -1,0 +1,56 @@
+{
+  "@roblox/globaltype/Part": {
+    "documentation": "An old text.",
+    "learn_more_link": "https://create.roblox.com/docs/reference/engine/classes/Part"
+  },
+  "@roblox/globaltype/Part.Move": {
+    "documentation": "Moves <code>it</code> by m<sup>2</sup>.",
+    "params": [
+      {
+        "name": "self",
+        "documentation": "@roblox/globaltype/Part.Move/param/0"
+      },
+      {
+        "name": "to",
+        "documentation": "@roblox/globaltype/Part.Move/param/1"
+      }
+    ],
+    "returns": [],
+    "code_sample": "part:Move(target)"
+  },
+  "@roblox/globaltype/Part.Move/param/0": {
+    "documentation": ""
+  },
+  "@roblox/globaltype/Part.Move/param/1": {
+    "documentation": "Where to."
+  },
+  "@roblox/global/math.floor": {
+    "documentation": "Rounds down."
+  },
+  "@roblox/global/Vector3.new": {
+    "overloads": {
+      "(number, number, number) -> Vector3": "@roblox/global/Vector3.new/overload/0",
+      "() -> Vector3": "@roblox/global/Vector3.new/overload/1"
+    }
+  },
+  "@roblox/global/Vector3.new/overload/0": {
+    "documentation": "",
+    "params": [
+      {
+        "name": "x",
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/0"
+      },
+      {
+        "name": "y",
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/1"
+      },
+      {
+        "name": "z",
+        "documentation": "@roblox/global/Vector3.new/overload/0/param/2"
+      }
+    ]
+  },
+  "@roblox/global/Vector3.new/overload/1": {
+    "documentation": "Creates an empty one."
+  }
+}

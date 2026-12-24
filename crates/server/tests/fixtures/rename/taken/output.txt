@@ -1,0 +1,12 @@
+== 3:10
+error: Cannot rename `first` in `input.luau`. The new name is already taken by something else.
+
+== 5:9
+error: Cannot rename `First` in `input.luau`. The new name is already taken by something else.
+
+== 8:18
+error: Cannot rename `first` in `input.luau`. `second` already exists there.
+
+== 11:25
+error: Cannot rename `parameter` in `input.luau`. The new name is already taken by something else.
+

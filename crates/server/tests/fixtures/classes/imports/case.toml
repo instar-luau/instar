@@ -1,0 +1,2 @@
+method = "textDocument/prepareTypeHierarchy"
+then = ["typeHierarchy/supertypes", "typeHierarchy/subtypes"]

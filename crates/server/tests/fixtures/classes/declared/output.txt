@@ -1,0 +1,16 @@
+== 2:9
+-
+  kind: 5
+  name: Lid
+  range: second.d.luau:4:16 "type Lid extends Box with\n\tshape: string\nend"
+  selectionRange: second.d.luau:4:21 "Lid"
+  uri: ROOT/second.d.luau
+
+== 2:14
+-
+  kind: 5
+  name: Box
+  range: first.d.luau:2:16 "type Box with\n\tsize: number\n\tfunction open(self): ()\nend"
+  selectionRange: first.d.luau:2:21 "Box"
+  uri: ROOT/first.d.luau
+

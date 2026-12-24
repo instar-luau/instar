@@ -1,7 +1,0 @@
-{
-  "method": "textDocument/prepareTypeHierarchy",
-  "queries": [
-    "typeHierarchy/supertypes",
-    "typeHierarchy/subtypes"
-  ]
-}

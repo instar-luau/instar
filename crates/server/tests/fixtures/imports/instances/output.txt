@@ -1,0 +1,10 @@
+== 1:12
+detail: require(script.Parent:WaitForChild("folder"):WaitForChild("counter"))
+documentation: null
+from: shared/folder/counter.luau
+text: |
+  const counter = require(script.Parent:WaitForChild("folder"):WaitForChild("counter"))
+
+  return counter
+
+

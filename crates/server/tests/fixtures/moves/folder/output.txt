@@ -1,0 +1,11 @@
+input.luau: |
+  local widget = require("./shared/kit/widget")
+  local library = require("./shared/kit")
+  print(widget, library)
+
+library/widget.luau: |
+  local part = require("./part")
+  local outside = require("../../outside")
+  return { part, outside }
+
+

@@ -12,62 +12,71 @@ keywords = ["formatter", "linter", "lsp", "luau", "roblox"]
 categories = ["development-tools"]
 
 [workspace.dependencies]
-instar-bridge = { path = "crates/bridge" }
-instar-core = { path = "crates/core" }
+instar-assets = { path = "crates/assets" }
+instar-fixtures = { path = "crates/fixtures" }
+instar-format = { path = "crates/format" }
+instar-generator = { path = "crates/generator" }
+instar-lint = { path = "crates/lint" }
+instar-project = { path = "crates/project" }
 instar-server = { path = "crates/server" }
+instar-syntax = { path = "crates/syntax" }
+instar-types = { path = "crates/types" }
+instar-watcher = { path = "crates/watcher" }
 
 clap = { version = "4", features = ["derive"] }
 cmake = "0.1"
 console = "0.16"
+crossbeam-channel = "0.5"
 ctrlc = "3"
 cxx = "1"
 cxx-build = "1"
+dashmap = "6"
 datatest-stable = "0.3"
 dirs = "7"
 eyre = "0.6"
-figment = "0.10"
+flate2 = "1"
+foldhash = "0.2"
+gen-lsp-types = { version = "0.11", features = ["url"] }
 globset = "0.4"
 htmd = "0.7"
 ignore = "0.4"
 indicatif = "0.18"
 jsonc-parser = { version = "0.34", features = ["serde"] }
+libc = "0.2"
+libmimalloc-sys = "3"
 line-index = "0.1"
+lsp-server = "0.7"
+lz4_flex = { version = "0.14", default-features = false, features = ["checked-decode", "safe-decode", "std"] }
 miette = { version = "7", default-features = false, features = ["derive", "fancy-no-syscall"] }
+mimalloc = "3"
 notify = "9"
-notify-debouncer-full = "0.8"
 owo-colors = "4"
-process-wrap = { version = "10", default-features = false, features = ["job-object", "kill-on-drop", "tokio1"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 pulldown-cmark-to-cmark = "23"
-regex = "1"
+rayon = "1"
+regex = { version = "1", default-features = false, features = ["perf", "std", "unicode"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
-same-file = "1"
+roxmltree = "0.21"
 schemars = "1"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
-serde_path_to_error = "0.1"
-similar = "3"
+similar = { version = "3", features = ["inline"] }
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "sync", "time"] }
-tokio-util = { version = "0.7", features = ["rt"] }
+tokio = { version = "1", features = ["macros", "rt", "time"] }
 toml = "1"
 toml_edit = "0.25"
-tower-lsp-server = { version = "0.24.0-rc.1", features = ["url-url"] }
-tower-service = "0.3"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
-tracing-error = "0.2"
-tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt", "registry"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt"] }
 unicode-width = "0.2"
-vermis = "0.10"
+vermis = "0.12"
 yaml_serde = "0.10"
+yoke = { version = "0.8", features = ["derive"] }
+zstd = { version = "0.14", default-features = false }
 
 [workspace.lints.clippy]
-all = { level = "deny", priority = -1 }
-cargo = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
 
-absolute_paths = "deny"
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 assertions_on_result_states = "deny"
@@ -78,40 +87,45 @@ collection_is_never_read = "deny"
 dbg_macro = "deny"
 debug_assert_with_mut_call = "deny"
 definition_in_module_root = "deny"
-derive_partial_eq_without_eq = "deny"
 fallible_impl_from = "deny"
+format_push_string = "deny"
 inline_modules = "deny"
+iter_with_drain = "deny"
 let_underscore_must_use = "deny"
 map_err_ignore = "deny"
 needless_collect = "deny"
 needless_pass_by_ref_mut = "deny"
 redundant_clone = "deny"
-redundant_test_prefix = "deny"
-redundant_type_annotations = "deny"
 self_named_module_files = "deny"
+set_contains_or_insert = "deny"
+significant_drop_in_scrutinee = "deny"
 single_char_lifetime_names = "deny"
-unneeded_field_pattern = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
 unused_result_ok = "deny"
-unused_trait_names = "deny"
 use_self = "deny"
 verbose_file_reads = "deny"
 
+cast_possible_truncation = "allow"
+inline_always = "allow"
+struct_field_names = "allow"
 too_many_lines = "allow"
 
 [workspace.lints.rust]
-deprecated_safe = { level = "deny", priority = -1 }
 let_underscore = { level = "deny", priority = -1 }
 rust_2018_idioms = { level = "deny", priority = -1 }
-unsafe_code = "deny"
 unused = { level = "deny", priority = -1 }
 warnings = { level = "deny", priority = -1 }
 
 missing_docs = "deny"
 unreachable_pub = "deny"
-unsafe_op_in_unsafe_fn = "deny"
 
 [profile.dev]
 debug = "line-tables-only"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
 
 [profile.dist]
 inherits = "release"

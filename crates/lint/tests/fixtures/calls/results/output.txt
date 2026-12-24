@@ -1,0 +1,27 @@
+math.floor(1.5)
+^^^^^^^^^^^^^^^ must_use: `math.floor` only returns a value, and nothing uses it.
+string.upper(text)
+^^^^^^^^^^^^^^^^^^ must_use: `string.upper` only returns a value, and nothing uses it.
+table.concat(list)
+^^^^^^^^^^^^^^^^^^ must_use: `table.concat` only returns a value, and nothing uses it.
+table.sort(list)
+string.gsub(text, "a", callback)
+local value = math.floor(1.5)
+
+pcall(call)
+^^^^^^^^^^^ ignored_pcall_result: Errors in this call go unnoticed. Check whether it succeeded.
+xpcall(call, handler)
+^^^^^^^^^^^^^^^^^^^^^ ignored_pcall_result: Errors in this call go unnoticed. Check whether it succeeded.
+local ok = pcall(call)
+      ^^ ignored_pcall_result: Errors in this call go unnoticed. Check whether it succeeded.
+local succeeded, message = pcall(call)
+if succeeded then
+	print(message)
+end
+
+do
+	local math = require("./math")
+	math.floor(1.5)
+	local pcall = call
+	pcall(call)
+end

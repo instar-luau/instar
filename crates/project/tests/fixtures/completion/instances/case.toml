@@ -1,0 +1,1 @@
+paths = ["./", "../", "@self/", "./folder/", "./nested/", "@library/", "@game/", "./missing/"]

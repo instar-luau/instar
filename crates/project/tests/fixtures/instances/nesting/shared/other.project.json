@@ -1,0 +1,8 @@
+{
+  "tree": {
+    "$className": "Folder",
+    "inner": {
+      "$path": "../library/source/part.luau"
+    }
+  }
+}

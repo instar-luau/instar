@@ -1,0 +1,1 @@
+.config.luau: Configuration took longer than 2 seconds.

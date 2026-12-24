@@ -1,0 +1,26 @@
+{
+  "@luau/global/coroutine.finally": {
+    "documentation": "Runs when a coroutine ends.\n\n[Learn more](https://rfcs.luau.org/function-coroutine-finally.html#design)"
+  },
+  "@luau/global/math.ceil": {
+    "documentation": "Rounds a number. See [types](https://luau.org/types-library/).\n\n````luau\nprint(math.floor(1.5))\n````\n\n[Learn more](https://luau.org/library/#math-library)"
+  },
+  "@luau/global/math.floor": {
+    "documentation": "Rounds down.\n\n[Learn more](https://luau.org/library/#math-library)"
+  },
+  "@luau/global/math.pi": {
+    "documentation": "Three and a bit.\n\n[Learn more](https://luau.org/library/#math-library)"
+  },
+  "@luau/global/types": {
+    "documentation": "Filler.\n\n[Learn more](https://luau.org/types-library/)"
+  },
+  "@luau/globaltype/type": {
+    "documentation": "Filler.\n\n[Learn more](https://luau.org/types-library/#type-instance)"
+  },
+  "@luau/globaltype/type.value": {
+    "documentation": "The value.\n\n[Learn more](https://luau.org/types-library/#type-instance)"
+  },
+  "@luau/globaltype/vector": {
+    "documentation": "Filler.\n\n[Learn more](https://luau.org/library/#vector-library)"
+  }
+}

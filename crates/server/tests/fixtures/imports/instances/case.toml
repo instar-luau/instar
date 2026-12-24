@@ -1,0 +1,3 @@
+method = "textDocument/completion"
+file = "shared/input.luau"
+accept = "counter"

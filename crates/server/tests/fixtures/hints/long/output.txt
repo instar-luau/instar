@@ -1,0 +1,130 @@
+-
+  kind: 1
+  label: : { handler: (…) -> (…), kind: "a" | … }
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 122
+    line: 1
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      { handler: (value: number, extra: { name: string, size: number }) -> (string, boolean), kind: "a" | "b", more: { deep: { deeper: number } } }
+      ```
+-
+  kind: 1
+  label: : { handler: (…) -> (…), kind: "a" | … }
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 12
+    line: 5
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      local picked: { handler: (value: number, extra: { name: string, size: number }) -> (string, boolean), kind: "a" | "b", more: { deep: { deeper: number } } }
+      ```
+-
+  kind: 2
+  label: kind:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 20
+    line: 5
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      kind: "a" | "b"
+      ```
+-
+  kind: 2
+  label: handler:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 25
+    line: 5
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      handler: (value: number, extra: { name: string, size: number }) -> (string, boolean)
+      ```
+-
+  kind: 1
+  label: : (string, boolean)
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 35
+    line: 5
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      (string, boolean)
+      ```
+-
+  kind: 1
+  label: : (value: number, extra: {…}) -> (…)
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 13
+    line: 6
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      function handler(value: number, extra: {
+          name: string,
+          size: number
+      }): (string, boolean)
+      ```
+-
+  kind: 1
+  label: : {{ name: string, position: {…} }}
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 10
+    line: 7
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      local list: {{ name: string, position: { x: number, y: number } }}
+      ```
+-
+  kind: 1
+  label: : boolean | number | string
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 11
+    line: 8
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      local union: boolean | number | string
+      ```
+-
+  kind: 1
+  label: : { first: (kind: "a" | …) -> {…}, … }
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 15
+    line: 9
+  tooltip:
+    kind: markdown
+    value: |
+      ```luau
+      local functions: { first: (kind: "a" | "b", handler: (value: number, extra: { name: string, size: number }) -> (string, boolean)) -> { handler: (value: number, extra: { name: string, size: number }) -> (string, boolean), kind: "a" | "b", more: { deep: { deeper: number } } }, second: (kind: "a" | "b", handler: (value: number, extra: { name: string, size: number }) -> (string, boolean)) -> { handler: (value: number, extra: { name: string, size: number }) -> (string, boolean), kind: "a" | "b", more: { deep: { deeper: number } } } }
+      ```
+

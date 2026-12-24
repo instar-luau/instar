@@ -1,0 +1,1 @@
+arguments = ["check", "--stdin-filepath", "x.luau"]

@@ -1,0 +1,32 @@
+input.luau
+--!strict
+local part = Instance.new("Part")
+local size: string = part.Position
+                     ^^^^^^^^^^^^^ Expected this to be 'string', but got 'Vector3'
+local service = Instance.new("Workspace")
+                             ^^^^^^^^^^^ Scripts cannot create instances of `Workspace`.
+local unknown = Instance.new("Unknown")
+                             ^^^^^^^^^ Roblox has no class `Unknown`.
+local name = "Part"
+local dynamic: never = Instance.new(name)
+                       ^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Instance'
+
+local function check(instance: Instance)
+	if instance:IsA("Part") then
+		local position: string = instance.Position
+		                         ^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'Vector3'
+	end
+
+	instance:IsA("Unknown")
+	             ^^^^^^^^^ Roblox has no class `Unknown`.
+
+	local child: never = instance:FindFirstChildOfClass("Part")
+	                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Part?';  this is because  	 * `Part` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+	local deep: never = instance:FindFirstChildWhichIsA("Part", true)
+	                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Part?';  this is because  	 * `Part` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+	local ancestor: never = instance:FindFirstAncestorWhichIsA("Folder")
+	                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Folder?';  this is because  	 * `Folder` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+	local wrong = instance:FindFirstChildOfClass("Unknown")
+	                                             ^^^^^^^^^ Roblox has no class `Unknown`.
+end
+

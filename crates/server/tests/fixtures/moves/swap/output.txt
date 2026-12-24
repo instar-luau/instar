@@ -1,0 +1,6 @@
+input.luau: |
+  local one = require("./two")
+  local two = require("./one")
+  print(one, two)
+
+

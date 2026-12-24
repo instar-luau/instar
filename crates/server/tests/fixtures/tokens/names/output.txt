@@ -1,0 +1,43 @@
+- 2: shapes variable declaration
+- 2: require function defaultLibrary
+- 3: limit variable declaration readonly
+- 4: count variable declaration
+- 5: count variable modification
+- 5: limit variable readonly
+- 7: Pair type declaration
+- 7: T typeParameter declaration
+- 7: left property
+- 7: T typeParameter
+- 7: right property
+- 7: shapes namespace
+- 7: Circle type
+- 9: add function declaration
+- 9: T typeParameter declaration
+- 9: pair parameter declaration
+- 9: Pair type
+- 9: T typeParameter
+- 9: extra parameter declaration
+- 9: number type defaultLibrary
+- 9: number type defaultLibrary
+- 10: count variable modification
+- 10: extra parameter
+- 11: math namespace defaultLibrary
+- 11: floor function defaultLibrary
+- 11: count variable
+- 11: pair parameter
+- 11: right property
+- 11: radius property
+- 14: part variable declaration
+- 14: Instance type defaultLibrary
+- 14: new function defaultLibrary
+- 15: part variable
+- 15: Destroy method
+- 16: print function defaultLibrary
+- 16: add function
+- 16: part variable
+- 16: Position property
+- 16: Enum type defaultLibrary
+- 16: Material property defaultLibrary
+- 16: Grass property
+- 16: _G variable defaultLibrary
+

@@ -1,0 +1,14 @@
+input.luau
+--!strict
+local counter = require("./counter")
+
+local total: string = counter.count
+                      ^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+counter.increment("one")
+                  ^^^^^ Expected this to be 'number', but got 'string'
+
+local unknown = missing
+                ^^^^^^^ Unknown global 'missing'; consider assigning to it first
+local result = counter.reset()
+               ^^^^^^^^^^^^^ Key 'reset' not found in table 'counter'
+

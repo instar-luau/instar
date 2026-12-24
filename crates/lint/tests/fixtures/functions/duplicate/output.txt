@@ -1,0 +1,20 @@
+local function a() end
+local function a() end
+               ^ duplicate_function: `a` is already defined in this block.
+
+function m.b() end
+function m.b() end
+         ^^^ duplicate_function: `m.b` is already defined in this block.
+function m:c() end
+function m.c() end
+         ^^^ duplicate_function: `m.c` is already defined in this block.
+function m.d() end
+
+if x then
+	function m.d() end
+else
+	function m.d() end
+end
+
+type function t() end
+type function t() end

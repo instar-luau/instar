@@ -1,0 +1,12 @@
+require("./neighbor")
+        ^^^^^^^^^^^^ first.luau, second.luau
+
+Roblox
+
+first.luau
+  ../First/neighbor
+  game:WaitForChild("First"):WaitForChild("neighbor")
+
+second.luau
+  ../Second/neighbor
+  game:WaitForChild("Second"):WaitForChild("neighbor")

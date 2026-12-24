@@ -1,0 +1,3 @@
+rules = ["unknown_global"]
+mode = "nocheck"
+declarations = "declare extra: number"

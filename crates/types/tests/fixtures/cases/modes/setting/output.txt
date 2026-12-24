@@ -1,0 +1,4 @@
+input.luau
+local value: string = 1
+                      ^ Expected this to be 'string', but got 'number'
+

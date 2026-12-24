@@ -1,0 +1,20 @@
+local a = { x = 1, x = 2 }
+                   ^ table_literal: This key is already set above.
+local b = { x = 1, ["x"] = 2 }
+                    ^^^ table_literal: This key is already set above.
+local c = { "one", [1] = "two" }
+          ^^^^^^^^^^^^^^^^^^^^^^ mixed_table: This mixes a list with keys, which `#` does not count.
+                    ^ table_literal: A list entry already has this index.
+local d = { "one", [2] = "two" }
+          ^^^^^^^^^^^^^^^^^^^^^^ mixed_table: This mixes a list with keys, which `#` does not count.
+local e = { [1] = 1, [1.0] = 2 }
+                      ^^^ table_literal: This key is already set above.
+local f = { "one", x = 1 }
+          ^^^^^^^^^^^^^^^^ mixed_table: This mixes a list with keys, which `#` does not count.
+local g = { x = 1, y = 2 }
+local h = { [k] = 1, [k] = 2 }
+type T = { x: number, x: string }
+                      ^ table_literal: This key is already set above.
+type U = { read x: number, write x: string }
+type V = { read x: number, x: string }
+                           ^ table_literal: This key is already set above.

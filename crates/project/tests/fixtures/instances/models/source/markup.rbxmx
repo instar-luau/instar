@@ -1,0 +1,13 @@
+<roblox version="4">
+  <!-- <Item class="Script"> -->
+  <Item class="Model" referent="1">
+    <Properties><string name="Name">Ignored</string></Properties>
+    <Item class="Part" referent="2"><Properties><string name="Name">Dropped</string></Properties></Item>
+    <Item class="Script" referent="3">
+      <Properties>
+        <ProtectedString name="Source"><![CDATA[print("</Item><Item class=")]]></ProtectedString>
+        <string name="Name">Run &amp; stop</string>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

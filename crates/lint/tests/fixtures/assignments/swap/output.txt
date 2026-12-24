@@ -1,0 +1,19 @@
+a = b
+b = a
+^^^^^ almost_swapped: The first assignment already replaced this value. Swap with `a, b = b, a`.
+
+a.x = a.y
+a.y = a.x
+^^^^^^^^^ almost_swapped: The first assignment already replaced this value. Swap with `a, b = b, a`.
+
+a, b = b, a
+
+a = b
+b = c
+
+list[1] = list[2]
+list[2] = list[1]
+^^^^^^^^^^^^^^^^^ almost_swapped: The first assignment already replaced this value. Swap with `a, b = b, a`.
+
+get().x = y
+y = get().x

@@ -1,0 +1,51 @@
+string.format("%d %s %5.2f %%", 1)
+string.format("%y", 1)
+              ^^^^ format_string: This format has an unknown `%` specifier. Write `%%` for a percent sign.
+string.format("%", 1)
+              ^^^ format_string: This format ends in the middle of a `%` specifier.
+string.format("%123d", 1)
+              ^^^^^^^ format_string: This format has an unknown `%` specifier. Write `%%` for a percent sign.
+os.date("%Y-%m-%d")
+os.date("!%c")
+os.date("%Q")
+        ^^^^ format_string: This date format has an unknown `%` specifier. Write `%%` for a percent sign.
+string.pack("<I4", 1)
+string.pack("I17", 1)
+            ^^^^^ format_string: Sizes of integers go from 1 to 16.
+string.pack("?", 1)
+            ^^^ format_string: This format has an unknown option.
+string.packsize("s")
+                ^^^ format_string: `packsize` needs formats of a fixed size, not `s` or `z`.
+string.match(text, "%a+")
+string.match(text, "(%a")
+                   ^^^^^ format_string: This `(` is never closed.
+string.match(text, "%a)")
+                   ^^^^^ format_string: This `)` has no matching `(`.
+string.match(text, "[%a")
+                   ^^^^^ format_string: This `[` is never closed.
+string.match(text, "%q")
+                   ^^^^ format_string: This pattern has an unknown character class.
+string.match(text, "(a)%1")
+string.match(text, "%1")
+                   ^^^^ format_string: This pattern refers to a capture that is not complete.
+string.match(text, "[%a-z]")
+                   ^^^^^^^^ format_string: Ranges in a set cannot start or end with a character class.
+string.match(text, "%f[%w]")
+string.match(text, "%fa")
+                   ^^^^^ format_string: `%f` needs a set after it.
+string.match(text, "%b(")
+                   ^^^^^ format_string: `%b` needs two characters after it.
+string.find(text, "(", 1, true)
+string.find(text, "(", 1, false)
+                  ^^^ format_string: This `(` is never closed.
+string.gsub(text, "(a)", "%1")
+string.gsub(text, "(a)", "%2")
+                         ^^^^ format_string: The pattern has no capture with this number.
+string.gsub(text, "a", "%1")
+string.gsub(text, "a", "%d")
+                       ^^^^ format_string: This replacement has an unknown `%` escape. Write `%%` for a percent sign.
+string.gsub(text, "a", callback)
+local text = ("%k"):format(1)
+              ^^^^ format_string: This format has an unknown `%` specifier. Write `%%` for a percent sign.
+os.date("\0")
+        ^^^^ format_string: Dates cannot contain `\0`.

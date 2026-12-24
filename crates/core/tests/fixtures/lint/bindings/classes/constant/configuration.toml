@@ -1,5 +1,0 @@
-[lint]
-presets = ["none"]
-
-[lint.rules.prefer_const]
-enabled = true

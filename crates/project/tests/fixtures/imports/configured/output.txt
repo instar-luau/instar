@@ -1,0 +1,16 @@
+require("@shared/library/counter")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^ counter.luau
+
+Roblox
+
+client.config.luau
+  ../../.config
+  script.Parent.Parent.Parent:WaitForChild(".config")
+
+counter.luau
+  @shared/library/counter
+  script.Parent.Parent.Parent.Parent:WaitForChild("library"):WaitForChild("counter")
+
+shared.config.luau
+  @shared/.config
+  script.Parent.Parent.Parent.Parent:WaitForChild(".config")

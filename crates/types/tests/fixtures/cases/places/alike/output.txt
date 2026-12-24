@@ -1,0 +1,20 @@
+input.luau
+--!strict
+local item: number = script.Parent.Parent.Item
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be 'number', but got 'ModuleScript'
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be 'number', but got 'Script'
+print(item)
+
+shared/deep.luau
+--!strict
+print(script.Parent.Parent.Outer.Inner.Last)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Key 'Inner' not found in external type 'Folder'
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Key 'Last' not found in external type 'Folder'
+return 1
+
+shared/unused.luau
+--!strict
+local extra = script.Parent.Parent.Extra
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^ Key 'Extra' not found in external type 'ReplicatedStorage'
+return 1
+

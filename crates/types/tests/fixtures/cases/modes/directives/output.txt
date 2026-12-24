@@ -1,0 +1,11 @@
+input.luau
+--!strict
+local value: string = 1
+                      ^ Expected this to be 'string', but got 'number'
+
+loose.luau
+--!nonstrict
+local value: string = 1
+print(math.floor("one"))
+                 ^^^^^ the function 'math.floor' expects to get a number as its 1st argument, but is being given a string
+

@@ -1,0 +1,8 @@
+1: Directive
+  native Directive
+  nocheck Directive
+  nolint Directive
+  nonstrict Directive
+  optimize Directive
+  strict Directive
+2: Unknown

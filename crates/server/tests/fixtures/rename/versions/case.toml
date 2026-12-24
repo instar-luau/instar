@@ -1,0 +1,3 @@
+method = "textDocument/rename"
+capabilities = { workspace = { workspaceEdit = { documentChanges = true } } }
+parameters = { newName = "fresh" }

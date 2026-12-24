@@ -1,0 +1,61 @@
+== 4:10
+-
+  kind: 3
+  range: input.luau:1:7 "value"
+-
+  kind: 3
+  range: input.luau:2:1 "value"
+-
+  kind: 3
+  range: input.luau:3:1 "value"
+-
+  kind: 2
+  range: input.luau:4:7 "value"
+
+== 8:13
+-
+  kind: 3
+  range: input.luau:6:15 "size"
+-
+  kind: 3
+  range: input.luau:7:5 "size"
+-
+  kind: 2
+  range: input.luau:8:11 "size"
+-
+  kind: 2
+  range: input.luau:8:22 "size"
+
+== 8:33
+-
+  kind: 2
+  range: input.luau:4:1 "print"
+-
+  kind: 2
+  range: input.luau:8:1 "print"
+-
+  kind: 2
+  range: input.luau:8:30 "print"
+-
+  kind: 2
+  range: input.luau:12:1 "print"
+
+== 11:15
+-
+  kind: 3
+  range: input.luau:10:6 "Pair"
+-
+  kind: 2
+  range: input.luau:11:13 "Pair"
+
+== 12:14
+-
+  kind: 3
+  range: input.luau:10:18 "left"
+-
+  kind: 3
+  range: input.luau:11:30 "left"
+-
+  kind: 2
+  range: input.luau:12:12 "left"
+

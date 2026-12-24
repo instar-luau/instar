@@ -1,0 +1,16 @@
+name: Roblox Globals
+properties:
+  - name: workspace
+    type: Workspace
+  - name: Enum
+    type: Enums
+functions:
+  - name: tick
+    parameters: []
+    returns:
+      - type: number
+    tags:
+      - Deprecated
+  - name: print
+    parameters: []
+    returns: []

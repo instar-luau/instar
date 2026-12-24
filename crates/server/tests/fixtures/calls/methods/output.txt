@@ -1,0 +1,65 @@
+== 8:16
+-
+  kind: 6
+  name: Box:grow
+  range: input.luau:8:1 "function Box:grow()\n\tself:shrink()\nend"
+  selectionRange: input.luau:8:10 "Box:grow"
+  uri: ROOT/input.luau
+-- callHierarchy/incomingCalls
+-
+  from:
+    kind: 12
+    name: run
+    range: input.luau:15:2 "run = function()\n\t\tBox.new():grow()\n\tend"
+    selectionRange: input.luau:15:2 "run"
+    uri: ROOT/input.luau
+  fromRanges:
+    - input.luau:16:13 "grow"
+-- callHierarchy/outgoingCalls
+-
+  fromRanges:
+    - input.luau:9:7 "shrink"
+  to:
+    kind: 6
+    name: Box:shrink
+    range: input.luau:12:1 "function Box:shrink() end"
+    selectionRange: input.luau:12:10 "Box:shrink"
+    uri: ROOT/input.luau
+
+== 20:11
+-
+  kind: 12
+  name: run
+  range: input.luau:15:2 "run = function()\n\t\tBox.new():grow()\n\tend"
+  selectionRange: input.luau:15:2 "run"
+  uri: ROOT/input.luau
+-- callHierarchy/incomingCalls
+-
+  from:
+    kind: 1
+    name: input.luau
+    range: input.luau:1:1 "local Box = {}\nBox.__index = Box\n\nfunction Box.new()\n\treturn setmetatable({ size = 1 }, Box)\nend\n\nfunction Box:grow()\n\tself:shrink()\nend\n\nfunction Box:shrink() end\n\nlocal actions = {\n\trun = function()\n\t\tBox.new():grow()\n\tend,\n}\n\nactions.run()\n\nreturn Box\n"
+    selectionRange: input.luau:1:1 ""
+    uri: ROOT/input.luau
+  fromRanges:
+    - input.luau:20:9 "run"
+-- callHierarchy/outgoingCalls
+-
+  fromRanges:
+    - input.luau:16:7 "new"
+  to:
+    kind: 12
+    name: Box.new
+    range: input.luau:4:1 "function Box.new()\n\treturn setmetatable({ size = 1 }, Box)\nend"
+    selectionRange: input.luau:4:10 "Box.new"
+    uri: ROOT/input.luau
+-
+  fromRanges:
+    - input.luau:16:13 "grow"
+  to:
+    kind: 6
+    name: Box:grow
+    range: input.luau:8:1 "function Box:grow()\n\tself:shrink()\nend"
+    selectionRange: input.luau:8:10 "Box:grow"
+    uri: ROOT/input.luau
+

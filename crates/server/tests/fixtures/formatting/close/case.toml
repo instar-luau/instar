@@ -1,0 +1,2 @@
+method = "textDocument/onTypeFormatting"
+parameters = { ch = "\n", options = { tabSize = 4, insertSpaces = false } }

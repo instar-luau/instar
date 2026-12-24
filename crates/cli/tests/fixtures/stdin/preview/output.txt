@@ -1,0 +1,13 @@
+status 0
+
+=== stdout
+--- stdin.luau
++++ stdin.luau
+@@ -1 +1 @@
+-local  x=1
+\ No newline at end of file
++local x = 1
+
+=== stderr
+Previewed formatting for 1 file in TIME
+  1 file would change.

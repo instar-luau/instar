@@ -1,0 +1,2 @@
+rules = ["prefer_const"]
+mutated_tables_stay_local = true

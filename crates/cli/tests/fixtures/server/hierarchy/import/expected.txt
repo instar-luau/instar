@@ -1,2 +1,0 @@
-caller:2
-indirect:3

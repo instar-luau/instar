@@ -1,0 +1,644 @@
+{
+  "Classes": [
+    {
+      "Name": "Object",
+      "Superclass": "<<<ROOT>>>",
+      "Tags": [
+        "NotCreatable"
+      ],
+      "Members": [
+        {
+          "Name": "ClassName",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "string"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          },
+          "Tags": [
+            "ReadOnly"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Instance",
+      "Superclass": "Object",
+      "Tags": [
+        "NotCreatable"
+      ],
+      "Members": [
+        {
+          "Name": "Name",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "string"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          }
+        },
+        {
+          "Name": "Parent",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Class",
+            "Name": "Instance?"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          }
+        },
+        {
+          "Name": "Hidden",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "string"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          },
+          "Tags": [
+            "NotScriptable"
+          ]
+        },
+        {
+          "Name": "FindFirstChild",
+          "MemberType": "Function",
+          "Parameters": [
+            {
+              "Name": "name",
+              "Type": {
+                "Category": "Primitive",
+                "Name": "string"
+              }
+            },
+            {
+              "Name": "recursive",
+              "Type": {
+                "Category": "Primitive",
+                "Name": "bool"
+              },
+              "Default": "false"
+            }
+          ],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Class",
+            "Name": "Instance?"
+          }
+        },
+        {
+          "Name": "GetDescendants",
+          "MemberType": "Function",
+          "Parameters": [],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Group",
+            "Name": "Objects"
+          }
+        },
+        {
+          "Name": "children",
+          "MemberType": "Function",
+          "Parameters": [],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Group",
+            "Name": "Objects"
+          },
+          "Tags": [
+            "Deprecated",
+            {
+              "PreferredDescriptorName": "GetChildren"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Part",
+      "Superclass": "Instance",
+      "Members": [
+        {
+          "Name": "Material",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Enum",
+            "Name": "Material"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          }
+        },
+        {
+          "Name": "Odd name",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "float"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "PluginSecurity"
+          }
+        },
+        {
+          "Name": "Mass",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "float"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          },
+          "Tags": [
+            "ReadOnly"
+          ]
+        },
+        {
+          "Name": "Cookie",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Primitive",
+            "Name": "string"
+          },
+          "Security": {
+            "Read": "RobloxScriptSecurity",
+            "Write": "RobloxSecurity"
+          }
+        },
+        {
+          "Name": "Touched",
+          "MemberType": "Event",
+          "Parameters": [
+            {
+              "Name": "other",
+              "Type": {
+                "Category": "Class",
+                "Name": "Instance"
+              }
+            },
+            {
+              "Name": "point",
+              "Type": {
+                "Category": "DataType",
+                "Name": "Vector3"
+              }
+            }
+          ],
+          "Security": "None"
+        },
+        {
+          "Name": "OnUse",
+          "MemberType": "Callback",
+          "Parameters": [
+            {
+              "Name": "self",
+              "Type": {
+                "Category": "Group",
+                "Name": "Dictionary"
+              }
+            }
+          ],
+          "Security": "None",
+          "ReturnType": [
+            {
+              "Category": "Primitive",
+              "Name": "bool"
+            },
+            {
+              "Category": "Group",
+              "Name": "Tuple"
+            }
+          ]
+        },
+        {
+          "Name": "Move",
+          "MemberType": "Function",
+          "Parameters": [
+            {
+              "Name": "to",
+              "Type": {
+                "Category": "DataType",
+                "Name": "Vector3"
+              }
+            },
+            {
+              "Name": "rest",
+              "Type": {
+                "Category": "Group",
+                "Name": "Tuple"
+              }
+            }
+          ],
+          "Security": "PluginSecurity",
+          "ReturnType": {
+            "Category": "Primitive",
+            "Name": "void"
+          }
+        },
+        {
+          "Name": "Dump",
+          "MemberType": "Function",
+          "Parameters": [],
+          "Security": "RobloxSecurity",
+          "ReturnType": {
+            "Category": "Primitive",
+            "Name": "string"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Workspace",
+      "Superclass": "Instance",
+      "Tags": [
+        "Service",
+        "NotCreatable"
+      ],
+      "Members": []
+    },
+    {
+      "Name": "GenericSettings",
+      "Superclass": "Instance",
+      "Tags": [
+        "NotCreatable"
+      ],
+      "Members": []
+    },
+    {
+      "Name": "BasePart",
+      "Superclass": "Instance",
+      "Tags": [
+        "NotCreatable"
+      ],
+      "Members": []
+    }
+  ],
+  "Enums": [
+    {
+      "Name": "AccessoryType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "Axis",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "BulkMoveMode",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "CollisionFidelity",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "ContentSourceType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "ContextActionResult",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "DomainType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "EasingDirection",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "EasingStyle",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "FontStyle",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "FontWeight",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "HttpCompression",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "InfoType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "InitialDockState",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "KeyCode",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "KeyInterpolationMode",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "ListenerType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "Material",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "NormalId",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "PathWaypointAction",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "PlayerChatType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "RenderFidelity",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "RotationOrder",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "TeleportResult",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "UserInputState",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "UserInputType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "VideoCaptureStartedResult",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    }
+  ],
+  "Version": 1
+}

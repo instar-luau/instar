@@ -1,0 +1,33 @@
+local function f(first, second, _third, ...)
+                 ^^^^^ unused_variable: Parameter `first` is never used.
+	return second
+end
+
+function object:method(value) end
+                       ^^^^^ unused_variable: Parameter `value` is never used.
+
+for index, item in f() do
+    ^^^^^ unused_variable: Loop variable `index` is never used.
+	print(item)
+end
+
+for step = 1, 3 do
+    ^^^^ unused_variable: Loop variable `step` is never used.
+	print(1)
+end
+
+--- Rename to `_first` (manual)
+- local function f(first, second, _third, ...)
++ local function f(_first, second, _third, ...)
+
+--- Rename to `_value` (manual)
+- function object:method(value) end
++ function object:method(_value) end
+
+--- Rename to `_index` (manual)
+- for index, item in f() do
++ for _index, item in f() do
+
+--- Rename to `_step` (manual)
+- for step = 1, 3 do
++ for _step = 1, 3 do

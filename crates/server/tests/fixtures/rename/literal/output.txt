@@ -1,0 +1,18 @@
+== 1:20
+input.luau: |
+  type Circle = { size: number }
+
+  local function create(radius: number): Circle
+  	return { size = radius }
+  end
+
+  local function measure(circle: Circle)
+  	return circle.size
+  end
+
+  local list: { Circle } = { { size = 1 }, create(2) }
+  measure({ size = 3 })
+
+  return list
+
+

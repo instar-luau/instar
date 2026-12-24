@@ -1,3 +1,0 @@
-input.luau:1:10
-caller.luau:1:27
-input.luau:1:10

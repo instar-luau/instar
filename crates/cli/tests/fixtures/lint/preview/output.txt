@@ -1,0 +1,34 @@
+status 0
+
+=== stdout
+--- a.luau
++++ a.luau
+@@ -1,5 +1,4 @@
+ local x = 1
+-if (x) then
+-	x = x
++if x then
+ 	print(x)
+ end
+
+=== stderr
+prefer_const
+
+  warning: Nothing reassigns `x`. Declare it with `const`.
+   ,-[a.luau:1:7]
+ 1 | local x = 1
+   :       ^
+ 2 | if x then
+   `----
+global_usage
+
+  warning: `print` is a global.
+   ,-[a.luau:3:2]
+ 2 | if x then
+ 3 |     print(x)
+   :     ^^^^^
+ 4 | end
+   `----
+
+Previewed fixes for 1 file in TIME
+  2 warnings; 1 file would change.

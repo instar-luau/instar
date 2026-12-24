@@ -1,0 +1,20 @@
+{
+  "@roblox/globaltype/Instance": {
+    "documentation": "Base of every class."
+  },
+  "@roblox/globaltype/Instance.FindFirstChild": {
+    "documentation": "Finds a child.",
+    "params": [
+      {
+        "name": "name",
+        "documentation": "@roblox/globaltype/Instance.FindFirstChild/param/name"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Instance.FindFirstChild/return/0"
+    ]
+  },
+  "@roblox/globaltype/Alias": {
+    "documentation": "@roblox/globaltype/Instance"
+  }
+}

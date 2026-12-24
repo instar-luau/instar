@@ -1,0 +1,2 @@
+arguments = ["check", "a.luau", "-", "--stdin-filepath", "a.luau"]
+stdin = "return 1\n"

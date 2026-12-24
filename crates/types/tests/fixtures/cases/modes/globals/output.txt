@@ -1,0 +1,5 @@
+input.luau
+--!strict
+print(custom, other)
+              ^^^^^ Unknown global 'other'; consider assigning to it first
+

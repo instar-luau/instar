@@ -1,0 +1,20 @@
+{
+	"name": "place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"shared": { "$path": "shared" }
+		},
+		"ServerScriptService": {
+			"server": { "$path": "server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"client": { "$path": "client" }
+			}
+		},
+		"Workspace": {
+			"map": { "$path": "map" }
+		}
+	}
+}

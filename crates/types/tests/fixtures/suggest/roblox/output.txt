@@ -1,0 +1,37 @@
+2: Text
+  Players Text: Players @roblox/globaltype/Players roblox.d.luau:1929..1982
+  ReplicatedStorage Text: ReplicatedStorage @roblox/globaltype/ReplicatedStorage roblox.d.luau:1797..1840
+  ServerScriptService Text: ServerScriptService @roblox/globaltype/ServerScriptService roblox.d.luau:1862..1907
+  Workspace Text: Workspace @roblox/globaltype/Workspace roblox.d.luau:1723..1775
+3: Text
+  Folder Text: Folder @roblox/globaltype/Folder roblox.d.luau:1304..1336
+  LocalScript Text: LocalScript @roblox/globaltype/LocalScript roblox.d.luau:1584..1631
+  ModuleScript Text: ModuleScript @roblox/globaltype/ModuleScript roblox.d.luau:1653..1701
+  Part Text: Part @roblox/globaltype/Part roblox.d.luau:1358..1432
+  Script Text: Script @roblox/globaltype/Script roblox.d.luau:1520..1562
+4: Text
+  ReplicatedStorage Text
+  place Text
+5: Text
+  inner Text
+6: Text
+  ClassName Text
+  Gravity Text
+  Name Text
+  Parent Text
+  UniqueId Text
+7: Text
+  DataModel Text: DataModel @roblox/globaltype/DataModel roblox.d.luau:2123..2226
+  Folder Text: Folder @roblox/globaltype/Folder roblox.d.luau:1304..1336
+  Instance Text: Instance @roblox/globaltype/Instance roblox.d.luau:471..1282
+  LocalScript Text: LocalScript @roblox/globaltype/LocalScript roblox.d.luau:1584..1631
+  LuaSourceContainer Text: LuaSourceContainer @roblox/globaltype/LuaSourceContainer roblox.d.luau:1454..1498
+  ModuleScript Text: ModuleScript @roblox/globaltype/ModuleScript roblox.d.luau:1653..1701
+  Object Text: Object @roblox/globaltype/Object roblox.d.luau:298..449
+  Part Text: Part @roblox/globaltype/Part roblox.d.luau:1358..1432
+  Players Text: Players @roblox/globaltype/Players roblox.d.luau:1929..1982
+  ReplicatedStorage Text: ReplicatedStorage @roblox/globaltype/ReplicatedStorage roblox.d.luau:1797..1840
+  Script Text: Script @roblox/globaltype/Script roblox.d.luau:1520..1562
+  ServerScriptService Text: ServerScriptService @roblox/globaltype/ServerScriptService roblox.d.luau:1862..1907
+  ServiceProvider Text: ServiceProvider @roblox/globaltype/ServiceProvider roblox.d.luau:2004..2101
+  Workspace Text: Workspace @roblox/globaltype/Workspace roblox.d.luau:1723..1775

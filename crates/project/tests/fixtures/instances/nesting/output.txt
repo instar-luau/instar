@@ -1,0 +1,13 @@
+place: DataModel
+  ReplicatedStorage: ReplicatedStorage
+    other: Folder
+      inner: ModuleScript library/source/part.luau
+    value: ModuleScript shared/value.luau
+    extra: ModuleScript library/source/init.luau
+      part: ModuleScript library/source/part.luau
+  StarterPlayer: StarterPlayer
+    StarterPlayerScripts: StarterPlayerScripts
+      main: LocalScript client/main.client.luau
+  Workspace: Workspace
+    Terrain: Terrain
+      script: ModuleScript shared/value.luau

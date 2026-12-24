@@ -1,0 +1,8 @@
+== 3:10
+- input.luau:2:1 "first"
+- input.luau:3:7 "first"
+
+== 5:10
+- input.luau:4:1 "other"
+- input.luau:5:7 "other"
+

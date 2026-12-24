@@ -1,0 +1,1 @@
+rules = ["loop_invariant_call", "string_concat_in_loop"]

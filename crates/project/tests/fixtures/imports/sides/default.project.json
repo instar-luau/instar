@@ -1,0 +1,14 @@
+{
+	"name": "place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": { "shared": { "$path": "shared.luau" } },
+		"ServerScriptService": { "server": { "$path": "server.luau" } },
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"input": { "$path": "input.luau" },
+				"local": { "$path": "local.luau" }
+			}
+		}
+	}
+}

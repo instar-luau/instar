@@ -1,0 +1,4 @@
+local a = -- format: off
+          ^^^^^^^^^^^^^^ format error: Place this comment between statements or fields.
+1
+-- format: on

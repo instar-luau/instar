@@ -1,0 +1,15 @@
+7: Text
+  circle Text fits Value: "circle" | "square"
+  square Text fits Value: "circle" | "square"
+8: Text
+  circle Text fits Value: "circle" | "square"
+  square Text fits Value: "circle" | "square"
+9: Text
+  circle Text fits Value: "circle" | "square"
+  square Text fits Value: "circle" | "square"
+12: Text
+  kind Property: "circle" | "square"
+  size Property: number
+12: Text
+  circle Text fits Value: "circle" | "square"
+  square Text fits Value: "circle" | "square"

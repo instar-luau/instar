@@ -1,0 +1,23 @@
+places/lobby/packages/_index/library/deep/part.luau
+  dependency
+  private to places/lobby/packages/_index/library
+places/lobby/packages/_index/library/init.luau
+  dependency
+  private to places/lobby/packages/_index/library
+places/lobby/packages/_index/loose.luau
+  dependency
+  private to places/lobby/packages/_index
+places/lobby/packages/flat.luau
+  dependency
+places/lobby/packages/library/init.luau
+  dependency
+places/lobby/packages/library/part.luau
+  dependency
+  private to places/lobby/packages/library
+places/lobby/packages/open/part.luau
+  dependency
+places/lobby/src/main.luau
+scripts/tool.luau
+  dependency
+src/generated.luau
+src/log.luau

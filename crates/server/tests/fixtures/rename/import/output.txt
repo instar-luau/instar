@@ -1,0 +1,10 @@
+== 2:18
+input.luau: |
+  local library = require("./library")
+  return library.performTask()
+
+library.luau: |
+  local function perform() end
+  return { performTask = perform }
+
+

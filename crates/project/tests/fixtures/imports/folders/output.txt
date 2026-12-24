@@ -1,0 +1,49 @@
+require("./library")
+        ^^^^^^^^^^^ library/init.luau
+require("./library/part")
+        ^^^^^^^^^^^^^^^^ library/part.luau
+require("@tools/format")
+        ^^^^^^^^^^^^^^^ tools/format.luau
+require("@format")
+        ^^^^^^^^^ tools/format.luau
+require(".\\library\\part")
+        ^^^^^^^^^^^^^^^^^^ library/part.luau
+
+-- unresolved
+require("./both")
+        ^^^^^^^^ nothing
+require("./twice")
+        ^^^^^^^^^ nothing
+require("./data")
+        ^^^^^^^^ nothing
+require("./empty")
+        ^^^^^^^^^ nothing
+require("./library/init")
+        ^^^^^^^^^^^^^^^^ nothing
+require("@unknown/part")
+        ^^^^^^^^^^^^^^^ nothing
+require("library")
+        ^^^^^^^^^ nothing
+
+Luau
+
+both/init.luau
+  no path
+
+both.luau
+  no path
+
+library/init.luau
+  ./library
+
+library/part.luau
+  ./library/part
+
+tools/format.luau
+  @format
+
+twice.lua
+  no path
+
+twice.luau
+  no path

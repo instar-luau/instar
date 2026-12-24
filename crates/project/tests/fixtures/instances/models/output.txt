@@ -1,0 +1,40 @@
+models: Folder
+  binary: Model
+    Handler: Folder
+      Handler0: ModuleScript
+        Leaf: LocalScript
+      Handler1: ModuleScript
+        Leaf: LocalScript
+      Handler2: ModuleScript
+        Leaf: LocalScript
+      Handler3: ModuleScript
+        Leaf: LocalScript
+      Handler4: ModuleScript
+        Leaf: LocalScript
+      Handler5: ModuleScript
+        Leaf: LocalScript
+    Part: Part
+    Main: Script
+  described: Folder
+    Handler: ModuleScript
+    Part: Part
+  entry: ModuleScript source/entry.luau
+  markup: Model
+    Dropped: Part
+    Run & stop: Script
+  packed: Model
+    Handler: Folder
+      Handler0: ModuleScript
+        Leaf: LocalScript
+      Handler1: ModuleScript
+        Leaf: LocalScript
+      Handler2: ModuleScript
+        Leaf: LocalScript
+      Handler3: ModuleScript
+        Leaf: LocalScript
+      Handler4: ModuleScript
+        Leaf: LocalScript
+      Handler5: ModuleScript
+        Leaf: LocalScript
+    Part: Part
+    Main: Script

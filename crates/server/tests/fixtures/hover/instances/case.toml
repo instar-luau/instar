@@ -1,0 +1,2 @@
+method = "textDocument/hover"
+file = "shared/input.luau"

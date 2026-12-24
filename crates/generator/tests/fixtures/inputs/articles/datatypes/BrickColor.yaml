@@ -1,0 +1,12 @@
+name: BrickColor
+description: |
+  <table>
+    <tr>
+      <td><ColorSwatch color="#F2F3F3" /></td>
+      <td>White</td>
+    </tr>
+    <tr>
+      <td><ColorSwatch color="#A1A5A2" /></td>
+      <td>Grey</td>
+    </tr>
+  </table>

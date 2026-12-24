@@ -1,0 +1,10 @@
+== 2:7
+detail: require("./counter")
+documentation: null
+from: counter.luau
+text: |
+  local alpha = require("./alpha")
+  local counter = require("./counter")
+  counter
+
+

@@ -1,0 +1,11 @@
+local a, b = 1, 2
+a = a
+a = (a)
+a, b = a, 3
+t.x = t.x
+t[1] = t[1]
+t[i] = t[j]
+get().x = get().x
+a = b
+a = a -- kept
+if a then a = a end

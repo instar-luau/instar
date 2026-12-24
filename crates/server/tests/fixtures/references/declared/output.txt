@@ -1,0 +1,6 @@
+== 2:13
+- first.d.luau:3:2 "size: number"
+- input.luau:2:11 "size"
+- input.luau:2:21 "size"
+- other.luau:2:12 "size"
+

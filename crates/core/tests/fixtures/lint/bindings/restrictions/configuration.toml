@@ -1,9 +1,0 @@
-[lint]
-presets = ["none"]
-
-[lint.rules]
-global_usage = { enabled = true }
-ignored_pcall_result = { enabled = true }
-restricted_globals = { enabled = true, settings = { rule = "restricted_globals", parameters = { names = { "print" = "Use the logging module." } } } }
-restricted_module_paths = { enabled = true, settings = { rule = "restricted_module_paths", parameters = { paths = { "./legacy" = "Use the logging module." } } } }
-unscoped_variables = { enabled = true }

@@ -1,0 +1,15 @@
+local a = require("./module")
+local b = require("@pkg/old")
+local c = require(script.Parent.Module)
+local d = require(game:GetService("ReplicatedStorage").Module)
+local e = require(script:WaitForChild("Module"))
+local f = require(script["Module"])
+local path = "@pkg/old"
+local g = require(path)
+local folder = script.Parent
+local h = require(folder.Module)
+local i = require(name)
+local j = require(script[name])
+local k = require(script:FindFirstChild(name))
+local l = require("./a" .. name)
+local m = require()

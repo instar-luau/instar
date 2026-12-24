@@ -1,0 +1,80 @@
+--!strict
+^^^^^^^^^ Comment
+const limit = 10
+^^^^^ Keyword
+      ^^^^^ new constant Variable
+              ^^ Number
+local Types = require("./types")
+^^^^^ Keyword
+      ^^^^^ new Variable
+              ^^^^^^^ Function
+                      ^^^^^^^^^ String
+type Pair<T> = { read first: T, second: Types.Item }
+^^^^ Keyword
+     ^^^^ new Type
+          ^ new TypeParameter
+                 ^^^^ Keyword
+                      ^^^^^ Property
+                             ^ TypeParameter
+                                ^^^^^^ Property
+                                        ^^^^^ Namespace
+                                              ^^^^ Type
+
+@native
+^^^^^^^ Attribute
+local function add(a: number, b: Pair<string>): number
+^^^^^ Keyword
+      ^^^^^^^^ Keyword
+               ^^^ new Function
+                   ^ new Parameter
+                      ^^^^^^ Type
+                              ^ new Parameter
+                                 ^^^^ Type
+                                      ^^^^^^ Type
+                                                ^^^^^^ Type
+	return a + limit + b.first
+	^^^^^^ Keyword
+	       ^ Parameter
+	           ^^^^^ constant Variable
+	                   ^ Parameter
+	                     ^^^^^ Property
+end
+^^^ Keyword
+
+function Types.outer:inner(...)
+^^^^^^^^ Keyword
+         ^^^^^ Variable
+               ^^^^^ Property
+                     ^^^^^ new Method
+	self.count = add(1, ...)
+	^^^^ Parameter
+	     ^^^^^ Property
+	             ^^^ Function
+	                 ^ Number
+	Types.make("x"):go(`n {limit}`)
+	^^^^^ Variable
+	      ^^^^ Function
+	           ^^^ String
+	                ^^ Method
+	                   ^^^^ String
+	                       ^^^^^ constant Variable
+	                            ^^ String
+	continue
+	^^^^^^^^ Keyword
+end
+^^^ Keyword
+
+local callback = function() end
+^^^^^ Keyword
+      ^^^^^^^^ new Function
+                 ^^^^^^^^ Keyword
+                            ^^^ Keyword
+callback()
+^^^^^^^^ Function
+export type Callback = (value: typeof(limit)) -> ()
+^^^^^^ Keyword
+       ^^^^ Keyword
+            ^^^^^^^^ new Type
+                        ^^^^^ new Parameter
+                               ^^^^^^ Keyword
+                                      ^^^^^ constant Variable

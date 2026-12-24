@@ -1,0 +1,46 @@
+--!strict
+type Point<T> = { x: T, y: T }
+
+local origin: Point<number> = { x = 1, y = 2 }
+              ^^^^^ {⏎    x: number,⏎    y: number⏎} <number> input.luau:26..40 [namespace]
+local function add(left: number, right: number): number
+               ^^^ (left: number, right: number): number input.luau:104..107 [function]
+	return left + right
+	       ^^^^ number
+end
+
+local sum = add(1, 2)
+      ^^^ number
+            ^^^ (left: number, right: number): number input.luau:104..107 [function]
+local text = "a" .. 12
+      ^^^^ string
+                    ^^ number
+print(origin.x, math.floor(1.5), string.format("%d", 1))
+      ^^^^^^ Point<number> input.luau:26..40 [namespace]
+             ^ number in Point input.luau:28..29
+                     ^^^^^ (n: number): number in typeof(math) @luau/global/math.floor [function]
+                                 ^^^^^^ typeof(string) @luau/global/string [namespace]
+local name = ("a"):upper()
+                   ^^^^^ (_: string): string in typeof(string) @luau/global/string.upper [function]
+
+function origin.move(by: number) end
+                ^^^^ (by: number): () input.luau:310..321 [function]
+
+for index, value in { "a" } do
+    ^^^^^ number
+	print(index, value)
+	      ^^^^^ number
+	             ^^^^^ string
+end
+
+local function generic<T, P...>(first: T, ...: P...): T
+               ^^^^^^^ <T, P...>(first: T, ...: P...): T input.luau:411..418 [function]
+                                       ^ T
+                                               ^^^^ P...
+	print(...)
+	      ^^^ P...
+	return first
+end
+
+return { sum = sum, generic = generic }
+         ^^^ number input.luau:492..495

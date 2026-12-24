@@ -1,7 +1,0 @@
-{
-  "method": "textDocument/prepareCallHierarchy",
-  "queries": [
-    "callHierarchy/incomingCalls",
-    "callHierarchy/outgoingCalls"
-  ]
-}

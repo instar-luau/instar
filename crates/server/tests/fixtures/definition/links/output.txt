@@ -1,0 +1,7 @@
+== 2:10
+-
+  originSelectionRange: input.luau:2:7 "first"
+  targetRange: input.luau:1:7 "first"
+  targetSelectionRange: input.luau:1:7 "first"
+  targetUri: ROOT/input.luau
+

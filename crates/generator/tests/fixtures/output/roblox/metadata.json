@@ -1,0 +1,678 @@
+{
+  "enumerations": {
+    "AccessoryType": [
+      "First",
+      "Second"
+    ],
+    "Axis": [
+      "First",
+      "Second"
+    ],
+    "BulkMoveMode": [
+      "First",
+      "Second"
+    ],
+    "CollisionFidelity": [
+      "First",
+      "Second"
+    ],
+    "ContentSourceType": [
+      "First",
+      "Second"
+    ],
+    "ContextActionResult": [
+      "First",
+      "Second"
+    ],
+    "DomainType": [
+      "First",
+      "Second"
+    ],
+    "EasingDirection": [
+      "First",
+      "Second"
+    ],
+    "EasingStyle": [
+      "First",
+      "Second"
+    ],
+    "FontStyle": [
+      "First",
+      "Second"
+    ],
+    "FontWeight": [
+      "First",
+      "Second"
+    ],
+    "HttpCompression": [
+      "First",
+      "Second"
+    ],
+    "InfoType": [
+      "First",
+      "Second"
+    ],
+    "InitialDockState": [
+      "First",
+      "Second"
+    ],
+    "KeyCode": [
+      "First",
+      "Second"
+    ],
+    "KeyInterpolationMode": [
+      "First",
+      "Second"
+    ],
+    "ListenerType": [
+      "First",
+      "Second"
+    ],
+    "Material": [
+      "First",
+      "Second"
+    ],
+    "NormalId": [
+      "First",
+      "Second"
+    ],
+    "PathWaypointAction": [
+      "First",
+      "Second"
+    ],
+    "PlayerChatType": [
+      "First",
+      "Second"
+    ],
+    "RenderFidelity": [
+      "First",
+      "Second"
+    ],
+    "RotationOrder": [
+      "First",
+      "Second"
+    ],
+    "TeleportResult": [
+      "First",
+      "Second"
+    ],
+    "UserInputState": [
+      "First",
+      "Second"
+    ],
+    "UserInputType": [
+      "First",
+      "Second"
+    ],
+    "VideoCaptureStartedResult": [
+      "First",
+      "Second"
+    ]
+  },
+  "palette": [
+    "White",
+    "Grey"
+  ],
+  "profiles": {
+    "local": {
+      "classes": [
+        {
+          "creatable": true,
+          "name": "Part",
+          "properties": [
+            {
+              "name": "Odd name",
+              "read": true,
+              "write": false
+            }
+          ],
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "Workspace",
+          "service": true
+        }
+      ],
+      "deprecations": {
+        "CFrame": {
+          "inverse": {
+            "replacement": "Inverse"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "lookVector": {
+            "replacement": "LookVector"
+          },
+          "p": {
+            "replacement": "Position"
+          },
+          "pointToObjectSpace": {
+            "replacement": "PointToObjectSpace"
+          },
+          "pointToWorldSpace": {
+            "replacement": "PointToWorldSpace"
+          },
+          "rightVector": {
+            "replacement": "RightVector"
+          },
+          "toAxisAngle": {
+            "replacement": "ToAxisAngle"
+          },
+          "toEulerAnglesXYZ": {
+            "replacement": "ToEulerAnglesXYZ"
+          },
+          "toObjectSpace": {
+            "replacement": "ToObjectSpace"
+          },
+          "toWorldSpace": {
+            "replacement": "ToWorldSpace"
+          },
+          "upVector": {
+            "replacement": "UpVector"
+          },
+          "vectorToObjectSpace": {
+            "replacement": "VectorToObjectSpace"
+          },
+          "vectorToWorldSpace": {
+            "replacement": "VectorToWorldSpace"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        },
+        "Color3": {
+          "b": {
+            "replacement": "B"
+          },
+          "g": {
+            "replacement": "G"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "r": {
+            "replacement": "R"
+          }
+        },
+        "Instance": {
+          "children": {
+            "reason": "Use `Class.Instance:GetChildren()|GetChildren()` instead."
+          }
+        },
+        "RBXScriptConnection": {
+          "connected": {
+            "replacement": "Connected"
+          },
+          "disconnect": {
+            "replacement": "Disconnect"
+          }
+        },
+        "Vector2": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          }
+        },
+        "Vector3": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        }
+      }
+    },
+    "none": {
+      "classes": [
+        {
+          "creatable": true,
+          "name": "Part",
+          "properties": [
+            {
+              "name": "Odd name",
+              "read": true,
+              "write": false
+            }
+          ],
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "Workspace",
+          "service": true
+        }
+      ],
+      "deprecations": {
+        "CFrame": {
+          "inverse": {
+            "replacement": "Inverse"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "lookVector": {
+            "replacement": "LookVector"
+          },
+          "p": {
+            "replacement": "Position"
+          },
+          "pointToObjectSpace": {
+            "replacement": "PointToObjectSpace"
+          },
+          "pointToWorldSpace": {
+            "replacement": "PointToWorldSpace"
+          },
+          "rightVector": {
+            "replacement": "RightVector"
+          },
+          "toAxisAngle": {
+            "replacement": "ToAxisAngle"
+          },
+          "toEulerAnglesXYZ": {
+            "replacement": "ToEulerAnglesXYZ"
+          },
+          "toObjectSpace": {
+            "replacement": "ToObjectSpace"
+          },
+          "toWorldSpace": {
+            "replacement": "ToWorldSpace"
+          },
+          "upVector": {
+            "replacement": "UpVector"
+          },
+          "vectorToObjectSpace": {
+            "replacement": "VectorToObjectSpace"
+          },
+          "vectorToWorldSpace": {
+            "replacement": "VectorToWorldSpace"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        },
+        "Color3": {
+          "b": {
+            "replacement": "B"
+          },
+          "g": {
+            "replacement": "G"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "r": {
+            "replacement": "R"
+          }
+        },
+        "Instance": {
+          "children": {
+            "reason": "Use `Class.Instance:GetChildren()|GetChildren()` instead."
+          }
+        },
+        "RBXScriptConnection": {
+          "connected": {
+            "replacement": "Connected"
+          },
+          "disconnect": {
+            "replacement": "Disconnect"
+          }
+        },
+        "Vector2": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          }
+        },
+        "Vector3": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        }
+      }
+    },
+    "plugin": {
+      "classes": [
+        {
+          "creatable": true,
+          "name": "Part",
+          "properties": [
+            {
+              "name": "Odd name",
+              "read": true,
+              "write": true
+            }
+          ],
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "Workspace",
+          "service": true
+        }
+      ],
+      "deprecations": {
+        "CFrame": {
+          "inverse": {
+            "replacement": "Inverse"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "lookVector": {
+            "replacement": "LookVector"
+          },
+          "p": {
+            "replacement": "Position"
+          },
+          "pointToObjectSpace": {
+            "replacement": "PointToObjectSpace"
+          },
+          "pointToWorldSpace": {
+            "replacement": "PointToWorldSpace"
+          },
+          "rightVector": {
+            "replacement": "RightVector"
+          },
+          "toAxisAngle": {
+            "replacement": "ToAxisAngle"
+          },
+          "toEulerAnglesXYZ": {
+            "replacement": "ToEulerAnglesXYZ"
+          },
+          "toObjectSpace": {
+            "replacement": "ToObjectSpace"
+          },
+          "toWorldSpace": {
+            "replacement": "ToWorldSpace"
+          },
+          "upVector": {
+            "replacement": "UpVector"
+          },
+          "vectorToObjectSpace": {
+            "replacement": "VectorToObjectSpace"
+          },
+          "vectorToWorldSpace": {
+            "replacement": "VectorToWorldSpace"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        },
+        "Color3": {
+          "b": {
+            "replacement": "B"
+          },
+          "g": {
+            "replacement": "G"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "r": {
+            "replacement": "R"
+          }
+        },
+        "Instance": {
+          "children": {
+            "reason": "Use `Class.Instance:GetChildren()|GetChildren()` instead."
+          }
+        },
+        "RBXScriptConnection": {
+          "connected": {
+            "replacement": "Connected"
+          },
+          "disconnect": {
+            "replacement": "Disconnect"
+          }
+        },
+        "Vector2": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          }
+        },
+        "Vector3": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        }
+      }
+    },
+    "roblox": {
+      "classes": [
+        {
+          "creatable": true,
+          "name": "Part",
+          "properties": [
+            {
+              "name": "Odd name",
+              "read": true,
+              "write": true
+            }
+          ],
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "Workspace",
+          "service": true
+        }
+      ],
+      "deprecations": {
+        "CFrame": {
+          "inverse": {
+            "replacement": "Inverse"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "lookVector": {
+            "replacement": "LookVector"
+          },
+          "p": {
+            "replacement": "Position"
+          },
+          "pointToObjectSpace": {
+            "replacement": "PointToObjectSpace"
+          },
+          "pointToWorldSpace": {
+            "replacement": "PointToWorldSpace"
+          },
+          "rightVector": {
+            "replacement": "RightVector"
+          },
+          "toAxisAngle": {
+            "replacement": "ToAxisAngle"
+          },
+          "toEulerAnglesXYZ": {
+            "replacement": "ToEulerAnglesXYZ"
+          },
+          "toObjectSpace": {
+            "replacement": "ToObjectSpace"
+          },
+          "toWorldSpace": {
+            "replacement": "ToWorldSpace"
+          },
+          "upVector": {
+            "replacement": "UpVector"
+          },
+          "vectorToObjectSpace": {
+            "replacement": "VectorToObjectSpace"
+          },
+          "vectorToWorldSpace": {
+            "replacement": "VectorToWorldSpace"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        },
+        "Color3": {
+          "b": {
+            "replacement": "B"
+          },
+          "g": {
+            "replacement": "G"
+          },
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "r": {
+            "replacement": "R"
+          }
+        },
+        "Instance": {
+          "children": {
+            "reason": "Use `Class.Instance:GetChildren()|GetChildren()` instead."
+          }
+        },
+        "RBXScriptConnection": {
+          "connected": {
+            "replacement": "Connected"
+          },
+          "disconnect": {
+            "replacement": "Disconnect"
+          }
+        },
+        "Vector2": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          }
+        },
+        "Vector3": {
+          "lerp": {
+            "replacement": "Lerp"
+          },
+          "magnitude": {
+            "replacement": "Magnitude"
+          },
+          "unit": {
+            "replacement": "Unit"
+          },
+          "x": {
+            "replacement": "X"
+          },
+          "y": {
+            "replacement": "Y"
+          },
+          "z": {
+            "replacement": "Z"
+          }
+        }
+      }
+    }
+  }
+}

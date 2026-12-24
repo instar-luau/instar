@@ -1,0 +1,59 @@
+local function a()
+	do
+		return
+	end
+	call()
+	^^^^^^ unreachable_code: The code before this always returns.
+	call()
+end
+
+local function b()
+	if x then
+		return 1
+	else
+		error("no")
+	end
+	call()
+	^^^^^^ unreachable_code: The code before this always returns.
+end
+
+local function c()
+	error("no")
+	return nil
+end
+
+local function d()
+	assert(false)
+	call()
+	^^^^^^ unreachable_code: The code before this always raises an error.
+end
+
+local function e()
+	if x then
+		return
+	end
+	call()
+end
+
+while x do
+	do
+		break
+	end
+	call()
+	^^^^^^ unreachable_code: Nothing after `break` runs.
+end
+
+while x do
+	do
+		continue
+	end
+	call()
+	^^^^^^ unreachable_code: Nothing after `continue` runs.
+end
+
+local function f()
+	while true do
+		return
+	end
+	call()
+end

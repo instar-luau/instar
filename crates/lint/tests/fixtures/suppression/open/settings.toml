@@ -1,0 +1,1 @@
+rules = ["unused_variable", "empty_if"]

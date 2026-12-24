@@ -1,0 +1,85 @@
+== 3:11
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function Instance:Destroy(): nil
+    ```
+
+    ---
+
+    Removes the instance for good.
+range: input.luau:3:6 "Destroy"
+
+== 4:15
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    Part.Position: Vector3
+    ```
+
+    ---
+
+    Where the part is.
+range: input.luau:4:12 "Position"
+
+== 4:27
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    workspace: Workspace
+    ```
+
+    ---
+
+    Holds the 3D world.
+range: input.luau:4:22 "workspace"
+
+== 4:35
+contents:
+  kind: markdown
+  value: **Enum**
+range: input.luau:4:33 "Enum"
+
+== 4:50
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    Enum.Material.Grass: Enum.Material
+    ```
+range: input.luau:4:47 "Grass"
+
+== 5:16
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    Part
+    ```
+
+    ---
+
+    Brick.
+range: input.luau:5:14 "Part"
+
+== 6:29
+contents:
+  kind: markdown
+  value: |
+    ```luau
+    function Instance:FindFirstChild(name: string, recursive: boolean?): Instance?
+    ```
+
+    ---
+
+    Returns a child.
+
+    ### Parameters
+
+    - `name` — Name of the child.
+    - `recursive` — Whether to search below children.
+range: input.luau:6:20 "FindFirstChild"
+

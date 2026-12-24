@@ -1,253 +1,216 @@
-//! Which edits trigger another batch and which modules get rechecked.
+//! Commands that run again after changes, and commands that are interrupted.
 
 use std::{
     error::Error,
-    fs,
-    io::{self, BufRead as _, BufReader},
-    path::Path,
+    fs, io,
+    io::{BufRead as _, BufReader},
+    path::PathBuf,
     process::{Child, Command, Stdio},
-    sync::mpsc::{self, Receiver, RecvTimeoutError},
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    sync::mpsc::{self, Receiver},
+    thread,
+    time::Duration,
 };
 
-const EXECUTABLE: &str = env!("CARGO_BIN_EXE_instar");
+use tempfile::TempDir;
+
+type Result<Value = ()> = std::result::Result<Value, Box<dyn Error>>;
+
+const TIMEOUT: Duration = Duration::from_secs(30);
+
+const PATIENCE: Duration = Duration::from_millis(700);
 
 struct Session {
+    folder: TempDir,
     child: Child,
-    output: Receiver<io::Result<String>>,
-    reader: Option<JoinHandle<()>>,
+    lines: Receiver<io::Result<String>>,
 }
 
 impl Session {
-    fn start(root: &Path) -> Result<Self, Box<dyn Error>> {
-        fs::write(
-            root.join("custom.toml"),
-            "exclude = [\"ignored/**\"]\n[environment]\nroblox = false\n",
-        )?;
+    fn start(arguments: &[&str], files: &[(&str, &str)]) -> Result<Self> {
+        let folder = TempDir::new()?;
+        let root = folder.path().join("project");
+        fs::create_dir(&root)?;
 
-        let mut child = Command::new(EXECUTABLE)
-            .args([
-                "--debug", "--color", "never", "check", "--watch", "--mode", "strict",
-            ])
-            .arg("--root")
-            .arg(root)
-            .arg("--configuration")
-            .arg(root.join("custom.toml"))
-            .stdin(Stdio::null())
+        for (name, text) in files {
+            fs::write(root.join(name), text)?;
+        }
+
+        let mut child = Command::new(env!("CARGO_BIN_EXE_instar"))
+            .args(arguments)
+            .current_dir(&root)
+            .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()?;
 
-        let stream = child.stderr.take().expect("watcher stderr");
-        let (sender, output) = mpsc::channel();
+        let stderr = child.stderr.take().ok_or("missing stderr")?;
+        let (sender, lines) = mpsc::channel();
 
-        let reader = thread::spawn(move || {
-            for line in BufReader::new(stream).lines() {
-                if sender.send(line).is_err() {
-                    break;
-                }
-            }
+        thread::spawn(move || {
+            BufReader::new(stderr)
+                .lines()
+                .try_for_each(|line| sender.send(line))
         });
 
-        let session = Self {
+        Ok(Self {
+            folder,
             child,
-            output,
-            reader: Some(reader),
-        };
-
-        let output = session.batch();
-        assert!(output.contains("checks=Some(2)"), "{output}");
-        assert!(!output.contains("error:"), "{output}");
-
-        Ok(session)
+            lines,
+        })
     }
 
-    fn batch(&self) -> String {
-        let deadline = Instant::now() + Duration::from_secs(15);
+    fn write(&self, name: &str, text: &str) -> Result {
+        Ok(fs::write(self.path(name), text)?)
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        self.folder.path().join("project").join(name)
+    }
+
+    fn until(&self, end: &str) -> Result<String> {
         let mut output = String::new();
 
         loop {
             let line = self
-                .output
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                .unwrap_or_else(|error| panic!("watcher did not complete: {error}\n{output}"))
-                .expect("read watcher output");
+                .lines
+                .recv_timeout(TIMEOUT)
+                .map_err(|error| format!("no `{end}`: {error}, after: {output}"))??;
 
             output.push_str(&line);
             output.push('\n');
 
-            if line == "Watching for changes..." {
-                return output;
+            if line.contains(end) {
+                return Ok(output);
             }
         }
     }
 
-    fn quiet(&self) {
-        let deadline = Instant::now() + Duration::from_millis(800);
-        let mut output = String::new();
+    fn pending(&self) -> Option<String> {
+        self.lines.recv_timeout(PATIENCE).ok()?.ok()
+    }
 
-        loop {
-            match self
-                .output
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            {
-                Ok(line) => {
-                    output.push_str(&line.expect("read watcher output"));
-                    output.push('\n');
-                    assert!(!output.contains("Processing batch"), "{output}");
-                    assert!(!output.contains("Creating native frontend"), "{output}");
-                }
+    fn next(&self) -> Result<String> {
+        self.until("Watching for changes")
+    }
 
-                Err(RecvTimeoutError::Timeout) => return,
-                Err(error) => panic!("watcher stopped: {error}\n{output}"),
-            }
-        }
+    #[cfg(unix)]
+    fn interrupt(mut self) -> Result<(Option<i32>, String)> {
+        let status = Command::new("kill")
+            .args(["-INT", &self.child.id().to_string()])
+            .status()?;
+
+        assert!(status.success());
+        let output = self.until(".")?;
+
+        Ok((self.child.wait()?.code(), output))
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        if self.child.try_wait().expect("watcher status").is_none() {
-            self.child.kill().expect("stop watcher");
-        }
-
-        self.child.wait().expect("wait for watcher");
-
-        self.reader
-            .take()
-            .expect("watcher reader")
-            .join()
-            .expect("join watcher reader");
+        let _result = self.child.kill().and_then(|()| self.child.wait());
     }
 }
 
-fn checks(output: &str, expected: usize) {
-    assert!(!output.contains("Creating native frontend"), "{output}");
-
-    assert!(
-        output.contains(&format!("checks=Some({expected})")),
-        "{output}"
-    );
-
-    let noun = if expected == 1 { "file" } else { "files" };
-
-    assert!(
-        output.contains(&format!("Checked {expected} {noun} in ")),
-        "{output}"
-    );
-
-    assert_eq!(
-        output
-            .lines()
-            .filter(|line| line.starts_with("Checking  "))
-            .count(),
-        expected,
-        "{output}"
-    );
-}
-
 #[test]
-fn irrelevant() -> Result<(), Box<dyn Error>> {
-    let directory = tempfile::tempdir()?;
-    let root = directory.path();
-    fs::create_dir(root.join(".git"))?;
-    fs::create_dir(root.join("ignored"))?;
-    fs::write(root.join("source.luau"), "return 1\n")?;
-    fs::write(root.join("independent.luau"), "return 2\n")?;
-    let session = Session::start(root)?;
+fn checks_follow_changes() -> Result {
+    let session = Session::start(
+        &["check", "--watch"],
+        &[
+            ("main.luau", "--!strict\nreturn require(\"./part\") + 1\n"),
+            ("part.luau", "return 1\n"),
+        ],
+    )?;
 
-    session.quiet();
-    fs::write(root.join(".git/index.lock"), "unrelated")?;
-    session.quiet();
-    fs::remove_file(root.join(".git/index.lock"))?;
-    session.quiet();
-    fs::write(root.join("ignored/source.luau"), "return 3\n")?;
-    session.quiet();
-    fs::write(root.join("source.luau"), "return 1\n")?;
-    session.quiet();
+    assert!(session.next()?.contains("No errors."));
+
+    session.write("part.luau", "return {}\n")?;
+    let output = session.next()?;
+    assert!(output.contains("main.luau:2"), "{output}");
+
+    session.write("part.luau", "return 2\n")?;
+    assert!(session.next()?.contains("No errors."));
+
+    session.write("new.luau", "local = 1\n")?;
+    let output = session.next()?;
+    assert!(output.contains("Checked 3 files"), "{output}");
+    assert!(output.contains("new.luau:1"), "{output}");
+
+    fs::remove_file(session.path("new.luau"))?;
+    assert!(session.next()?.contains("Checked 2 files"));
+
+    session.write("instar.toml", "exclude = [\"part.luau\"]\n")?;
+    assert!(session.next()?.contains("Checked 1 file "));
+
+    session.write("instar.toml", "exclude = 1\n")?;
+    assert!(session.next()?.contains("instar.toml:1"));
+
+    session.write("instar.toml", "")?;
+    assert!(session.next()?.contains("Checked 2 files"));
 
     Ok(())
 }
 
 #[test]
-fn membership() -> Result<(), Box<dyn Error>> {
-    let directory = tempfile::tempdir()?;
-    let root = directory.path();
-    fs::write(root.join("source.luau"), "return 1\n")?;
-    fs::write(root.join("independent.luau"), "return 2\n")?;
-    let session = Session::start(root)?;
+fn unrelated_changes_are_ignored() -> Result {
+    let session = Session::start(&["check", "--watch"], &[("main.luau", "return 1\n")])?;
+    session.next()?;
 
-    fs::write(
-        root.join("added.luau"),
-        "local value: number = \"wrong\"\nreturn value\n",
-    )?;
+    session.write("notes.txt", "Nothing.\n")?;
+    session.write("main.luau", "return 1\n")?;
+    assert_eq!(session.pending(), None);
 
-    let output = session.batch();
-    checks(&output, 1);
-    assert!(output.lines().any(|line| line == "1000"), "{output}");
-    assert!(output.contains("error:"), "{output}");
-
-    fs::remove_file(root.join("added.luau"))?;
-    let output = session.batch();
-    checks(&output, 0);
-    assert!(!output.contains("error:"), "{output}");
-
-    fs::write(
-        root.join("source.luau"),
-        "local value: number = require(\"./dependency\")\nreturn value\n",
-    )?;
-
-    let output = session.batch();
-    checks(&output, 1);
-    assert!(output.lines().any(|line| line == "1012"), "{output}");
-    assert!(output.contains("error:"), "{output}");
-
-    fs::write(root.join("dependency.luau"), "return 1\n")?;
-    let output = session.batch();
-    checks(&output, 2);
-    assert!(!output.contains("error:"), "{output}");
-
-    fs::write(root.join("dependency.luau"), "return \"wrong\"\n")?;
-    let output = session.batch();
-    checks(&output, 2);
-    assert!(output.lines().any(|line| line == "1000"), "{output}");
-    assert!(output.contains("error:"), "{output}");
-
-    fs::rename(root.join("dependency.luau"), root.join("renamed.luau"))?;
-    let output = session.batch();
-    checks(&output, 2);
-    assert!(output.lines().any(|line| line == "1012"), "{output}");
-    assert!(output.contains("error:"), "{output}");
+    session.write("main.luau", "return 2\n")?;
+    session.next()?;
 
     Ok(())
 }
 
 #[test]
-fn navigation() -> Result<(), Box<dyn Error>> {
-    let directory = tempfile::tempdir()?;
-    let root = directory.path();
-    fs::create_dir(root.join("ignored"))?;
-    fs::write(root.join("source.luau"), "return 1\n")?;
-    fs::write(root.join("independent.luau"), "return 2\n")?;
-    let session = Session::start(root)?;
-
-    let requested = if cfg!(windows) { "UPPER" } else { "upper" };
-
-    fs::write(
-        root.join("source.luau"),
-        format!("local value: number = require(\"./ignored/{requested}\")\nreturn value\n"),
+fn files_outside_the_project_are_followed() -> Result {
+    let session = Session::start(
+        &["check", "--watch"],
+        &[("main.luau", "--!strict\nreturn require(\"../part\") + 1\n")],
     )?;
 
-    let output = session.batch();
-    checks(&output, 1);
-    assert!(output.lines().any(|line| line == "1012"), "{output}");
-    assert!(output.contains("error:"), "{output}");
+    assert!(session.next()?.contains("1 error"));
 
-    fs::write(root.join("ignored/upper.luau"), "return 1\n")?;
-    let output = session.batch();
-    checks(&output, 2);
-    assert!(!output.contains("error:"), "{output}");
+    session.write("../part.luau", "return 1\n")?;
+    assert!(session.next()?.contains("No errors."));
+
+    session.write("../part.luau", "return {}\n")?;
+    assert!(session.next()?.contains("1 error"));
+
+    Ok(())
+}
+
+#[test]
+fn written_files_do_not_run_again() -> Result {
+    let session = Session::start(&["format", "--watch"], &[("main.luau", "return  1\n")])?;
+    assert!(session.next()?.contains("1 file changed"));
+    assert_eq!(session.pending(), None);
+
+    session.write("main.luau", "return  2\n")?;
+    assert!(session.next()?.contains("1 file changed"));
+    assert_eq!(fs::read_to_string(session.path("main.luau"))?, "return 2\n");
+
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn interrupts_end_commands() -> Result {
+    let session = Session::start(&["check", "--watch"], &[("main.luau", "return 1\n")])?;
+    session.next()?;
+    let (status, output) = session.interrupt()?;
+    assert_eq!(status, Some(0));
+    assert!(output.contains("Stopped watching."), "{output}");
+
+    let session = Session::start(&["format", "-", "--verbose"], &[])?;
+    session.until("Workers")?;
+    let (status, output) = session.interrupt()?;
+    assert_eq!(status, Some(130));
+    assert!(output.contains("Formatting interrupted."), "{output}");
 
     Ok(())
 }

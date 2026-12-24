@@ -1,3 +1,0 @@
-local result = (
-    first
-) + second

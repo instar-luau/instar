@@ -1,0 +1,27 @@
+== 3:35
+-
+  kind: 12
+  name: perform
+  range: library.luau:1:1 "local function perform() end"
+  selectionRange: library.luau:1:16 "perform"
+  uri: ROOT/library.luau
+-- callHierarchy/incomingCalls
+-
+  from:
+    kind: 12
+    name: caller
+    range: input.luau:3:1 "local function caller() library.invoke() end"
+    selectionRange: input.luau:3:16 "caller"
+    uri: ROOT/input.luau
+  fromRanges:
+    - input.luau:3:33 "invoke"
+-
+  from:
+    kind: 12
+    name: indirect
+    range: input.luau:4:1 "local function indirect() alias() end"
+    selectionRange: input.luau:4:16 "indirect"
+    uri: ROOT/input.luau
+  fromRanges:
+    - input.luau:4:27 "alias"
+

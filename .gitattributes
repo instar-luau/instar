@@ -1,3 +1,6 @@
 * text=auto eol=lf
-crates/core/tests/fixtures/format/trivia/endings/expected.luau -text
-crates/core/tests/fixtures/format/trivia/whitespace/input.luau -text
+crates/format/tests/fixtures/** -text
+crates/project/tests/fixtures/** -text
+crates/types/tests/fixtures/** -text
+crates/cli/tests/fixtures/** -text
+crates/server/tests/fixtures/** -text

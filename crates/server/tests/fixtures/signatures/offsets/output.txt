@@ -1,0 +1,16 @@
+== 2:6
+activeParameter: 1
+activeSignature: 0
+signatures:
+  -
+    label: f(a: number, b: string): ()
+    parameters:
+      -
+        label:
+          - 2
+          - 11
+      -
+        label:
+          - 13
+          - 22
+

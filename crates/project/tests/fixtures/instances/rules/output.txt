@@ -1,0 +1,7 @@
+rules: Folder
+  a: ModuleScript source/a.luau
+  kept.spec: ModuleScript source/kept.spec.luau
+  main: Script source/main.entry.luau
+  other: Folder
+    main.entry: ModuleScript source/other/main.entry.luau
+  run: Script source/run.client.luau

@@ -1,0 +1,14 @@
+status 0
+
+=== stdout
+--- a.luau
++++ a.luau
+@@ -1,3 +1,3 @@
+ --!strict
+-local  x: number = "one"
++local x: number = "one"
+ return x
+
+=== stderr
+Previewed formatting for 2 files in TIME
+  1 file would change.

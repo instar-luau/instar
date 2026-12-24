@@ -1,6 +1,6 @@
 [submodule "luau"]
-	path = crates/bridge/vendor/luau
+	path = crates/types/vendor/luau
 	url = https://github.com/luau-lang/luau.git
-[submodule "crates/core/tests/oracle"]
-	path = crates/core/tests/oracle
+[submodule "oracle"]
+	path = oracle
 	url = https://github.com/0hirume/luau-oracle.git

@@ -1,0 +1,3 @@
+-- instar-lint ignore unused_varible
+                      ^^^^^^^^^^^^^^ error: There is no lint rule with this name.
+local a = 1

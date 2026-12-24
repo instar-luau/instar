@@ -1,0 +1,15 @@
+16: Property
+  __index Property: { __index: *CYCLE*, new: (name: string) -> Session, rename: (self: Session, name: string) -> (), reset: (self: unknown) -> () } input.luau:37..44 [namespace]
+  name Property: string input.luau:86..90
+  new Property parentheses Inside: (name: string): Session input.luau:153..156 [function]
+  next Property: t1 where t1 = setmetatable<{ name: string, next: t1 }, { __index: *CYCLE*, new: (name: string) -> setmetatable<{ name: string, next: t1 }, *CYCLE*>, rename: (self: setmetatable<{ name: string, next: t1 }, *CYCLE*>, name: string) -> (), reset: (self: unknown) -> () }>? input.luau:100..104
+  rename Property parentheses Inside: (self: Session, name: string): () input.luau:273..279 [function]
+  reset Property parentheses Inside [method] [colon]: (): () input.luau:331..336 [function] [method]
+17: Property
+  rename Property parentheses Inside [method]: (self: Session, name: string): () input.luau:273..279 [function]
+  reset Property parentheses After [method]: (): () input.luau:331..336 [function] [method]
+18: Property
+  __index Property: { __index: *CYCLE*, new: (name: string) -> Session, rename: (self: Session, name: string) -> (), reset: (self: unknown) -> () } input.luau:37..44 [namespace]
+  new Property parentheses Inside: (name: string): Session input.luau:153..156 [function]
+  rename Property parentheses Inside: (self: Session, name: string): () input.luau:273..279 [function]
+  reset Property parentheses Inside [method] [colon]: (): () input.luau:331..336 [function] [method]

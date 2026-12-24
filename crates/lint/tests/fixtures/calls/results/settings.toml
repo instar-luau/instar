@@ -1,0 +1,1 @@
+rules = ["must_use", "ignored_pcall_result"]

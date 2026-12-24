@@ -1,0 +1,108 @@
+== 3:25
+input.luau: |
+  local shapes = require("./shapes")
+
+  local circle: shapes.fresh = shapes.create(1)
+  print(circle.radius, shapes["unit"])
+  print(circle, print)
+
+shapes.luau: |
+  export type Shape = "circle" | "square"
+
+  export type fresh = { radius: number, kind: Shape }
+
+  local shapes = {}
+
+  function shapes.create(radius: number): fresh
+  	return { radius = radius, kind = "circle" }
+  end
+
+  shapes.unit = shapes.create(1)
+
+  return shapes
+
+
+== 3:42
+input.luau: |
+  local shapes = require("./shapes")
+
+  local circle: shapes.Circle = shapes.fresh(1)
+  print(circle.radius, shapes["unit"])
+  print(circle, print)
+
+shapes.luau: |
+  export type Shape = "circle" | "square"
+
+  export type Circle = { radius: number, kind: Shape }
+
+  local shapes = {}
+
+  function shapes.fresh(radius: number): Circle
+  	return { radius = radius, kind = "circle" }
+  end
+
+  shapes.unit = shapes.fresh(1)
+
+  return shapes
+
+
+== 4:17
+input.luau: |
+  local shapes = require("./shapes")
+
+  local circle: shapes.Circle = shapes.create(1)
+  print(circle.fresh, shapes["unit"])
+  print(circle, print)
+
+shapes.luau: |
+  export type Shape = "circle" | "square"
+
+  export type Circle = { fresh: number, kind: Shape }
+
+  local shapes = {}
+
+  function shapes.create(radius: number): Circle
+  	return { fresh = radius, kind = "circle" }
+  end
+
+  shapes.unit = shapes.create(1)
+
+  return shapes
+
+
+== 4:32
+input.luau: |
+  local shapes = require("./shapes")
+
+  local circle: shapes.Circle = shapes.create(1)
+  print(circle.radius, shapes["fresh"])
+  print(circle, print)
+
+shapes.luau: |
+  export type Shape = "circle" | "square"
+
+  export type Circle = { radius: number, kind: Shape }
+
+  local shapes = {}
+
+  function shapes.create(radius: number): Circle
+  	return { radius = radius, kind = "circle" }
+  end
+
+  shapes.fresh = shapes.create(1)
+
+  return shapes
+
+
+== 5:10
+input.luau: |
+  local shapes = require("./shapes")
+
+  local fresh: shapes.Circle = shapes.create(1)
+  print(fresh.radius, shapes["unit"])
+  print(fresh, print)
+
+
+== 5:18
+error: `print` is not declared in this project.
+

@@ -1,0 +1,11 @@
+{
+  // Later patterns win, as in `.gitignore`.
+  "name": "rules",
+  "emitLegacyScripts": false,
+  "globIgnorePaths": ["**/*.spec.luau", "!**/kept.spec.luau", "**/hidden"],
+  "syncRules": [
+    { "pattern": "*.story.luau", "use": "ignore" },
+    { "pattern": "*.entry.luau", "exclude": "**/other/*", "use": "clientScript", "suffix": ".entry.luau" },
+  ],
+  "tree": { "$path": "source" },
+}

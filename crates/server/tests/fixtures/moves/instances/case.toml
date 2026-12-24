@@ -1,0 +1,6 @@
+method = "workspace/willRenameFiles"
+file = "shared/input.luau"
+
+[moves]
+"shared/tools/hammer.luau" = "shared/tools/mallet.luau"
+"shared/tools/saw.luau" = "shared/saw.luau"

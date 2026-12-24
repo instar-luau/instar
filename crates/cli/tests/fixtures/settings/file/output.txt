@@ -1,0 +1,10 @@
+status 0
+
+=== stderr
+Formatted 1 file in TIME
+  1 file changed.
+
+=== a.luau
+do
+  return 1
+end

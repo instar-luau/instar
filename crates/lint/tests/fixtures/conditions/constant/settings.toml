@@ -1,0 +1,1 @@
+rules = ["constant_condition", "length_as_condition"]

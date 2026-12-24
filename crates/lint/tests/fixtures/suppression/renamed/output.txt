@@ -1,0 +1,3 @@
+-- instar-lint ignore LocalUnused
+                      ^^^^^^^^^^^ error: This rule is called `unused_variable`.
+local value = 1

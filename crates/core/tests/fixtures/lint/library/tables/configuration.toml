@@ -1,5 +1,0 @@
-[lint]
-presets = ["none"]
-
-[lint.rules.TableOperations]
-enabled = true

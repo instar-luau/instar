@@ -1,0 +1,20 @@
+status 0
+
+=== stderr
+Associated schema in TIME
+
+=== taplo.toml
+# top
+[lint]
+x = 1
+
+[[rule]]
+include = ["a.toml"]
+schema = { path = "old.json" } # why
+
+[[rule]]
+include = ["**/instar.toml"]
+schema = { path = "https://instar-luau.github.io/instar/schema.json" }
+
+[z]
+y = 2

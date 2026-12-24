@@ -1,0 +1,192 @@
+== 13:5
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: Adds numbers.
+    label: add(left: number, right: number): number
+    parameters:
+      -
+        documentation:
+          kind: markdown
+          value: First number.
+        label: left: number
+      -
+        documentation:
+          kind: markdown
+          value: Second number.
+        label: right: number
+
+== 13:6
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: Adds numbers.
+    label: add(left: number, right: number): number
+    parameters:
+      -
+        documentation:
+          kind: markdown
+          value: First number.
+        label: left: number
+      -
+        documentation:
+          kind: markdown
+          value: Second number.
+        label: right: number
+
+== 13:8
+activeParameter: 1
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 1
+    documentation:
+      kind: markdown
+      value: Adds numbers.
+    label: add(left: number, right: number): number
+    parameters:
+      -
+        documentation:
+          kind: markdown
+          value: First number.
+        label: left: number
+      -
+        documentation:
+          kind: markdown
+          value: Second number.
+        label: right: number
+
+== 14:14
+activeParameter: 1
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 1
+    documentation:
+      kind: markdown
+      value: Adds numbers.
+    label: add(left: number, right: number): number
+    parameters:
+      -
+        documentation:
+          kind: markdown
+          value: First number.
+        label: left: number
+      -
+        documentation:
+          kind: markdown
+          value: Second number.
+        label: right: number
+
+== 14:16
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: |
+        Prints all provided values.
+
+        [Learn more](https://luau.org/library#print)
+    label: print<T...>(...: T...): ()
+    parameters:
+      -
+        label: ...: T...
+
+== 15:13
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: Moves by an amount.
+    label: move(by: number, ...: string): ()
+    parameters:
+      -
+        label: by: number
+      -
+        label: ...: string
+
+== 15:26
+activeParameter: 1
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 1
+    documentation:
+      kind: markdown
+      value: Moves by an amount.
+    label: move(by: number, ...: string): ()
+    parameters:
+      -
+        label: by: number
+      -
+        label: ...: string
+
+== 16:12
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: |
+        Rounds down.
+
+        [Learn more](https://luau.org/library#floor)
+    label: math.floor(n: number): number
+    parameters:
+      -
+        documentation:
+          kind: markdown
+          value: Number to round.
+        label: n: number
+
+== 19:17
+activeParameter: 1
+activeSignature: 1
+signatures:
+  -
+    label: overloaded(value: number): string
+    parameters:
+      -
+        label: value: number
+  -
+    activeParameter: 1
+    label: overloaded(value: string, extra: boolean): number
+    parameters:
+      -
+        label: value: string
+      -
+        label: extra: boolean
+
+== 20:7
+activeParameter: 0
+activeSignature: 0
+signatures:
+  -
+    activeParameter: 0
+    documentation:
+      kind: markdown
+      value: |
+        Prints all provided values.
+
+        [Learn more](https://luau.org/library#print)
+    label: print<T...>(...: T...): ()
+    parameters:
+      -
+        label: ...: T...
+

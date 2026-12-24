@@ -1,0 +1,10 @@
+== 6:10
+- input.luau:6:7 "shrink"
+- input.luau:10:14 "shrink"
+- input.luau:12:5 "shrink"
+
+== 7:25
+- input.luau:1:15 "count"
+- input.luau:5:7 "count"
+- input.luau:7:22 "count"
+

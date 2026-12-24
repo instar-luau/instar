@@ -1,0 +1,32 @@
+local a
+print(a)
+      ^ uninitialized_local: `a` never gets a value. Assign `nil` if that is intended.
+
+local b
+b = 1
+print(b)
+
+local c = nil
+print(c)
+
+local d, e = call()
+print(e, d)
+
+local f, g = 1
+print(f, g)
+         ^ uninitialized_local: `g` never gets a value. Assign `nil` if that is intended.
+
+local _ = call()
+print(_)
+      ^ placeholder_read: `_` marks values to ignore. Give this one a name.
+
+for _, item in list do
+	print(item)
+end
+
+local h: number
+local function read()
+	return h
+	       ^ uninitialized_local: `h` never gets a value. Assign `nil` if that is intended.
+end
+read()

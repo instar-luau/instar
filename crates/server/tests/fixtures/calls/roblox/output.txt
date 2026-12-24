@@ -1,0 +1,8 @@
+== 3:10
+-
+  kind: 12
+  name: Destroy
+  range: CACHE/roblox/none.d.luau:25:2 "function Destroy(self): nil"
+  selectionRange: CACHE/roblox/none.d.luau:25:11 "Destroy"
+  uri: CACHE/roblox/none.d.luau
+

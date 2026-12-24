@@ -1,15 +1,14 @@
-//! Command-line entry point for Luau projects and editor services.
+//! Command-line entry point for Luau projects.
 
+mod allocator;
 mod arguments;
 mod assets;
-mod batch;
-mod check;
 mod command;
-mod execution;
-mod format;
+mod files;
+mod finding;
 mod interrupt;
-mod lint;
 mod output;
-mod paths;
+mod replacement;
+mod settings;
 
 use self::command::main;

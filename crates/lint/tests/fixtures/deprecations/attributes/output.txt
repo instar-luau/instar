@@ -1,0 +1,22 @@
+@deprecated
+local function a()
+	a()
+end
+
+@[deprecated { use = "c" }]
+function b() end
+
+@[deprecated { reason = "It is slow." }]
+local function d() end
+
+a()
+^ deprecated_api: `a` is deprecated.
+b()
+^ deprecated_api: `b` is deprecated. Use `c` instead.
+d()
+^ deprecated_api: `d` is deprecated. It is slow.
+print(a)
+      ^ deprecated_api: `a` is deprecated.
+
+local function e() end
+e()

@@ -1,0 +1,118 @@
+-
+  data:
+    kind: types
+    offset: 73
+    text: number
+    uri: ROOT/input.luau
+  kind: 1
+  label: : number
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 14
+    line: 3
+-
+  data:
+    kind: types
+    offset: 100
+    text: { first: number, second: string, third: { fifth: {number}, fourth: boolean } }
+    uri: ROOT/input.luau
+  kind: 1
+  label: : { first: number, second: string, … }
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 12
+    line: 4
+-
+  data:
+    kind: returns
+    offset: 274
+    text: number
+    uri: ROOT/input.luau
+  kind: 1
+  label: : number
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 47
+    line: 8
+-
+  data:
+    kind: parameters
+    offset: 326
+    text: right
+    uri: ROOT/input.luau
+  kind: 2
+  label: right:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 10
+    line: 13
+-
+  data:
+    kind: parameters
+    offset: 351
+    text: right
+    uri: ROOT/input.luau
+  kind: 2
+  label: right:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 15
+    line: 14
+-
+  data:
+    kind: parameters
+    offset: 358
+    text: left
+    uri: ROOT/input.luau
+  kind: 2
+  label: left:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 4
+    line: 15
+-
+  data:
+    kind: parameters
+    offset: 368
+    text: right
+    uri: ROOT/input.luau
+  kind: 2
+  label: right:
+  paddingLeft: false
+  paddingRight: true
+  position:
+    character: 14
+    line: 15
+-
+  data:
+    kind: types
+    offset: 380
+    text: number
+    uri: ROOT/input.luau
+  kind: 1
+  label: : number
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 9
+    line: 16
+-
+  data:
+    kind: types
+    offset: 387
+    text: string
+    uri: ROOT/input.luau
+  kind: 1
+  label: : string
+  paddingLeft: false
+  paddingRight: false
+  position:
+    character: 16
+    line: 16
+

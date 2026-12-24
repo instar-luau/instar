@@ -1,0 +1,48 @@
+name: Vector3
+summary: Three numbers.
+constructors:
+  - name: Vector3.new
+    summary: Creates one from numbers.
+    parameters:
+      - name: x
+        type: number
+        default: 0
+      - name: 'y'
+        type: number
+        default: 0
+      - name: z
+        type: number
+        default: 0
+constants:
+  - name: Vector3.zero
+    type: Vector3
+properties:
+  - name: Vector3.zero
+    type: Vector3
+methods:
+  - name: Vector3:Dot
+    parameters:
+      - name: other
+        type: Vector3
+    returns:
+      - type: number
+  - name: Vector3:Sample
+    parameters:
+      - name: points
+        type: Array<Vector3>
+      - name: material
+        type: Material | nil
+      - name: ...
+        type: Tuple<number>
+        default:
+    returns:
+      - type: Array<number>
+      - type: Material?
+math_operations:
+  - operation: '+'
+    type_a: Vector3
+    type_b: Vector3
+    return_type: Vector3
+  - operation: '-'
+    type_a: Vector3
+    return_type: Vector3

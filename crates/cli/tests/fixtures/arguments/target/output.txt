@@ -1,0 +1,8 @@
+status 2
+
+=== stderr
+error: `--associate` needs the schema. Add `schema` to the targets.
+
+Usage: instar [OPTIONS] <COMMAND>
+
+For more information, try '--help'.

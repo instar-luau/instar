@@ -1,0 +1,22 @@
+input.luau
+--!strict
+local parent = script.Parent
+local awaited: never = parent:WaitForChild("child")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ModuleScript'
+local limited: never = parent:WaitForChild("child", 1)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ModuleScript?';  this is because  	 * `ModuleScript` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local found: never = parent:FindFirstChild("child")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ModuleScript?';  this is because  	 * `ModuleScript` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local deep: never = parent:FindFirstChild("nested", true)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ModuleScript?';  this is because  	 * `ModuleScript` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local ancestor: never = script:FindFirstAncestor("shared")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Folder?';  this is because  	 * `Folder` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local storage: never = script:FindFirstAncestor("ReplicatedStorage")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 	'ReplicatedStorage?';  this is because  	 * `ReplicatedStorage` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local unknown: never = parent:WaitForChild("unknown")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Instance'
+local optional: never = parent:WaitForChild("unknown", 1)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Instance?';  this is because  	 * `Instance` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+local absent: never = parent:FindFirstChild("unknown")
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be unreachable, but got 'Instance?';  this is because  	 * `Instance` is not a subtype of `never` 	 * `nil` is not a subtype of `never`
+

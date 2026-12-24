@@ -1,0 +1,37 @@
+== 3:19
+-
+  kind: 12
+  name: middle
+  range: input.luau:3:1 "local function middle() leaf() library.invoke() end"
+  selectionRange: input.luau:3:16 "middle"
+  uri: ROOT/input.luau
+-- callHierarchy/incomingCalls
+-
+  from:
+    kind: 12
+    name: root
+    range: input.luau:4:1 "local function root() middle() end"
+    selectionRange: input.luau:4:16 "root"
+    uri: ROOT/input.luau
+  fromRanges:
+    - input.luau:4:23 "middle"
+-- callHierarchy/outgoingCalls
+-
+  fromRanges:
+    - input.luau:3:25 "leaf"
+  to:
+    kind: 12
+    name: leaf
+    range: input.luau:2:1 "local function leaf() end"
+    selectionRange: input.luau:2:16 "leaf"
+    uri: ROOT/input.luau
+-
+  fromRanges:
+    - input.luau:3:40 "invoke"
+  to:
+    kind: 12
+    name: perform
+    range: library.luau:1:1 "local function perform() end"
+    selectionRange: library.luau:1:16 "perform"
+    uri: ROOT/library.luau
+

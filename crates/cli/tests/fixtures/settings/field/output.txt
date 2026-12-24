@@ -1,0 +1,14 @@
+status 2
+
+=== stderr
+settings
+
+  error: unknown field `wdith`, expected one of `exclude`, `width`, `indent`, `quotes`, `line_ending`
+   ,-[instar.toml:2:1]
+ 1 | [format]
+ 2 | wdith = 80
+   : ^^^^^
+   `----
+
+Formatted 0 files in TIME
+  1 error.

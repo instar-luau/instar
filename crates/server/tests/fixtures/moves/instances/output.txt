@@ -1,0 +1,10 @@
+shared/input.luau: |
+  local storage = script.Parent
+  local tool = require(storage.tools.mallet)
+  local wait = require(script.Parent:WaitForChild("tools"):WaitForChild('mallet'))
+  local index = require(script.Parent["tools"]["mallet"])
+  local moved = require(script.Parent:WaitForChild("saw"))
+  local kept = require(storage.tools.drill)
+  return { tool, wait, index, moved, kept }
+
+

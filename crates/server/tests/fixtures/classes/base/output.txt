@@ -1,0 +1,17 @@
+== 1:16
+-
+  kind: 5
+  name: Base
+  range: input.luau:1:8 "class Base\nend"
+  selectionRange: input.luau:1:14 "Base"
+  uri: ROOT/input.luau
+-- typeHierarchy/supertypes
+nothing to change
+-- typeHierarchy/subtypes
+-
+  kind: 5
+  name: Child
+  range: child.luau:2:1 "local class Child extends base.Base\nend"
+  selectionRange: child.luau:2:13 "Child"
+  uri: ROOT/child.luau
+

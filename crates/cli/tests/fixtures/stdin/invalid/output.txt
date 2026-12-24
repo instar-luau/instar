@@ -1,0 +1,19 @@
+status 1
+
+=== stderr
+syntax
+
+  error: Expected name.
+   ,-[stdin.luau:1:7]
+ 1 | local =
+   :       ^
+   `----
+syntax
+
+  error: Expected expression.
+   ,-[stdin.luau:1:8]
+ 1 | local =
+   `----
+
+Formatted 1 file in TIME
+  2 errors.

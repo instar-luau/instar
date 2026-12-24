@@ -1,0 +1,31 @@
+if a then
+	call()
+elseif b then
+	call()
+elseif a then
+       ^ duplicate_condition: An earlier condition already checks this.
+	call()
+end
+
+local b = x and y and x
+                      ^ duplicate_condition: An earlier condition already checks this.
+local c = x or y or x
+                    ^ duplicate_condition: An earlier condition already checks this.
+local d = x and x or y
+local e = if a then 1 elseif a then 2 else 3
+                             ^ duplicate_condition: An earlier condition already checks this.
+local f = x and (y and x)
+                       ^ duplicate_condition: An earlier condition already checks this.
+
+if call() then
+	call()
+elseif call() then
+       ^^^^^^ duplicate_condition: An earlier condition already checks this.
+	call()
+end
+
+if a then
+	if a then
+		call()
+	end
+end

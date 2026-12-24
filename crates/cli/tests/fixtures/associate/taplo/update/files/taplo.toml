@@ -1,0 +1,7 @@
+[[rule]]
+include = ["a.toml"]
+schema = { path = "old.json" } # why
+
+[[rule]]
+include = ["**/instar.toml"]
+schema = { path = "old.json" } # why

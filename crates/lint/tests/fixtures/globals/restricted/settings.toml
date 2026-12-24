@@ -1,0 +1,4 @@
+rules = ["restricted_globals", "global_usage"]
+
+[restricted_globals]
+wait = "Use `task.wait`."

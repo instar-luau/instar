@@ -1,0 +1,8 @@
+input.luau
+--!strict
+local configuration = require("./local")
+local level: string = configuration.level
+                      ^^^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+local name: string = configuration.name
+                     ^^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
+
