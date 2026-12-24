@@ -8,7 +8,7 @@
 <h1 align="center">Instar</h1>
 
 <p align="center">
-  Type checking, formatting, linting, and a language server for <a href="https://luau.org/">Luau</a>, with Roblox support.
+  A <a href="https://luau.org/">Luau</a> language server, type checker, formatter, and linter for Roblox and standalone Luau.
 </p>
 
 <p align="center">
@@ -16,7 +16,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/instar-luau/instar" alt="MIT license"></a>
 </p>
 
-With Rojo on `PATH`, Instar generates sourcemaps from `*.project.json` and loads Roblox types automatically.
+<p align="center">
+  <a href="https://instar-luau.github.io/docs/">Documentation</a> ·
+  <a href="https://instar-luau.github.io/docs/editors/">Editor setup</a> ·
+  <a href="https://instar-luau.github.io/docs/configuration/">Configuration</a> ·
+  <a href="https://instar-luau.github.io/docs/rules/">Lint rules</a>
+</p>
+
+Instar reads [Rojo](https://rojo.space/) `*.project.json` files directly and loads Roblox types automatically.
 
 ![Instar checking, linting, and formatting a Roblox project](media/terminal.gif)
 
@@ -49,93 +56,17 @@ mise use github:instar-luau/instar
 
 [Archives](https://github.com/instar-luau/instar/releases): macOS, Linux (glibc), and Windows on x86-64 and ARM64.
 
-## Usage
+**Editors:** [VS Code](https://marketplace.visualstudio.com/items?itemName=Instar.instar), [Open VSX](https://open-vsx.org/extension/Instar/instar), and [setup for Neovim, Zed, Helix, and Mitos](https://instar-luau.github.io/docs/editors/).
 
-Pass files, directories, globs, or `-` for stdin. The default is the current directory.
+## Usage
 
 ```sh
 instar check
-instar check src --watch
-instar lint --json
-instar format --check
+instar lint --fix
+instar format
 ```
 
-`format --check` fails on unformatted files. `format` and `lint --fix` write changes unless you add `--preview`.
-
-## Configuration
-
-The CLI and editor share [`instar.toml`](configuration.md), `.luaurc`, and `.config.luau`.
-
-```toml
-exclude = ["Packages/**"]
-
-[check]
-mode = "strict"
-
-[format]
-indent_style = "spaces"
-width = 100
-```
-
-[Lint rules and automatic fixes](rules.md)
-
-## Editor
-
-| Editor        | Setup                                           |
-| ------------- | ----------------------------------------------- |
-| VS Code       | [Marketplace] · [Open VSX] · [Configuration]    |
-| Zed           | [Development extension](editors/zed)            |
-| Neovim 0.11+  | [Native LSP][neovim] in `init.lua`              |
-| Helix         | [`languages.toml`][helix]                       |
-| Mitos         | [`languages.toml`][mitos]                       |
-| Other editors | Run `instar server` over stdio at project root. |
-
-[Marketplace]: https://marketplace.visualstudio.com/items?itemName=Instar.instar
-[Open VSX]: https://open-vsx.org/extension/Instar/instar
-[Configuration]: editors/vscode/README.md
-[neovim]: https://neovim.io/doc/user/lsp.html
-[helix]: https://docs.helix-editor.com/languages.html
-[mitos]: https://mitos.computer/docs/configuration#languagestoml-reference
-
-<details>
-<summary>Zed</summary>
-
-1. [Install Rust via rustup](https://zed.dev/docs/extensions/developing-extensions) and clone this repository.
-2. Run **zed: install dev extension** from the command palette and select `editors/zed`.
-
-Zed uses `instar` from `PATH` or downloads it automatically.
-
-</details>
-
-<details>
-<summary>Neovim 0.11+</summary>
-
-[Install Instar](#install) on `PATH` and add this to `init.lua`:
-
-```lua
-vim.lsp.config("instar", {
-    cmd = { "instar", "server" },
-    filetypes = { "luau" },
-    root_markers = { "instar.toml", "default.project.json", ".git" },
-})
-
-vim.lsp.enable("instar")
-```
-
-</details>
-
-<details>
-<summary>Helix and Mitos</summary>
-
-[Install Instar](#install) on `PATH` and override the built-in Luau server in `languages.toml`:
-
-```toml
-[language-server.luau]
-command = "instar"
-args = ["server"]
-```
-
-</details>
+The CLI and editor share [`instar.toml`](https://instar-luau.github.io/docs/configuration/). See the [command-line guide](https://instar-luau.github.io/docs/cli/) for paths, watch mode, and CI.
 
 ## Acknowledgments
 
