@@ -7,6 +7,7 @@ use std::{
     slice,
 };
 
+use instar_fixtures::folder;
 use instar_project::{Binding, Classes, Launch, Problem, Project, Purpose, Require};
 use instar_syntax::File;
 use tempfile::TempDir;
@@ -34,8 +35,7 @@ struct Folder {
 
 impl Folder {
     fn new(files: &[(&str, &str)]) -> Result<Self> {
-        let directory = tempfile::tempdir()?;
-        let root = directory.path().canonicalize()?;
+        let (directory, root) = folder()?;
 
         let folder = Self {
             _directory: directory,

@@ -10,8 +10,7 @@ use std::{
 };
 
 use datatest_stable::{Result, harness};
-use instar_fixtures::expect;
-use tempfile::TempDir;
+use instar_fixtures::{expect, folder};
 use toml::{Table, Value};
 
 fn copy(from: &Path, to: &Path) -> io::Result<()> {
@@ -52,6 +51,7 @@ fn read(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>) -> 
 fn normalize(text: &str, root: &Path) -> String {
     let text = text
         .replace(&root.display().to_string(), "ROOT")
+        .replace(r"ROOT\", "ROOT/")
         .replace('\u{1b}', "␛")
         .replace("instar.exe", "instar");
 
@@ -75,8 +75,7 @@ fn normalize(text: &str, root: &Path) -> String {
 fn cases(input: &Path) -> Result<()> {
     let directory = input.parent().ok_or("case without a folder")?;
     let case: Table = fs::read_to_string(input)?.parse()?;
-    let folder = TempDir::new()?;
-    let root = folder.path().canonicalize()?;
+    let (_folder, root) = folder()?;
     copy(&directory.join("files"), &root)?;
 
     let mut before = BTreeMap::new();

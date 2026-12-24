@@ -8,6 +8,7 @@ use std::{
 
 use crossbeam_channel::RecvTimeoutError;
 use gen_lsp_types::Uri;
+use instar_fixtures::folder;
 use instar_server::{Failure, serve};
 use lsp_server::{Connection, Message, Notification, Request, RequestId, Response};
 use serde_json::{Value, json};
@@ -38,8 +39,8 @@ pub(crate) struct Editor {
     pub(crate) server: Option<JoinHandle<std::result::Result<(), Failure>>>,
     pub(crate) versions: HashMap<PathBuf, i64>,
     requests: i32,
-    _folder: TempDir,
-    cache: TempDir,
+    cache: PathBuf,
+    _folders: [TempDir; 2],
 }
 
 impl Editor {
@@ -49,13 +50,12 @@ impl Editor {
         options: &Value,
         capabilities: &Value,
     ) -> Result<Self> {
-        let folder = TempDir::new()?;
-        let cache = TempDir::new()?;
-        let root = folder.path().canonicalize()?;
+        let (project, root) = folder()?;
+        let (storage, cache) = folder()?;
 
         prepare(&root)?;
 
-        let library = library(cache.path())?;
+        let library = library(&cache)?;
         let (connection, other) = Connection::memory();
         let server = thread::spawn(move || serve(&other, library));
 
@@ -70,8 +70,8 @@ impl Editor {
             server: Some(server),
             versions: HashMap::new(),
             requests: 0,
-            _folder: folder,
             cache,
+            _folders: [project, storage],
             root,
         };
 
@@ -100,7 +100,7 @@ impl Editor {
 
     pub(crate) fn path(&self, name: &str) -> PathBuf {
         if let Some(name) = name.strip_prefix("CACHE") {
-            self.cache.path().join(name.trim_start_matches('/'))
+            self.cache.join(name.trim_start_matches('/'))
         } else if name.is_empty() {
             self.root.clone()
         } else {

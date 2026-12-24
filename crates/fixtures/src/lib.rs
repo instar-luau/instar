@@ -5,10 +5,12 @@
 
 mod annotation;
 mod expectation;
+mod folder;
 mod oracle;
 
 pub use self::{
     annotation::{Note, annotate},
     expectation::expect,
+    folder::folder,
     oracle::{Record, records},
 };

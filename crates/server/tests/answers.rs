@@ -203,7 +203,7 @@ impl Case {
         Ok(json!({
             "detail": item["detail"],
             "documentation": item["documentation"]["value"],
-            "from": item["labelDetails"]["description"],
+            "from": item["labelDetails"]["description"].as_str().map(portable),
             "text": apply(&self.text, &edits),
         }))
     }
@@ -273,6 +273,10 @@ impl Case {
     }
 }
 
+fn portable(text: &str) -> String {
+    text.replace('\\', "/")
+}
+
 fn list(items: &[Value], limit: usize) -> String {
     let mut lines: Vec<_> = items
         .iter()
@@ -281,6 +285,12 @@ fn list(items: &[Value], limit: usize) -> String {
             let label = item["label"].as_str().unwrap_or_default();
             let text = item["textEdit"]["newText"].as_str().unwrap_or_default();
             let detail = item["detail"].as_str().unwrap_or_default();
+
+            let detail = if instar_project::is_source(Path::new(detail)) {
+                portable(detail)
+            } else {
+                detail.to_owned()
+            };
 
             format!("{label} -> {text:?} {detail}")
                 .trim_end()
@@ -494,7 +504,7 @@ fn answers(path: &Path) -> Result<()> {
         }
 
         for message in case.editor.messages.drain(..) {
-            writeln!(output, "message: {message}")?;
+            writeln!(output, "message: {}", portable(&message))?;
         }
 
         output.push('\n');
