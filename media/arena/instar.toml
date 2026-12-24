@@ -1,0 +1,5 @@
+[check]
+mode = "strict"
+
+[lint]
+parenthesized_conditions = "warn"

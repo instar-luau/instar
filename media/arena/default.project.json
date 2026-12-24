@@ -1,0 +1,23 @@
+{
+  "name": "Arena",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "shared" },
+      "Round": { "$className": "RemoteEvent" }
+    },
+    "ServerScriptService": { "Arena": { "$path": "server" } },
+    "StarterPlayer": {
+      "StarterPlayerScripts": { "Arena": { "$path": "client" } }
+    },
+    "Workspace": {
+      "Arena": {
+        "$className": "Folder",
+        "Origin": {
+          "$className": "Part",
+          "$properties": { "Anchored": true, "CanCollide": false, "Transparency": 1 }
+        }
+      }
+    }
+  }
+}
