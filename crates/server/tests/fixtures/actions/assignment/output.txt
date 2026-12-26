@@ -38,6 +38,6 @@
       local value = 1
       print(value)
 
-  kind: source.fixAll.instar
+  kind: source.fixAll
   title: Apply safe fixes
 

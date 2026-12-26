@@ -360,7 +360,7 @@ impl Server {
         }
 
         if request.method == "workspace/executeCommand"
-            && request.params["command"] == actions::OPEN
+            && request.params["command"] == actions::OPEN_CONFIGURATION_COMMAND
         {
             opening::open(self, request.id);
 

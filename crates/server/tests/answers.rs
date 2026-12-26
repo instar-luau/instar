@@ -261,7 +261,14 @@ impl Case {
 
                 fields
                     .iter()
-                    .map(|(name, value)| (name.clone(), self.render(value, uri)))
+                    .map(|(name, value)| {
+                        let value = match value.as_str() {
+                            Some(title) if name == "title" => json!(portable(title)),
+                            _ => self.render(value, uri),
+                        };
+
+                        (name.clone(), value)
+                    })
                     .collect::<Map<_, _>>()
                     .into()
             }

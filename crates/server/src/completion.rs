@@ -56,6 +56,21 @@ impl<'file> Place<'file> {
         }
     }
 
+    pub(crate) fn after(
+        snapshot: &'file Snapshot,
+        path: &'file Path,
+        file: &'file File,
+        word: Range<usize>,
+    ) -> Self {
+        Self {
+            snapshot,
+            path,
+            file,
+            offset: word.end,
+            word,
+        }
+    }
+
     pub(crate) fn prefix(&self) -> &'file str {
         &self.file.text()[self.word.start..self.offset]
     }

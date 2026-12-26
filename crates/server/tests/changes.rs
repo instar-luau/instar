@@ -408,9 +408,16 @@ fn editors_can_vanish() -> Result {
 #[test]
 fn commands_change_files() -> Result {
     let text = "local value = 1\nvalue = value\nprint(value)\n";
-    let mut editor = start(&[("main.luau", text)])?;
+    let user = "print(counter)\n";
+
+    let mut editor = start(&[
+        ("main.luau", text),
+        ("user.luau", user),
+        ("counter.luau", "return 1\n"),
+    ])?;
 
     editor.open("main.luau", text);
+    editor.open("user.luau", user);
 
     let uri = editor.uri("main.luau");
 
@@ -428,13 +435,29 @@ fn commands_change_files() -> Result {
         editor.edits,
     );
 
+    let other = editor.uri("user.luau");
+
+    let answer = editor.request(
+        "workspace/executeCommand",
+        json!({ "command": "instar.addMissingImports", "arguments": [other] }),
+    )?;
+
+    assert_eq!(answer, json!(true));
+
+    assert_eq!(
+        editor.edits[1]["changes"][&other][0]["newText"],
+        json!("local counter = require(\"./counter\")\n\n"),
+        "{:?}",
+        editor.edits,
+    );
+
     let answer = editor.request(
         "workspace/executeCommand",
         json!({ "command": "instar.organizeImports", "arguments": [uri] }),
     )?;
 
     assert_eq!(answer, Value::Null);
-    assert_eq!(editor.edits.len(), 1);
+    assert_eq!(editor.edits.len(), 2);
 
     let Err(error) = editor.request(
         "workspace/executeCommand",

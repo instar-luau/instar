@@ -10,14 +10,28 @@ use instar_lint::{Finding, Rule, check, fix, repair, suppress, typed};
 use instar_project::Purpose;
 use instar_syntax::{Edit, File};
 
-use super::{Error, Result, Snapshot};
+use super::{Error, Result, Snapshot, imports};
 
-pub(crate) const KINDS: [&str; 3] = ["quickfix", FIX_ALL, ORGANIZE];
-pub(crate) const COMMANDS: [&str; 3] = ["instar.fixAll", "instar.organizeImports", OPEN];
-pub(crate) const OPEN: &str = "instar.openConfiguration";
+pub(crate) const KINDS: [&str; 4] = [QUICK_FIX, FIX_ALL, ADD_MISSING_IMPORTS, ORGANIZE_IMPORTS];
 
-const FIX_ALL: &str = "source.fixAll.instar";
-const ORGANIZE: &str = "source.organizeImports";
+const QUICK_FIX: &str = "quickfix";
+const FIX_ALL: &str = "source.fixAll";
+const ADD_MISSING_IMPORTS: &str = "source.addMissingImports";
+const ORGANIZE_IMPORTS: &str = "source.organizeImports";
+
+pub(crate) const COMMANDS: [&str; 4] = [
+    FIX_ALL_COMMAND,
+    ADD_MISSING_IMPORTS_COMMAND,
+    ORGANIZE_IMPORTS_COMMAND,
+    OPEN_CONFIGURATION_COMMAND,
+];
+
+const FIX_ALL_COMMAND: &str = "instar.fixAll";
+const ADD_MISSING_IMPORTS_COMMAND: &str = "instar.addMissingImports";
+const ORGANIZE_IMPORTS_COMMAND: &str = "instar.organizeImports";
+pub(crate) const OPEN_CONFIGURATION_COMMAND: &str = "instar.openConfiguration";
+
+const UNKNOWN_SYMBOL: i32 = 1001;
 
 pub(crate) fn actions(
     snapshot: &Snapshot,
@@ -41,13 +55,19 @@ pub(crate) fn actions(
 
     let mut actions = Vec::new();
 
-    if is_wanted("quickfix") {
+    if is_wanted(QUICK_FIX) {
+        actions.extend(imported(snapshot, parameters, &path, &file)?);
         actions.extend(fixes(snapshot, parameters, &path, &file)?);
     }
 
     let all = [
         (FIX_ALL, "Apply safe fixes", repaired as Rewrite),
-        (ORGANIZE, "Organize imports", organized as Rewrite),
+        (
+            ADD_MISSING_IMPORTS,
+            "Add missing imports",
+            completed as Rewrite,
+        ),
+        (ORGANIZE_IMPORTS, "Organize imports", organized as Rewrite),
     ];
 
     for (kind, title, rewrite) in all {
@@ -89,6 +109,72 @@ fn repaired(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Edit>> 
     Ok(Edit::between(file.text(), repaired.text())
         .into_iter()
         .collect())
+}
+
+fn completed(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Edit>> {
+    let completed = imports::completed(snapshot, path, file)?;
+
+    Ok(Edit::between(file.text(), completed.text())
+        .into_iter()
+        .collect())
+}
+
+fn imported(
+    snapshot: &Snapshot,
+    parameters: &CodeActionParams,
+    path: &Path,
+    file: &File,
+) -> Result<Vec<CodeAction>> {
+    let range = snapshot.bytes(file, parameters.range);
+    let mut actions: Vec<CodeAction> = Vec::new();
+
+    for missing in imports::missing(snapshot, path, file)? {
+        if !is_touching(&range, &missing.range) {
+            continue;
+        }
+
+        let diagnostics: Vec<_> = parameters
+            .context
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| {
+                is_unknown(diagnostic) && snapshot.bytes(file, diagnostic.range) == missing.range
+            })
+            .cloned()
+            .collect();
+
+        for (position, repair) in imports::repairs(snapshot, path, file, &missing)?
+            .into_iter()
+            .enumerate()
+        {
+            if actions.iter().any(|action| action.title == repair.title) {
+                continue;
+            }
+
+            actions.push(CodeAction {
+                title: repair.title,
+                kind: Some(CodeActionKind::QuickFix),
+                diagnostics: (!diagnostics.is_empty()).then(|| diagnostics.clone()),
+                is_preferred: (position == 0).then_some(true),
+                edit: Some(snapshot.changes(BTreeMap::from([(path.to_owned(), repair.edits)]))?),
+                ..CodeAction::default()
+            });
+        }
+    }
+
+    Ok(actions)
+}
+
+fn is_unknown(diagnostic: &Diagnostic) -> bool {
+    match &diagnostic.code {
+        Some(Code::Int(code)) => *code == UNKNOWN_SYMBOL,
+
+        Some(Code::String(rule)) => {
+            [Rule::UnknownGlobal.name(), Rule::UnknownType.name()].contains(&rule.as_str())
+        }
+
+        None => false,
+    }
 }
 
 fn organized(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Edit>> {
@@ -208,8 +294,9 @@ pub(crate) fn command(
     parameters: &ExecuteCommandParams,
 ) -> Result<Option<WorkspaceEdit>> {
     let rewrite: Rewrite = match parameters.command.as_str() {
-        "instar.fixAll" => repaired,
-        "instar.organizeImports" => organized,
+        FIX_ALL_COMMAND => repaired,
+        ADD_MISSING_IMPORTS_COMMAND => completed,
+        ORGANIZE_IMPORTS_COMMAND => organized,
 
         name => {
             return Err(Error::Invalid(format!("There is no command `{name}`.")));

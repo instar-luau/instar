@@ -1,0 +1,273 @@
+== 1:15
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown global 'Counter'; consider assigning to it first
+      range: shared/input.luau:1:15 "Counter"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local Counter = require("./Counter")
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  isPreferred: true
+  kind: quickfix
+  title: Import `Counter` from `shared/Counter.luau`
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
+== 2:1
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown global 'Players'; consider assigning to it first
+      range: shared/input.luau:2:1 "Players"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  isPreferred: true
+  kind: quickfix
+  title: Import service `Players`
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
+== 2:29
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
+== 3:13
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown type 'Size'
+      range: shared/input.luau:3:13 "Size"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local shapes = require("./shapes")
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  isPreferred: true
+  kind: quickfix
+  title: Import `Size` from `shared/shapes.luau`
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
+== 3:20
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown global 'measure'; consider assigning to it first
+      range: shared/input.luau:3:20 "measure"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  isPreferred: true
+  kind: quickfix
+  title: Import `measure` from `shared/shapes.luau`
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
+== 4:15
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown global 'Twice'; consider assigning to it first
+      range: shared/input.luau:4:15 "Twice"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local Twice = require("./first/Twice")
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  isPreferred: true
+  kind: quickfix
+  title: Import `Twice` from `shared/first/Twice.luau`
+-
+  diagnostics:
+    -
+      code: 1001
+      message: Unknown global 'Twice'; consider assigning to it first
+      range: shared/input.luau:4:15 "Twice"
+      severity: 1
+      source: luau
+  edit:
+    shared/input.luau: |
+      local Twice = require("./second/Twice")
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: quickfix
+  title: Import `Twice` from `shared/second/Twice.luau`
+-
+  edit:
+    shared/input.luau: |
+      local Players = game:GetService("Players")
+
+      local Counter = require("./Counter")
+      local shapes = require("./shapes")
+
+      local measure = shapes.measure
+
+      type Size = shapes.Size
+
+      local count = Counter.add(1, 2)
+      Players.PlayerAdded:Connect(print)
+      local size: Size = measure(count)
+      local twice = Twice
+
+      return size
+
+  kind: source.addMissingImports
+  title: Add missing imports
+
