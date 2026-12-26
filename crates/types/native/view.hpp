@@ -6,6 +6,7 @@
 #include "Luau/FileResolver.h"
 #include "Luau/FragmentAutocomplete.h"
 #include "aliases.hpp"
+#include "fragment.hpp"
 #include "rust/cxx.h"
 #include "source.hpp"
 #include "subject.hpp"
@@ -52,8 +53,8 @@ namespace instar {
     private:
         std::optional<Scene> scene(const Place &place, const std::shared_ptr<Source> &source, bool is_whole) const;
 
-        std::pair<Luau::FragmentTypeCheckStatus, Luau::FragmentTypeCheckResult>
-        check(const Place &place, const Source &source, std::optional<Luau::Position> end) const;
+        std::optional<Fragment>
+        check(const Place &place, const Luau::ModulePtr &stale, const Source &source, Luau::Position end) const;
 
         Luau::FragmentAutocompleteResult complete(const Place &place, const std::shared_ptr<Source> &source) const;
 

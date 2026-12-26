@@ -6,10 +6,10 @@
   rename Property parentheses Inside: (self: Session, name: string): () input.luau:273..279 [function]
   reset Property parentheses Inside [method] [colon]: (): () input.luau:331..336 [function] [method]
 17: Property
-  rename Property parentheses Inside [method]: (self: Session, name: string): () input.luau:273..279 [function]
-  reset Property parentheses After [method]: (): () input.luau:331..336 [function] [method]
+  rename Property [method]: (self: Session, name: string): () input.luau:273..279 [function]
+  reset Property [method]: (): () input.luau:331..336 [function] [method]
 18: Property
   __index Property: { __index: *CYCLE*, new: (name: string) -> Session, rename: (self: Session, name: string) -> (), reset: (self: unknown) -> () } input.luau:37..44 [namespace]
-  new Property parentheses Inside: (name: string): Session input.luau:153..156 [function]
-  rename Property parentheses Inside: (self: Session, name: string): () input.luau:273..279 [function]
-  reset Property parentheses Inside [method] [colon]: (): () input.luau:331..336 [function] [method]
+  new Property: (name: string): Session input.luau:153..156 [function]
+  rename Property: (self: Session, name: string): () input.luau:273..279 [function]
+  reset Property [method] [colon]: (): () input.luau:331..336 [function] [method]

@@ -1,0 +1,16 @@
+== 4:11
+Players -> "Players" game:GetService("Players")
+
+== 5:11
+Players -> "Players" game:GetService("Players")
+
+== 6:21
+Players -> "Players" game:GetService("Players")
+
+== 7:15
+
+
+== 8:21
+ClassName -> "ClassName" string
+...
+

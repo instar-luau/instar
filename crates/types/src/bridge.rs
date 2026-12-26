@@ -185,6 +185,7 @@ pub(crate) mod native {
         module: &'text str,
         line: u32,
         column: u32,
+        changed: Point,
         text: &'text str,
         imports: &'text [Import],
     }

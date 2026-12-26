@@ -72,18 +72,18 @@ namespace instar {
             return type ? *type : scene.type(call.func);
         }
 
-        Luau::AstExprCall *find_call(const std::vector<Luau::AstNode *> &ancestry, Luau::Position position) {
-            Luau::AstExprCall *found = nullptr;
+        void restore_imports(Luau::Scope &scope) {
+            for (auto &[name, types] : scope.importedTypeBindings) {
+                for (auto outer = scope.parent; outer; outer = outer->parent) {
+                    const auto known = outer->importedTypeBindings.find(name);
 
-            for (auto *node : ancestry) {
-                auto *call = node->as<Luau::AstExprCall>();
+                    if (known != outer->importedTypeBindings.end()) {
+                        types.insert(known->second.begin(), known->second.end());
 
-                if (call && call->func->location.end <= position && call->argLocation.containsClosed(position)) {
-                    found = call;
+                        break;
+                    }
                 }
             }
-
-            return found;
         }
 
         SuggestionKind kind(const Luau::AutocompleteEntry &entry) {
@@ -118,8 +118,20 @@ namespace instar {
             return SuggestionKind::Text;
         }
 
-        Context context(Luau::AutocompleteContext context) {
-            switch (context) {
+        bool is_item(const std::vector<Luau::AstNode *> &ancestry) {
+            if (ancestry.back()->is<Luau::AstExprTable>()) {
+                return true;
+            }
+
+            const auto *table = ancestry.size() < 2 ? nullptr : ancestry[ancestry.size() - 2]->as<Luau::AstExprTable>();
+
+            return table && std::any_of(table->items.begin(), table->items.end(), [&](const auto &item) {
+                return !item.key && item.value == ancestry.back();
+            });
+        }
+
+        Context context(const Luau::AutocompleteResult &found) {
+            switch (found.context) {
             case Luau::AutocompleteContext::Expression:
                 return Context::Expression;
 
@@ -127,7 +139,7 @@ namespace instar {
                 return Context::Statement;
 
             case Luau::AutocompleteContext::Property:
-                return Context::Property;
+                return is_item(found.ancestry) ? Context::Expression : Context::Property;
 
             case Luau::AutocompleteContext::Type:
                 return Context::Type;
@@ -441,7 +453,7 @@ namespace instar {
         const std::lock_guard<std::mutex> lock(world->mutex);
         const auto completed = complete(place, source);
         const auto &found = completed.acResults;
-        Suggestions result{context(found.context), {}};
+        Suggestions result{context(found), {}};
         result.entries.reserve(found.entryMap.size());
 
         for (const auto &[label, entry] : found.entryMap) {
@@ -672,25 +684,24 @@ namespace instar {
             return node->asStat() && !node->is<Luau::AstStatBlock>();
         });
 
-        const auto end =
-            is_whole && statement != ancestry.rend() ? std::optional((*statement)->location.end) : std::nullopt;
+        const auto end = is_whole && statement != ancestry.rend() ? (*statement)->location.end : cursor;
 
-        const auto [status, fragment] = check(place, *source, end);
+        const auto fragment = check(place, module, *source, end);
 
-        if (status != Luau::FragmentTypeCheckStatus::Success) {
+        if (!fragment) {
             return std::nullopt;
         }
 
-        const auto [first, unchecked] =
-            std::mismatch(fragment.ancestry.begin(), fragment.ancestry.end(), ancestry.begin(), ancestry.end());
+        const auto &checked = fragment->ancestry;
 
-        return first == fragment.ancestry.end()
-                   ? std::nullopt
-                   : std::optional(Scene{fragment.incrementalModule, *first, {first, fragment.ancestry.end()}});
+        const auto [first, unchecked] = std::mismatch(checked.begin(), checked.end(), ancestry.begin(), ancestry.end());
+
+        return first == checked.end() ? std::nullopt
+                                      : std::optional(Scene{fragment->module, *first, {first, checked.end()}});
     }
 
-    std::pair<Luau::FragmentTypeCheckStatus, Luau::FragmentTypeCheckResult>
-    View::check(const Place &place, const Source &source, std::optional<Luau::Position> end) const {
+    std::optional<Fragment>
+    View::check(const Place &place, const Luau::ModulePtr &stale, const Source &source, Luau::Position end) const {
         imports.clear();
         auto import = place.imports.begin();
 
@@ -704,15 +715,16 @@ namespace instar {
             }
         }
 
-        return Luau::typecheckFragment(
-            frontend,
-            std::string(place.module),
+        const std::string_view text(place.text.data(), place.text.size());
+
+        const Region region{
+            source.text.empty() ? text : source.text,
+            {place.changed.line, place.changed.column},
             position(place),
-            frontend.options,
-            std::string_view(place.text.data(), place.text.size()),
             end,
-            source.module.root
-        );
+        };
+
+        return check_fragment(frontend, stale, source, region);
     }
 
     Luau::FragmentAutocompleteResult View::complete(const Place &place, const std::shared_ptr<Source> &source) const {
@@ -750,31 +762,31 @@ namespace instar {
         }
 
         const auto around = Luau::findAncestryAtPositionForAutocomplete(source->module.root, position(place));
-        const auto *text = around.empty() ? nullptr : around.back()->as<Luau::AstExprConstantString>();
-        auto [status, fragment] = check(place, *source, text ? std::optional(text->location.end) : std::nullopt);
+        auto fragment = check(place, stale, *source, find_end(around, position(place)));
 
-        if (status != Luau::FragmentTypeCheckStatus::Success) {
+        if (!fragment) {
             return {};
         }
 
-        const auto &module = fragment.incrementalModule;
+        const auto &module = fragment->module;
         Luau::unfreeze(*module->internalTypes);
-        outline(*module, fragment.ancestry, *frontend.builtinTypes);
+        outline(*module, fragment->ancestry, *frontend.builtinTypes);
+        restore_imports(*fragment->root);
 
         auto found = Luau::autocomplete_(
             module,
             frontend.builtinTypes,
             module->internalTypes.get(),
-            fragment.ancestry,
+            fragment->ancestry,
             frontend.globals.globalScope.get(),
-            fragment.freshScope,
+            fragment->scope,
             position(place),
             frontend.fileResolver,
             callback,
             false
         );
 
-        return {module, fragment.freshScope.get(), std::move(found)};
+        return {module, fragment->root.get(), std::move(found)};
     }
 
     std::optional<Luau::AutocompleteEntryMap>

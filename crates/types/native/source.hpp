@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace instar {
@@ -20,6 +21,8 @@ namespace instar {
         Luau::SourceModule module;
 
         std::vector<Call> calls;
+
+        std::string text;
     };
 
     std::shared_ptr<Source> parse(rust::Str text, bool is_definition);

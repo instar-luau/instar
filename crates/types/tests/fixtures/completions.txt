@@ -1,0 +1,8 @@
+746 expectations match
+
+method_call_inside_if_conditional: Label("concat", true)
+  if table:
+type_correct_suggestion_with_explicit_type_args_on_method_call: Fit("myString", Value)
+  ModuleTable:GenericFunctionInsideATable<<string>>()
+self_with_colon_good_recommendations: Label("Prop", true)
+  self:

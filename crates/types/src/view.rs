@@ -301,11 +301,7 @@ impl View {
             .iter()
             .enumerate()
             .filter_map(|(position, offset)| Some((position, change.before(*offset)?)))
-            .map(|(index, offset)| {
-                let LineCol { line, col } = position(&lines, offset);
-
-                (index, Point { line, column: col })
-            })
+            .map(|(index, offset)| (index, point(&lines, offset)))
             .unzip();
 
         let found = self
@@ -468,12 +464,19 @@ impl Cursor<'_> {
     }
 
     fn place<'code>(&'code self, code: &'code Code) -> native::Place<'code> {
+        let changed = self
+            .view
+            .files
+            .get(&self.module.path)
+            .map_or(0, |code| Change::new(&code.text, self.file.text()).start());
+
         let position = position(self.file.lines(), self.offset);
 
         native::Place {
             module: self.name,
             line: position.line,
             column: position.col,
+            changed: point(self.file.lines(), changed),
             text: self.file.text(),
             imports: &code.imports,
         }
@@ -499,6 +502,7 @@ impl Cursor<'_> {
         let checked = &self.view.files.get(&self.module.path)?.text;
         let change = Change::new(checked, self.file.text());
         let lines = LineIndex::new(checked);
+        let changed = point(&lines, change.start());
         let position = position(&lines, change.before(self.offset)?);
 
         Some((
@@ -506,6 +510,7 @@ impl Cursor<'_> {
                 module: self.name,
                 line: position.line,
                 column: position.col,
+                changed,
                 text: checked,
                 imports: &[],
             },
@@ -574,6 +579,12 @@ fn position(lines: &LineIndex, offset: usize) -> LineCol {
     let offset = lines.len().min((offset as u32).into());
 
     lines.line_col(offset)
+}
+
+fn point(lines: &LineIndex, offset: usize) -> Point {
+    let LineCol { line, col } = position(lines, offset);
+
+    Point { line, column: col }
 }
 
 fn offset(lines: &LineIndex, point: &Point) -> usize {

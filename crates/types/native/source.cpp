@@ -114,6 +114,7 @@ namespace instar {
         Requires visitor(source->calls);
         module.root->visit(&visitor);
         locate(source->calls, text);
+        source->text = std::move(adjusted);
 
         return source;
     }

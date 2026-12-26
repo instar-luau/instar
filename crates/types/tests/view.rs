@@ -5,6 +5,7 @@
 mod roblox;
 
 use std::{
+    collections::HashSet,
     fmt::Write as _,
     fs,
     path::{Path, PathBuf},
@@ -161,7 +162,14 @@ fn describe(input: &Path) -> Result<()> {
 
 fn suggest(input: &Path) -> Result<()> {
     let setup = Setup::new(input)?;
+    let file = File::new(setup.text.as_str());
     let mut output = String::new();
+
+    let declared: HashSet<_> = file
+        .names()
+        .bindings()
+        .filter_map(|(_, binding)| Some(&file.text()[file.node(binding.name?)]))
+        .collect();
 
     for offset in &setup.cursors {
         let line = setup.text[..*offset].matches('\n').count() + 1;
@@ -175,11 +183,9 @@ fn suggest(input: &Path) -> Result<()> {
         for entry in found.entries {
             let detail = cursor.detail(&entry.label)?;
 
-            let is_global = detail
-                .as_ref()
-                .is_none_or(|detail| detail.declaration.is_none());
+            let is_declared = declared.contains(entry.label.as_str());
 
-            if is_long && is_global && entry.fit == Fit::None {
+            if is_long && !is_declared && entry.fit == Fit::None {
                 continue;
             }
 

@@ -11,9 +11,9 @@ local fresh = double(value)
 local function nested(input: string)
                       ^^^^^ string
 	local result = input
-	                  ^ nothing
+	               ^^^^^ string
 	return { size = #result }
-	                    ^ nothing
+	                 ^^^^^^ string
 end
 
 print(value, nested("a").size)
