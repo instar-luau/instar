@@ -28,7 +28,6 @@ mod markup;
 mod matching;
 mod messages;
 mod navigation;
-mod opening;
 mod paths;
 mod progress;
 mod protocol;

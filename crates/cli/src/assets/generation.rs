@@ -15,17 +15,11 @@ use crate::{
     replacement::replace,
 };
 
-pub(crate) const SCHEMA: &str = "schema.json";
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub(crate) enum Target {
     Schema,
 
     Environments,
-}
-
-pub(crate) fn includes(targets: &[Target], target: Target) -> bool {
-    targets.is_empty() || targets.contains(&target)
 }
 
 pub(crate) fn generate(
@@ -35,14 +29,15 @@ pub(crate) fn generate(
     targets: &[Target],
 ) -> Result<(usize, usize)> {
     let progress = Progress::new(terminal, "Generating", "files", || (0, 0));
+    let is_included = |target| targets.is_empty() || targets.contains(&target);
     let mut files = BTreeMap::new();
 
-    if includes(targets, Target::Schema) {
+    if is_included(Target::Schema) {
         let schema = serde_json::to_string_pretty(&schema())?;
-        files.insert(SCHEMA.to_owned(), schema + "\n");
+        files.insert("schema.json".to_owned(), schema + "\n");
     }
 
-    if includes(targets, Target::Environments) {
+    if is_included(Target::Environments) {
         files.extend(instar_generator::generate(&Inputs::download()?)?);
     }
 

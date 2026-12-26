@@ -1,3 +1,0 @@
-rule = [
-  { include = ["a.toml"] },
-]

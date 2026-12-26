@@ -66,7 +66,6 @@ tempfile = "3"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt", "time"] }
 toml = "1"
-toml_edit = "0.25"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "fmt"] }
 unicode-width = "0.2"

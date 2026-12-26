@@ -554,44 +554,6 @@ fn searches_follow_later_changes() -> Result {
 }
 
 #[test]
-fn settings_open_on_request() -> Result {
-    let capabilities = json!({ "window": { "showDocument": { "support": true } } });
-    let command = json!({ "command": "instar.openConfiguration" });
-    let mut editor = start_with(&[("inner/a.luau", RIGHT)], &Value::Null, &capabilities)?;
-
-    let answer = editor.request("workspace/executeCommand", command.clone())?;
-
-    assert_eq!(answer, true);
-    assert_eq!(editor.opened, [editor.uri("instar.toml")]);
-
-    editor.notify(
-        "workspace/didChangeWorkspaceFolders",
-        json!({
-            "event": {
-                "added": [{ "uri": editor.uri("inner"), "name": "inner" }],
-                "removed": [],
-            },
-        }),
-    );
-
-    editor.request("workspace/executeCommand", command.clone())?;
-
-    assert_eq!(editor.opened.last(), Some(&editor.uri("inner/instar.toml")));
-    editor.stop()?;
-
-    let mut editor = start(&[])?;
-
-    let refusal = editor.request("workspace/executeCommand", command);
-
-    assert_eq!(
-        refusal.map_err(|error| error.to_string()),
-        Err("The editor cannot open files for a server.".to_owned())
-    );
-
-    editor.stop()
-}
-
-#[test]
 fn editor_settings_are_accepted() -> Result {
     let manifest = fs::read_to_string("../../editors/vscode/package.json")?;
     let manifest: Value = serde_json::from_str(&manifest)?;

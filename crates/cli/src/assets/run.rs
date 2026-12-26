@@ -1,12 +1,8 @@
-use std::{env, path::PathBuf, time::Instant};
+use std::{env, time::Instant};
 
 use eyre::{Result, WrapErr as _};
 
-use super::{
-    association::Association,
-    generation::{SCHEMA, generate, includes},
-    refresh::refresh,
-};
+use super::{generation::generate, refresh::refresh};
 
 use crate::{
     arguments::Assets,
@@ -28,29 +24,11 @@ pub(crate) fn run(options: &Assets, terminal: &Terminal) -> Result<()> {
     let root = dunce::canonicalize(&root)
         .wrap_err_with(|| format!("Could not find `{}`.", root.display()))?;
 
-    let output: Option<PathBuf> = options.output.as_ref().map(|output| root.join(output));
-
-    let schema = output
-        .as_ref()
-        .filter(|_| includes(&options.targets, super::Target::Schema))
-        .map(|output| output.join(SCHEMA));
-
-    let association = options
-        .associate
-        .map(|tool| Association::new(&root, tool, schema.as_deref()))
-        .transpose()?;
-
-    if let Some(output) = output {
-        let (files, changed) = generate(terminal, &root, &output, &options.targets)?;
+    if let Some(output) = &options.output {
+        let (files, changed) = generate(terminal, &root, &root.join(output), &options.targets)?;
         let object = plural(files, "file", "files");
         let changed = plural(changed, "changed", "changed");
         terminal.finished("Generated", format_args!("{object} ({changed})"), started);
-    }
-
-    if let Some(association) = association {
-        association.apply()?;
-        terminal.file("Associated", &root, association.path());
-        terminal.finished("Associated", "schema", started);
     }
 
     Ok(())

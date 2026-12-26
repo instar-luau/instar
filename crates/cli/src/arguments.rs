@@ -12,10 +12,7 @@ use clap::{
 use instar_lint::Rule;
 use serde_json::json;
 
-use super::{
-    assets::{Target, Tool},
-    output,
-};
+use super::{assets::Target, output};
 
 #[derive(Parser)]
 #[command(
@@ -117,14 +114,6 @@ pub(crate) enum Command {
 impl Command {
     fn validate(&self) -> Result<(), Error> {
         let message = match self {
-            Self::Assets(assets)
-                if assets.associate.is_some()
-                    && !assets.targets.is_empty()
-                    && !assets.targets.contains(&Target::Schema) =>
-            {
-                "`--associate` needs the schema. Add `schema` to the targets."
-            }
-
             Self::Settings(_) | Self::Assets(_) | Self::Server => return Ok(()),
 
             Self::Files(operation) => {
@@ -164,9 +153,8 @@ impl Command {
                 Operation::Lint(_) => "Linting interrupted.",
             },
 
-            Self::Assets(assets) if assets.should_generate => "Generation interrupted.",
             Self::Assets(assets) if assets.should_refresh => "Asset refresh interrupted.",
-            Self::Assets(_) => "Schema association interrupted.",
+            Self::Assets(_) => "Generation interrupted.",
             Self::Settings(_) => "Interrupted.",
             Self::Server => "Server interrupted.",
         }
@@ -433,8 +421,7 @@ pub(crate) struct Settings {
 #[command(group(
     clap::ArgGroup::new("action")
         .required(true)
-        .multiple(true)
-        .args(["generate", "refresh", "associate"])
+        .args(["generate", "refresh"])
 ))]
 pub(crate) struct Assets {
     #[arg(
@@ -448,7 +435,7 @@ pub(crate) struct Assets {
     #[arg(
         id = "refresh",
         long = "refresh",
-        conflicts_with_all = ["generate", "targets", "output", "root", "associate"],
+        conflicts_with_all = ["targets", "output", "root"],
         help = "Redownload published declarations and documentation"
     )]
     pub(crate) should_refresh: bool,
@@ -468,18 +455,6 @@ pub(crate) struct Assets {
     )]
     pub(crate) output: Option<PathBuf>,
 
-    #[arg(
-        long,
-        value_name = "PATH",
-        help = "Base folder for output and TOML settings"
-    )]
+    #[arg(long, value_name = "PATH", help = "Base folder for output")]
     pub(crate) root: Option<PathBuf>,
-
-    #[arg(
-        long,
-        value_enum,
-        value_name = "TOOL",
-        help = "Configure Tombi or Taplo to validate instar.toml"
-    )]
-    pub(crate) associate: Option<Tool>,
 }

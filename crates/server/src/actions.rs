@@ -28,17 +28,15 @@ const FIX_ALL: &str = "source.fixAll";
 const ADD_MISSING_IMPORTS: &str = "source.addMissingImports";
 const ORGANIZE_IMPORTS: &str = "source.organizeImports";
 
-pub(crate) const COMMANDS: [&str; 4] = [
+pub(crate) const COMMANDS: [&str; 3] = [
     FIX_ALL_COMMAND,
     ADD_MISSING_IMPORTS_COMMAND,
     ORGANIZE_IMPORTS_COMMAND,
-    OPEN_CONFIGURATION_COMMAND,
 ];
 
 const FIX_ALL_COMMAND: &str = "instar.fixAll";
 const ADD_MISSING_IMPORTS_COMMAND: &str = "instar.addMissingImports";
 const ORGANIZE_IMPORTS_COMMAND: &str = "instar.organizeImports";
-pub(crate) const OPEN_CONFIGURATION_COMMAND: &str = "instar.openConfiguration";
 
 const UNKNOWN_SYMBOL: i32 = 1001;
 

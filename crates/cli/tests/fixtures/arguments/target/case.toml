@@ -1,1 +1,0 @@
-arguments = ["assets", "--generate", "environments", "--output", "out", "--associate", "tombi"]

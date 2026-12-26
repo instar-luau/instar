@@ -26,11 +26,11 @@ use rayon::{ThreadPool, ThreadPoolBuilder};
 use serde_json::Value;
 
 use super::{
-    Client, Document, Error, Event, Result, STACK_SIZE, actions,
+    Client, Document, Error, Event, Result, STACK_SIZE,
     checks::reason,
     document,
     folder::{Delay, Folder, Waiting},
-    messages, opening,
+    messages,
     publisher::Publisher,
     routes,
     settings::Settings,
@@ -355,14 +355,6 @@ impl Server {
 
         if request.method == "workspace/symbol" {
             self.search(request);
-
-            return;
-        }
-
-        if request.method == "workspace/executeCommand"
-            && request.params["command"] == actions::OPEN_CONFIGURATION_COMMAND
-        {
-            opening::open(self, request.id);
 
             return;
         }
@@ -777,7 +769,7 @@ fn contents(folder: &Folder, is_wanted: impl Fn(&Path) -> bool) -> Vec<(PathBuf,
         .collect()
 }
 
-pub(crate) fn refusal(id: RequestId, error: &Error) -> Response {
+fn refusal(id: RequestId, error: &Error) -> Response {
     if matches!(error, Error::Failed(_)) {
         tracing::error!("{error}");
     }

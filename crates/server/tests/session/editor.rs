@@ -33,8 +33,6 @@ pub(crate) struct Editor {
 
     pub(crate) edits: Vec<Value>,
 
-    pub(crate) opened: Vec<String>,
-
     connection: Connection,
     pub(crate) server: Option<JoinHandle<std::result::Result<(), Failure>>>,
     pub(crate) versions: HashMap<PathBuf, i64>,
@@ -65,7 +63,6 @@ impl Editor {
             diagnostics: HashMap::new(),
             messages: Vec::new(),
             edits: Vec::new(),
-            opened: Vec::new(),
             connection,
             server: Some(server),
             versions: HashMap::new(),
@@ -172,16 +169,6 @@ impl Editor {
                         self.edits.push(request.params["edit"].clone());
 
                         json!({ "applied": true })
-                    }
-
-                    "window/showMessageRequest" => request.params["actions"][1].clone(),
-
-                    "window/showDocument" => {
-                        let uri = request.params["uri"].as_str().unwrap_or_default();
-
-                        self.opened.push(uri.to_owned());
-
-                        json!({ "success": true })
                     }
 
                     _ => Value::Null,
