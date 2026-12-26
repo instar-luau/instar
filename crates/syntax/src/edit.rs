@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use super::Change;
+use super::{Change, File};
 
 /// Replacement for part of a file.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -43,6 +43,31 @@ impl Edit {
             range: start..change.old_end + rest,
             replacement: new[start..change.new_end + rest].to_owned(),
         })
+    }
+
+    /// Removes a statement, along with its line if nothing else is there.
+    #[must_use]
+    pub fn removal(file: &File, mut range: Range<usize>) -> Self {
+        let text = file.text();
+        let rest = &text[range.end..];
+
+        if rest.trim_start().starts_with(';') {
+            range.end += rest.len() - rest.trim_start().len() + 1;
+        }
+
+        let start = text[..range.start].rfind('\n').map_or(0, |end| end + 1);
+
+        let end = text[range.end..]
+            .find('\n')
+            .map_or(text.len(), |end| range.end + end + 1);
+
+        let is_alone =
+            text[start..range.start].trim().is_empty() && text[range.end..end].trim().is_empty();
+
+        Self {
+            range: if is_alone { start..end } else { range },
+            replacement: String::new(),
+        }
     }
 
     /// Rewrites a text with edits that do not overlap.

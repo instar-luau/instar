@@ -1,0 +1,15 @@
+== 3:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      const function main(first: number, second: number)
+      	const value = first + second
+      	print(value)
+      end
+
+      main(1, 2)
+
+  kind: refactor.extract
+  title: Extract to variable
+

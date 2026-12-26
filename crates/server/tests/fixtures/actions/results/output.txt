@@ -1,0 +1,75 @@
+== 8:7
+nothing to change
+
+== 9:7
+-
+  edit:
+    input.luau: |
+      --!strict
+      local function pair(): (number, number)
+      	return 1, 2
+      end
+
+      local unknown: any = nil
+
+      print(pair())
+      local value = pair()
+      print(value, 1)
+      print({ pair() })
+      print(unknown())
+      print(tostring(pair()))
+      print(("a"):rep(2))
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 10:9
+nothing to change
+
+== 11:7
+nothing to change
+
+== 12:7
+-
+  edit:
+    input.luau: |
+      --!strict
+      local function pair(): (number, number)
+      	return 1, 2
+      end
+
+      local unknown: any = nil
+
+      print(pair())
+      print(pair(), 1)
+      print({ pair() })
+      print(unknown())
+      local value = tostring(pair())
+      print(value)
+      print(("a"):rep(2))
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 13:7
+-
+  edit:
+    input.luau: |
+      --!strict
+      local function pair(): (number, number)
+      	return 1, 2
+      end
+
+      local unknown: any = nil
+
+      print(pair())
+      print(pair(), 1)
+      print({ pair() })
+      print(unknown())
+      print(tostring(pair()))
+      local value = ("a"):rep(2)
+      print(value)
+
+  kind: refactor.extract
+  title: Extract to variable
+

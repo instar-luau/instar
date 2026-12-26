@@ -1,0 +1,295 @@
+== 5:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	local character = player.Character
+      	print(character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 6:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	local value2 = other + 1
+      	print( value2 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 8:5
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	local value2 = other > 2
+      	if value2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 10:11
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			local value2 = other * 2
+      			return value2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 12:9
+nothing to change
+
+== 13:20
+nothing to change
+
+== 16:8
+nothing to change
+
+== 17:12
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		local value2 = 1
+      		other -= value2
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 20:16
+nothing to change
+
+== 21:2
+nothing to change
+
+== 22:2
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	local value2 = tostring
+      	value2(other)
+      	return `{whole}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 23:11
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	local value2 = whole
+      	return `{value2}`
+      end
+
+      main({ Character = { Name = "a" } }, value)
+
+  kind: refactor.extract
+  title: Extract to variable
+
+== 26:38
+-
+  edit:
+    input.luau: |
+      --!strict
+      local value = 1
+
+      local function main(player: { Character: { Name: string } }, other: number)
+      	print(player.Character.Name)
+      	print( other + 1 )
+
+      	if other > 2 then
+      		print("a", function()
+      			return other * 2 + 1
+      		end)
+      	elseif other > 1 then
+      		return value and other
+      	end
+
+      	while other > 3 do
+      		other -= 1
+      	end
+
+      	local whole = other + 1
+      	print(whole)
+      	tostring(other)
+      	return `{whole}`
+      end
+
+      local value2 = value
+      main({ Character = { Name = "a" } }, value2)
+
+  kind: refactor.extract
+  title: Extract to variable
+

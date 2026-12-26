@@ -1,6 +1,6 @@
 //! Answers to requests about code in files.
 //!
-//! Each `$` in `input.luau` is a cursor. `case.toml` names the request.
+//! Each `$` in `input.luau` is a cursor, or one end of a selection. `case.toml` names the request.
 
 mod session;
 
@@ -400,10 +400,19 @@ fn answers(path: &Path) -> Result<()> {
 
     let mut output = String::new();
 
+    let is_selecting = {
+        let table: Table = fs::read_to_string(path)?.parse()?;
+
+        value(&table, "selection") == true
+    };
+
     let positions: Vec<_> = if cursors.is_empty() {
         vec![None]
     } else {
-        cursors.into_iter().map(Some).collect()
+        cursors
+            .chunks(if is_selecting { 2 } else { 1 })
+            .map(|ends| Some((ends[0], ends[ends.len() - 1])))
+            .collect()
     };
 
     let (accept, limit) = {
@@ -451,7 +460,7 @@ fn answers(path: &Path) -> Result<()> {
             parameters["files"] = files.collect();
         }
 
-        if let Some((line, character)) = position {
+        if let Some(((line, character), (last, end))) = position {
             let position = json!({ "line": line, "character": character });
 
             writeln!(output, "== {}:{}", line + 1, character + 1)?;
@@ -459,7 +468,10 @@ fn answers(path: &Path) -> Result<()> {
             if method == "textDocument/codeAction" {
                 let diagnostics = case.editor.diagnostics.get(&case.editor.path(name));
 
-                parameters["range"] = json!({ "start": position, "end": position });
+                parameters["range"] = json!({
+                    "start": position,
+                    "end": { "line": last, "character": end },
+                });
 
                 parameters["context"]["diagnostics"] =
                     diagnostics.map_or_else(|| json!([]), |(_, known)| json!(known));

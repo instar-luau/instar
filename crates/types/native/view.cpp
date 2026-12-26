@@ -593,6 +593,8 @@ namespace instar {
             signature.documentation = described.documentation;
             signature.key = instar::signature(candidate);
             signature.is_chosen = chosen && Luau::follow(*chosen) == candidate;
+            const auto [results, rest] = Luau::flatten(function.retTypes);
+            signature.is_single = results.size() == 1 && !rest;
             signature.returns = writer.returns(function.retTypes);
 
             if (origin) {

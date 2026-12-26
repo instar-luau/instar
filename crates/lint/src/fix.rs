@@ -53,7 +53,7 @@ fn self_assignment(file: &File, finding: &Finding) -> Option<Fix> {
 
     (is_local && !has_comment(file, &finding.range)).then(|| Fix {
         title: "Remove the assignment".to_owned(),
-        edits: vec![removal(file, finding.range.clone())],
+        edits: vec![Edit::removal(file, finding.range.clone())],
         is_safe: true,
     })
 }
@@ -161,7 +161,7 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
                 .name
                 .is_some_and(|name| is_own_name(tree, binding.declaration, name)) =>
         {
-            return Some((title, removal(file, range)));
+            return Some((title, Edit::removal(file, range)));
         }
 
         NodeKind::Local {
@@ -179,12 +179,12 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
     }
 
     match tree.list(values) {
-        [] => Some((title, removal(file, range))),
-        [value] if is_pure(tree, value.node) => Some((title, removal(file, range))),
+        [] => Some((title, Edit::removal(file, range))),
+        [value] if is_pure(tree, value.node) => Some((title, Edit::removal(file, range))),
 
         [value] => match tree.node(value.node).kind() {
             NodeKind::Call { callee, .. } if tree.text(callee) == b"require" => {
-                Some((title, removal(file, range)))
+                Some((title, Edit::removal(file, range)))
             }
 
             NodeKind::Call { .. } | NodeKind::MethodCall { .. }
@@ -229,28 +229,5 @@ fn is_pure(tree: &Tree<'_>, node: NodeIndex) -> bool {
         }),
 
         _ => false,
-    }
-}
-
-fn removal(file: &File, mut range: Range<usize>) -> Edit {
-    let text = file.text();
-    let rest = &text[range.end..];
-
-    if rest.trim_start().starts_with(';') {
-        range.end += rest.len() - rest.trim_start().len() + 1;
-    }
-
-    let start = text[..range.start].rfind('\n').map_or(0, |end| end + 1);
-
-    let end = text[range.end..]
-        .find('\n')
-        .map_or(text.len(), |end| range.end + end + 1);
-
-    let is_alone =
-        text[start..range.start].trim().is_empty() && text[range.end..end].trim().is_empty();
-
-    Edit {
-        range: if is_alone { start..end } else { range },
-        replacement: String::new(),
     }
 }

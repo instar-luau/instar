@@ -1,0 +1,3 @@
+method = "textDocument/codeAction"
+parameters = { context = { only = ["refactor"] } }
+selection = true

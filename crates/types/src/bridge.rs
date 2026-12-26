@@ -362,6 +362,7 @@ pub(crate) mod native {
         documentation: String,
         key: String,
         is_chosen: bool,
+        is_single: bool,
         returns: String,
         declaration: Declaration,
         generics: Vec<String>,

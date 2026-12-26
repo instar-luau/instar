@@ -15,6 +15,7 @@ mod member;
 mod names;
 mod outline;
 mod receiver;
+mod refactor;
 mod rename;
 
 pub use self::{
@@ -35,5 +36,6 @@ pub use self::{
     },
     outline::{Symbol, SymbolKind, outline},
     receiver::siblings,
+    refactor::{Extraction, extract_variable, inline_variable},
     rename::{RenameError, rename},
 };

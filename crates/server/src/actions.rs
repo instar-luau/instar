@@ -7,14 +7,23 @@ use gen_lsp_types::{
 
 use instar_format::organize;
 use instar_lint::{Finding, Rule, check, fix, repair, suppress, typed};
-use instar_project::Purpose;
-use instar_syntax::{Edit, File};
+use instar_project::{Binding, Purpose};
+use instar_syntax::{Edit, File, extract_variable, inline_variable};
 
-use super::{Error, Result, Snapshot, imports};
+use super::{Error, Result, Snapshot, imports, signatures};
 
-pub(crate) const KINDS: [&str; 4] = [QUICK_FIX, FIX_ALL, ADD_MISSING_IMPORTS, ORGANIZE_IMPORTS];
+pub(crate) const KINDS: [&str; 6] = [
+    QUICK_FIX,
+    EXTRACT,
+    INLINE,
+    FIX_ALL,
+    ADD_MISSING_IMPORTS,
+    ORGANIZE_IMPORTS,
+];
 
 const QUICK_FIX: &str = "quickfix";
+const EXTRACT: &str = "refactor.extract";
+const INLINE: &str = "refactor.inline";
 const FIX_ALL: &str = "source.fixAll";
 const ADD_MISSING_IMPORTS: &str = "source.addMissingImports";
 const ORGANIZE_IMPORTS: &str = "source.organizeImports";
@@ -58,6 +67,27 @@ pub(crate) fn actions(
     if is_wanted(QUICK_FIX) {
         actions.extend(imported(snapshot, parameters, &path, &file)?);
         actions.extend(fixes(snapshot, parameters, &path, &file)?);
+    }
+
+    let range = snapshot.bytes(&file, parameters.range);
+
+    let refactored = if range.is_empty() && is_wanted(INLINE) {
+        inline_variable(&file, range.start)
+            .map(|(name, edits)| (INLINE, format!("Inline `{name}`"), edits))
+    } else if !range.is_empty() && is_wanted(EXTRACT) {
+        extracted(snapshot, &path, &file, &range)?
+            .map(|edits| (EXTRACT, "Extract to variable".to_owned(), edits))
+    } else {
+        None
+    };
+
+    if let Some((kind, title, edits)) = refactored {
+        actions.push(CodeAction {
+            title,
+            kind: Some(CodeActionKind::from(kind.to_owned())),
+            edit: Some(snapshot.changes(BTreeMap::from([(path.clone(), edits)]))?),
+            ..CodeAction::default()
+        });
     }
 
     let all = [
@@ -175,6 +205,38 @@ fn is_unknown(diagnostic: &Diagnostic) -> bool {
 
         None => false,
     }
+}
+
+fn extracted(
+    snapshot: &Snapshot,
+    path: &Path,
+    file: &File,
+    range: &Range<usize>,
+) -> Result<Option<Vec<Edit>>> {
+    let keyword = match snapshot.project.style(path)?.binding {
+        Binding::Local => "local",
+        Binding::Const => "const",
+    };
+
+    let Some(extraction) = extract_variable(file, range, keyword) else {
+        return Ok(None);
+    };
+
+    if let Some(arguments) = extraction.arguments {
+        let found = signatures::find(snapshot, path, arguments)?;
+        let is_chosen = found.iter().any(|signature| signature.is_chosen);
+
+        let is_single = found
+            .iter()
+            .filter(|signature| signature.is_chosen || !is_chosen)
+            .all(|signature| signature.is_single);
+
+        if found.is_empty() || !is_single {
+            return Ok(None);
+        }
+    }
+
+    Ok(Some(extraction.edits))
 }
 
 fn organized(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Edit>> {

@@ -78,6 +78,9 @@ pub struct Signature {
     /// Whether Luau chose this overload.
     pub is_chosen: bool,
 
+    /// Whether it always returns exactly one value.
+    pub is_single: bool,
+
     /// Types that it returns.
     pub returns: String,
 
@@ -526,6 +529,7 @@ impl Cursor<'_> {
             documentation: found.documentation,
             key: found.key,
             is_chosen: found.is_chosen,
+            is_single: found.is_single,
             returns: found.returns,
             declaration: self.view.declaration(&found.declaration),
             generics: found.generics,

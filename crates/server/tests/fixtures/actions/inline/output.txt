@@ -1,0 +1,278 @@
+== 5:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      local settings = { speed = 1 }
+
+      local function main(amount: number, name: string)
+      	print((amount + 1) * 2, amount + 1)
+
+      	local typed: number? = amount
+      	print(typed)
+
+      	local speed = settings.speed
+      	settings.speed = 2
+      	print(speed)
+
+      	local call = tostring(amount)
+      	print(name, call)
+
+      	local order = tostring(amount)
+      	print(tostring(name), order)
+
+      	local later = tostring(amount)
+
+      	if amount > 1 then
+      		print(later)
+      	end
+
+      	local text = "a"
+      	print(text:rep(2), `{text}`)
+
+      	local changed = 1
+      	changed += 1
+
+      	local hidden = amount
+
+      	do
+      		local amount = 2
+      		print(hidden, amount)
+      	end
+
+      	local handler = function() end
+      	print(handler)
+      end
+
+      local unused = 1
+      main(1, "a")
+
+  kind: refactor.inline
+  title: Inline `sum`
+
+== 8:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      local settings = { speed = 1 }
+
+      local function main(amount: number, name: string)
+      	local sum = amount + 1
+      	print(sum * 2, sum)
+
+      	print(amount :: number?)
+
+      	local speed = settings.speed
+      	settings.speed = 2
+      	print(speed)
+
+      	local call = tostring(amount)
+      	print(name, call)
+
+      	local order = tostring(amount)
+      	print(tostring(name), order)
+
+      	local later = tostring(amount)
+
+      	if amount > 1 then
+      		print(later)
+      	end
+
+      	local text = "a"
+      	print(text:rep(2), `{text}`)
+
+      	local changed = 1
+      	changed += 1
+
+      	local hidden = amount
+
+      	do
+      		local amount = 2
+      		print(hidden, amount)
+      	end
+
+      	local handler = function() end
+      	print(handler)
+      end
+
+      local unused = 1
+      main(1, "a")
+
+  kind: refactor.inline
+  title: Inline `typed`
+
+== 11:8
+nothing to change
+
+== 16:15
+-
+  edit:
+    input.luau: |
+      --!strict
+      local settings = { speed = 1 }
+
+      local function main(amount: number, name: string)
+      	local sum = amount + 1
+      	print(sum * 2, sum)
+
+      	local typed: number? = amount
+      	print(typed)
+
+      	local speed = settings.speed
+      	settings.speed = 2
+      	print(speed)
+
+      	print(name, (tostring(amount)))
+
+      	local order = tostring(amount)
+      	print(tostring(name), order)
+
+      	local later = tostring(amount)
+
+      	if amount > 1 then
+      		print(later)
+      	end
+
+      	local text = "a"
+      	print(text:rep(2), `{text}`)
+
+      	local changed = 1
+      	changed += 1
+
+      	local hidden = amount
+
+      	do
+      		local amount = 2
+      		print(hidden, amount)
+      	end
+
+      	local handler = function() end
+      	print(handler)
+      end
+
+      local unused = 1
+      main(1, "a")
+
+  kind: refactor.inline
+  title: Inline `call`
+
+== 19:25
+nothing to change
+
+== 24:10
+nothing to change
+
+== 28:9
+-
+  edit:
+    input.luau: |
+      --!strict
+      local settings = { speed = 1 }
+
+      local function main(amount: number, name: string)
+      	local sum = amount + 1
+      	print(sum * 2, sum)
+
+      	local typed: number? = amount
+      	print(typed)
+
+      	local speed = settings.speed
+      	settings.speed = 2
+      	print(speed)
+
+      	local call = tostring(amount)
+      	print(name, call)
+
+      	local order = tostring(amount)
+      	print(tostring(name), order)
+
+      	local later = tostring(amount)
+
+      	if amount > 1 then
+      		print(later)
+      	end
+
+      	print(("a"):rep(2), `{"a"}`)
+
+      	local changed = 1
+      	changed += 1
+
+      	local hidden = amount
+
+      	do
+      		local amount = 2
+      		print(hidden, amount)
+      	end
+
+      	local handler = function() end
+      	print(handler)
+      end
+
+      local unused = 1
+      main(1, "a")
+
+  kind: refactor.inline
+  title: Inline `text`
+
+== 30:8
+nothing to change
+
+== 33:8
+nothing to change
+
+== 40:8
+-
+  edit:
+    input.luau: |
+      --!strict
+      local settings = { speed = 1 }
+
+      local function main(amount: number, name: string)
+      	local sum = amount + 1
+      	print(sum * 2, sum)
+
+      	local typed: number? = amount
+      	print(typed)
+
+      	local speed = settings.speed
+      	settings.speed = 2
+      	print(speed)
+
+      	local call = tostring(amount)
+      	print(name, call)
+
+      	local order = tostring(amount)
+      	print(tostring(name), order)
+
+      	local later = tostring(amount)
+
+      	if amount > 1 then
+      		print(later)
+      	end
+
+      	local text = "a"
+      	print(text:rep(2), `{text}`)
+
+      	local changed = 1
+      	changed += 1
+
+      	local hidden = amount
+
+      	do
+      		local amount = 2
+      		print(hidden, amount)
+      	end
+
+      	print(function() end)
+      end
+
+      local unused = 1
+      main(1, "a")
+
+  kind: refactor.inline
+  title: Inline `handler`
+
+== 44:7
+nothing to change
+
