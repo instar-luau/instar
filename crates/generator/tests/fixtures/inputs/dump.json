@@ -386,6 +386,38 @@
           }
         }
       ]
+    },
+    {
+      "Name": "RemoteEvent",
+      "Superclass": "Instance",
+      "Members": [
+        {
+          "Name": "FireServer",
+          "MemberType": "Function",
+          "Parameters": [],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Primitive",
+            "Name": "null"
+          }
+        },
+        {
+          "Name": "FireClient",
+          "MemberType": "Function",
+          "Parameters": [],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Primitive",
+            "Name": "null"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "ServerStorage",
+      "Superclass": "Instance",
+      "Tags": ["NotCreatable", "Service"],
+      "Members": []
     }
   ],
   "Enums": [

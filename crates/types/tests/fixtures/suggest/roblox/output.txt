@@ -30,6 +30,7 @@
   Object Text: Object @roblox/globaltype/Object roblox.d.luau:370..521
   Part Text: Part @roblox/globaltype/Part roblox.d.luau:1430..1504
   Players Text: Players @roblox/globaltype/Players roblox.d.luau:2001..2054
+  RemoteEvent Text: RemoteEvent @roblox/globaltype/RemoteEvent roblox.d.luau:2526..2683
   ReplicatedStorage Text: ReplicatedStorage @roblox/globaltype/ReplicatedStorage roblox.d.luau:1869..1912
   Script Text: Script @roblox/globaltype/Script roblox.d.luau:1592..1634
   ServerScriptService Text: ServerScriptService @roblox/globaltype/ServerScriptService roblox.d.luau:1934..1979

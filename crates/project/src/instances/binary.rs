@@ -89,8 +89,8 @@ fn node(instance: i32, instances: &mut Instances<'_>) -> Option<Node> {
     Some(Node {
         name: instance.name.into_owned(),
         class: instance.class.to_owned(),
-        file_paths: Vec::new(),
         children,
+        ..Node::default()
     })
 }
 

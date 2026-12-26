@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, HashSet};
 
+use instar_types::Restriction;
 use serde::Deserialize;
 
 use super::{
     Error,
-    api::{Class, Kind, Member, Parameter},
+    api::{Class, Kind, Member, Parameter, Privilege},
     blocks::Block,
     metadata::Deprecations,
 };
@@ -23,6 +24,8 @@ pub(crate) struct Corrections {
 
     pub(crate) deprecations: Deprecations,
 
+    sides: Sides,
+
     members: BTreeMap<String, BTreeMap<String, Correction>>,
 }
 
@@ -32,6 +35,16 @@ pub(crate) struct Exclusions {
     pub(crate) types: HashSet<String>,
     pub(crate) sections: HashSet<String>,
     pub(crate) globals: HashSet<String>,
+}
+
+/// Classes and members that only work on one side of a running game.
+///
+/// An empty list stands for the whole class.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sides {
+    client: BTreeMap<String, Vec<String>>,
+    server: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -65,17 +78,65 @@ impl Corrections {
     }
 
     pub(crate) fn review(&self, classes: &[&Class]) {
-        for (class, corrections) in &self.members {
-            for name in corrections.keys() {
-                let is_used = classes.iter().any(|known| {
-                    known.name == *class && known.members.iter().any(|member| member.name == *name)
-                });
+        let corrected = self.members.iter().flat_map(|(class, members)| {
+            members
+                .keys()
+                .map(move |name| (class.as_str(), name.as_str()))
+        });
 
-                if !is_used {
-                    tracing::warn!(class, name, "This correction applies to nothing.");
-                }
+        let restricted = self
+            .restricted()
+            .map(|(_, class, name)| (class, name))
+            .filter(|(_, name)| !name.is_empty());
+
+        for (class, name) in corrected.chain(restricted) {
+            let is_used = classes.iter().any(|known| {
+                known.name == class && known.members.iter().any(|member| member.name == name)
+            });
+
+            if !is_used {
+                tracing::warn!(class, name, "This correction applies to nothing.");
             }
         }
+    }
+
+    /// Returns what only works on one side, of what a script with some privilege sees.
+    pub(crate) fn restrictions(&self, classes: &[Class], privilege: Privilege) -> Vec<Restriction> {
+        let is_visible = |owner: &str, name: &str| {
+            !self.exclusions.types.contains(owner)
+                && classes.iter().any(|class| {
+                    class.name == owner
+                        && (name.is_empty()
+                            || class.members.iter().any(|member| {
+                                member.name == name && member.access.is_any(privilege)
+                            }))
+                })
+        };
+
+        self.restricted()
+            .filter(|(_, owner, member)| is_visible(owner, member))
+            .map(|(is_client, owner, member)| Restriction {
+                owner: owner.to_owned(),
+                member: member.to_owned(),
+                is_client,
+            })
+            .collect()
+    }
+
+    /// Returns what only works on one side. An empty member stands for the whole class.
+    fn restricted(&self) -> impl Iterator<Item = (bool, &str, &str)> {
+        [(true, &self.sides.client), (false, &self.sides.server)]
+            .into_iter()
+            .flat_map(|(is_client, owners)| {
+                owners.iter().flat_map(move |(owner, members)| {
+                    let class = members.is_empty().then_some("");
+
+                    class
+                        .into_iter()
+                        .chain(members.iter().map(String::as_str))
+                        .map(move |member| (is_client, owner.as_str(), member))
+                })
+            })
     }
 
     pub(crate) fn apply(&self, class: &str, member: &mut Member) {

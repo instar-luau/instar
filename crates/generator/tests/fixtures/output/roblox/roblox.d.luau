@@ -291,6 +291,14 @@ declare extern type Weld extends Instance with
 	function Share(self, userId: number | User, user: User): ()
 end
 
+declare extern type RemoteEvent extends Instance with
+	function FireServer(self): ()
+	function FireClient(self): ()
+end
+
+declare extern type ServerStorage extends Instance with
+end
+
 declare Vector3: {
 	fromNormalId: (normal: Enum.NormalId) -> Vector3,
 	fromAxis: (axis: Enum.Axis) -> Vector3,

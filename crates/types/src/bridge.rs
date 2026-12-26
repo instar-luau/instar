@@ -71,6 +71,27 @@ pub(crate) mod native {
         pub replacement: String,
     }
 
+    /// Class, or member of one, that only works on one side of a running game.
+    #[derive(Clone, Debug, Deserialize, Serialize)]
+    pub struct Restriction {
+        /// Class that it applies to.
+        pub owner: String,
+
+        /// Name of the member, or an empty text for the whole class.
+        pub member: String,
+
+        /// Whether it works on clients instead of the server.
+        #[serde(rename = "client")]
+        pub is_client: bool,
+    }
+
+    /// Side of a running game that a module runs on.
+    enum Runtime {
+        Shared,
+        Client,
+        Server,
+    }
+
     /// Value or type that Luau itself declares.
     #[derive(Clone, Debug)]
     pub struct Builtin {
@@ -103,6 +124,7 @@ pub(crate) mod native {
         enumerations: &'text [Enumeration],
         classes: &'text [Class],
         deprecations: &'text [Deprecation],
+        restrictions: &'text [Restriction],
         palette: &'text [String],
         declarations: Vec<Library<'text>>,
     }
@@ -117,6 +139,9 @@ pub(crate) mod native {
     struct Import {
         argument: usize,
         module: String,
+
+        /// Whether the module does not exist where the importing one runs.
+        is_absent: bool,
     }
 
     struct Module<'text> {
@@ -130,6 +155,7 @@ pub(crate) mod native {
         tree: &'text str,
         instance: usize,
         is_script: bool,
+        runtime: Runtime,
         mode: Mode,
         has_type_errors: bool,
         globals: &'text [String],

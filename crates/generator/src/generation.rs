@@ -255,6 +255,7 @@ fn profile(
     Profile {
         classes,
         deprecations,
+        restrictions: corrections.restrictions(&dump.classes, privilege),
     }
 }
 

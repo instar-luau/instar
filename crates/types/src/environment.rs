@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Error,
-    bridge::native::{self, Class, Deprecation, Enumeration},
+    bridge::native::{self, Class, Deprecation, Enumeration, Restriction},
 };
 
 /// What Roblox declares to scripts with some level of security.
@@ -26,6 +26,10 @@ pub struct Roblox {
 
     /// Class members that scripts should no longer use.
     pub deprecations: Vec<Deprecation>,
+
+    /// Classes and members that only work on one side of a running game.
+    #[serde(default)]
+    pub restrictions: Vec<Restriction>,
 
     /// Names that `BrickColor.new` accepts.
     pub palette: Vec<String>,
@@ -165,6 +169,7 @@ impl Environment {
             classes: self.classes(),
 
             deprecations: roblox.map_or(&[], |roblox| &roblox.deprecations),
+            restrictions: roblox.map_or(&[], |roblox| &roblox.restrictions),
             palette: roblox.map_or(&[], |roblox| &roblox.palette),
 
             declarations: self

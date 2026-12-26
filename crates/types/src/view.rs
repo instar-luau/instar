@@ -451,6 +451,7 @@ impl Cursor<'_> {
                 .imports(&self.module, self.classes)?
                 .into_iter()
                 .map(|import| native::Import {
+                    is_absent: false,
                     argument: import.range.start,
                     module: import
                         .module

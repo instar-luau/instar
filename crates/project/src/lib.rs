@@ -22,7 +22,7 @@ pub use self::{
     error::{Error, Origin, Problem, causes},
     explanation::{Cause, Entry, Exclusion, Explanation},
     instances::{Instance, Location, Tree},
-    modules::{Classes, Import, Module, Navigator, Relocation, Routes, Suggestion, Usage},
+    modules::{Classes, Import, Module, Navigator, Relocation, Routes, Runtime, Suggestion, Usage},
     paths::{is_source, text},
     project::{Importable, Project},
     settings::{

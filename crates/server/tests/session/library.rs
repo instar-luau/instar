@@ -26,6 +26,7 @@ pub(crate) fn library(cache: &Path) -> Result<Library, Box<dyn Error>> {
             enumeration("Shape", &["Ball", "Block"]),
         ],
         deprecations: Vec::new(),
+        restrictions: Vec::new(),
         palette: Vec::new(),
     };
 

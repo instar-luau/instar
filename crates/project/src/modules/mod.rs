@@ -20,5 +20,6 @@ pub use self::{
     navigator::Navigator,
     relocation::Relocation,
     route::Routes,
+    runtime::Runtime,
     usage::Usage,
 };

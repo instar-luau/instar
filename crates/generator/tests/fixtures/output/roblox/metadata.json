@@ -146,6 +146,16 @@
         },
         {
           "creatable": true,
+          "name": "RemoteEvent",
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "ServerStorage",
+          "service": true
+        },
+        {
+          "creatable": true,
           "name": "Weld",
           "service": false
         },
@@ -273,7 +283,24 @@
             "replacement": "Z"
           }
         }
-      }
+      },
+      "restrictions": [
+        {
+          "client": true,
+          "member": "FireServer",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "FireClient",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "",
+          "owner": "ServerStorage"
+        }
+      ]
     },
     "none": {
       "classes": [
@@ -291,6 +318,16 @@
         },
         {
           "creatable": true,
+          "name": "RemoteEvent",
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "ServerStorage",
+          "service": true
+        },
+        {
+          "creatable": true,
           "name": "Weld",
           "service": false
         },
@@ -418,7 +455,24 @@
             "replacement": "Z"
           }
         }
-      }
+      },
+      "restrictions": [
+        {
+          "client": true,
+          "member": "FireServer",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "FireClient",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "",
+          "owner": "ServerStorage"
+        }
+      ]
     },
     "plugin": {
       "classes": [
@@ -436,6 +490,16 @@
         },
         {
           "creatable": true,
+          "name": "RemoteEvent",
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "ServerStorage",
+          "service": true
+        },
+        {
+          "creatable": true,
           "name": "Weld",
           "service": false
         },
@@ -563,7 +627,24 @@
             "replacement": "Z"
           }
         }
-      }
+      },
+      "restrictions": [
+        {
+          "client": true,
+          "member": "FireServer",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "FireClient",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "",
+          "owner": "ServerStorage"
+        }
+      ]
     },
     "roblox": {
       "classes": [
@@ -581,6 +662,16 @@
         },
         {
           "creatable": true,
+          "name": "RemoteEvent",
+          "service": false
+        },
+        {
+          "creatable": false,
+          "name": "ServerStorage",
+          "service": true
+        },
+        {
+          "creatable": true,
           "name": "Weld",
           "service": false
         },
@@ -708,7 +799,24 @@
             "replacement": "Z"
           }
         }
-      }
+      },
+      "restrictions": [
+        {
+          "client": true,
+          "member": "FireServer",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "FireClient",
+          "owner": "RemoteEvent"
+        },
+        {
+          "client": false,
+          "member": "",
+          "owner": "ServerStorage"
+        }
+      ]
     }
   }
 }

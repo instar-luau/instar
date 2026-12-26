@@ -12,6 +12,7 @@
 namespace instar {
     struct Class;
     struct Deprecation;
+    struct Restriction;
 
     struct Entry {
         Luau::TypeId type;
@@ -24,6 +25,8 @@ namespace instar {
     std::shared_ptr<const Catalog> permit(Luau::GlobalTypes &globals, rust::Slice<const Class> classes);
 
     void deprecate(Luau::GlobalTypes &globals, rust::Slice<const Deprecation> deprecations);
+
+    void restrict_sides(Luau::GlobalTypes &globals, rust::Slice<const Restriction> restrictions);
 }
 
 #endif

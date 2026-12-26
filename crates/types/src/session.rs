@@ -5,7 +5,7 @@ use std::{
 };
 
 use cxx::{SharedPtr, UniquePtr};
-use instar_project::{Module, Project, Settings, Tree, text};
+use instar_project::{Module, Project, Runtime, Settings, Tree, text};
 use instar_syntax::Mode;
 use rayon::ThreadPool;
 
@@ -112,11 +112,18 @@ impl Session {
         for (name, unit) in leaders.values() {
             let environment = environments[&key(unit)];
 
+            let is_client = runtime(unit) == Runtime::Client;
+
             let imports = unit
                 .imports
                 .iter()
                 .map(|(argument, target)| native::Import {
                     argument: *argument,
+
+                    is_absent: is_client
+                        && target
+                            .and_then(|target| graph.unit(target))
+                            .is_some_and(|target| runtime(target) == Runtime::Server),
 
                     module: target
                         .and_then(|target| leaders.get(&groups[target]))
@@ -300,6 +307,12 @@ impl Session {
                     .as_ref()
                     .is_some_and(|location| location.get().class != "ModuleScript"),
 
+                runtime: match runtime(unit) {
+                    Runtime::Shared => native::Runtime::Shared,
+                    Runtime::Client => native::Runtime::Client,
+                    Runtime::Server => native::Runtime::Server,
+                },
+
                 mode: match record.mode {
                     Mode::NoCheck => native::Mode::NoCheck,
                     Mode::NonStrict => native::Mode::NonStrict,
@@ -374,6 +387,13 @@ impl Session {
     pub(crate) fn reports(&mut self, names: &[String]) -> Result<Vec<native::Report>, Error> {
         Ok(self.program.pin_mut().reports(names)?)
     }
+}
+
+fn runtime(unit: &Unit) -> Runtime {
+    unit.module
+        .location
+        .as_ref()
+        .map_or(Runtime::Shared, Runtime::of)
 }
 
 fn key(unit: &Unit) -> (*const Settings, bool) {

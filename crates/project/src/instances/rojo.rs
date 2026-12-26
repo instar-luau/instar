@@ -11,7 +11,7 @@ use super::{
     binary,
     manifest::{Entry, Malformed, Manifest, Metadata, Model, Target, decode},
     markup,
-    node::Node,
+    node::{Context, Node},
     rules::{Compiled, Kind, Rules},
     tree::Tree,
 };
@@ -23,6 +23,7 @@ use crate::{
 };
 
 pub(crate) const PROJECTS: [&str; 2] = ["default.project.json", "default.project.jsonc"];
+const SCRIPT: &str = "Script";
 const METADATA: [&str; 2] = ["init.meta.json", "init.meta.jsonc"];
 
 const SOURCES: [(&str, Kind); 9] = [
@@ -215,13 +216,53 @@ impl<'disk> Builder<'disk> {
                 }))
             }
 
-            _ => Ok(Some(Node {
-                name: name.to_owned(),
-                class: class(kind, rules).to_owned(),
-                file_paths: vec![path.clone()],
-                children: Vec::new(),
-            })),
+            _ => {
+                let mut node = Node {
+                    name: name.to_owned(),
+                    class: class(kind, rules).to_owned(),
+                    file_paths: vec![path.clone()],
+                    context: context(kind, rules),
+                    ..Node::default()
+                };
+
+                if node.class == SCRIPT
+                    && let Some(metadata) = self.metadata(location, name)?
+                {
+                    apply(&mut node, metadata);
+                }
+
+                Ok(Some(node))
+            }
         }
+    }
+
+    /// Returns what the file beside a script says about its instance.
+    fn metadata(&self, location: &Location, name: &str) -> Result<Option<Metadata>, Error> {
+        for extension in ["meta.json", "meta.jsonc"] {
+            let path = location
+                .logical
+                .with_file_name(format!("{name}.{extension}"));
+
+            if let Some(found) = self.disk.find(&path)? {
+                return self.read(&found.path);
+            }
+        }
+
+        Ok(None)
+    }
+
+    fn read(&self, path: &Path) -> Result<Option<Metadata>, Error> {
+        let text = self.disk.read_text(path).map_err(failure(path))?;
+
+        Ok(match decode(&text) {
+            Ok(metadata) => Some(metadata),
+
+            Err(Malformed { message, .. }) => {
+                tracing::warn!(path = %path.display(), message, "Ignoring invalid instance metadata.");
+
+                None
+            }
+        })
     }
 
     fn project(
@@ -332,10 +373,13 @@ impl<'disk> Builder<'disk> {
         }
         .to_owned();
 
+        let found = found.unwrap_or_default();
+
         let mut node = Node {
             name: name.to_owned(),
             class,
-            ..found.unwrap_or_default()
+            context: entry.properties.context.or(found.context),
+            ..found
         };
 
         for (name, child) in &entry.children {
@@ -432,6 +476,7 @@ impl<'disk> Builder<'disk> {
 
             if node.file_paths.is_empty() {
                 class(kind, rules).clone_into(&mut node.class);
+                node.context = context(kind, rules);
             }
 
             node.file_paths.push(directory.join(source));
@@ -456,19 +501,9 @@ impl<'disk> Builder<'disk> {
             node.children.extend(child?);
         }
 
-        if node.class == "Folder" {
-            for name in METADATA.iter().filter(|name| listing.get(name).is_some()) {
-                let path = directory.join(name);
-                let text = self.disk.read_text(&path).map_err(failure(&path))?;
-
-                match decode::<Metadata>(&text) {
-                    Ok(Metadata { class: Some(class) }) => node.class = class,
-                    Ok(Metadata { class: None }) => {}
-
-                    Err(Malformed { message, .. }) => {
-                        tracing::warn!(path = %path.display(), message, "Ignoring invalid instance metadata.");
-                    }
-                }
+        for name in METADATA.iter().filter(|name| listing.get(name).is_some()) {
+            if let Some(metadata) = self.read(&directory.join(name))? {
+                apply(&mut node, metadata);
             }
         }
 
@@ -488,6 +523,14 @@ impl<'disk> Builder<'disk> {
             found,
         }))
     }
+}
+
+fn apply(node: &mut Node, metadata: Metadata) {
+    if let Some(class) = metadata.class.filter(|_| node.class == "Folder") {
+        node.class = class;
+    }
+
+    node.context = metadata.properties.context.or(node.context);
 }
 
 fn problem(path: &Path, message: impl Into<String>) -> Failure {
@@ -512,6 +555,17 @@ fn is_inferred(name: &str, parent: Option<&str>) -> bool {
     }
 }
 
+fn context(kind: Kind, rules: &Rules) -> Option<Context> {
+    match kind {
+        Kind::RunContextServerScript => Some(Context::Server),
+        Kind::RunContextClientScript => Some(Context::Client),
+        Kind::PluginScript => Some(Context::Plugin),
+        Kind::ServerScript if !rules.has_legacy_scripts => Some(Context::Server),
+        Kind::ClientScript if !rules.has_legacy_scripts => Some(Context::Client),
+        _ => None,
+    }
+}
+
 fn class(kind: Kind, rules: &Rules) -> &'static str {
     match kind {
         Kind::ClientScript if rules.has_legacy_scripts => "LocalScript",
@@ -522,7 +576,7 @@ fn class(kind: Kind, rules: &Rules) -> &'static str {
         | Kind::PluginScript
         | Kind::LegacyServerScript
         | Kind::RunContextServerScript
-        | Kind::RunContextClientScript => "Script",
+        | Kind::RunContextClientScript => SCRIPT,
 
         Kind::ModuleScript | Kind::Json | Kind::Toml | Kind::Yaml => "ModuleScript",
         Kind::Csv => "LocalizationTable",

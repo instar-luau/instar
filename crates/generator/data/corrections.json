@@ -91,6 +91,190 @@
       "disconnect": { "replacement": "Disconnect" }
     }
   },
+  "sides": {
+    "client": {
+      "AdService": [
+        "GetAdAvailabilityNowAsync",
+        "RegisterAdOpportunityAsync",
+        "RegisterDisclosureButton",
+        "RegisterImpressionSource"
+      ],
+      "AudioAnalyzer": ["GetSpectrum", "PeakLevel", "RmsLevel"],
+      "AvatarCreationService": [
+        "AvatarAssetModerationCompleted",
+        "AvatarModerationCompleted",
+        "LoadAvatar2DPreviewAsync"
+      ],
+      "AvatarEditorService": ["GetFavoriteAsync", "GetInventoryAsync", "GetOutfitsAsync"],
+      "BasePart": ["LocalSimulationTouched", "StoppedTouching"],
+      "CaptureService": [],
+      "Chat": ["RegisterChatCallback", "SetBubbleChatSettings"],
+      "CommerceService": ["GetCommerceProductInfoAsync"],
+      "ContextActionService": [],
+      "DataModel": ["IsGearTypeAllowed", "Loaded"],
+      "Dialog": ["DialogChoiceSelected"],
+      "ExperienceNotificationService": ["CanPromptOptInAsync", "OptInPromptClosed", "PromptOptIn"],
+      "GenerationService": ["LoadGeneratedMeshAsync"],
+      "GuiButton": ["Activated"],
+      "HapticService": [],
+      "MarketplaceService": [
+        "GetSubscriptionProductInfoAsync",
+        "RankProductsAsync",
+        "RecommendTopProductsAsync"
+      ],
+      "Player": ["GetMouse", "Idled"],
+      "PlayerGui": ["GetTopbarTransparency", "SetTopbarTransparency"],
+      "PlayerScripts": [],
+      "Players": ["LocalPlayer"],
+      "ProximityPrompt": ["IndicatorHidden", "IndicatorShown", "PromptHidden", "PromptShown"],
+      "ProximityPromptService": [
+        "IndicatorHidden",
+        "IndicatorShown",
+        "PromptHidden",
+        "PromptShown"
+      ],
+      "RecommendationService": ["LogActionEvent", "LogImpressionEvent", "LogPreferenceEvent"],
+      "RemoteEvent": ["FireServer", "OnClientEvent"],
+      "RemoteFunction": ["InvokeServer", "OnClientInvoke"],
+      "RunService": ["BindToRenderStep", "PreRender", "RenderStepped", "SetPredictionMode"],
+      "SocialService": ["CanSendGameInviteAsync", "GetUpcomingExperienceEventsAsync"],
+      "SoundService": ["PlayLocalSound"],
+      "Stats": ["FrameTime"],
+      "TeleportService": [
+        "GetLocalPlayerTeleportData",
+        "GetTeleportSetting",
+        "PromptExperienceDetailsAsync",
+        "SetTeleportSetting"
+      ],
+      "TextChannel": ["DisplaySystemMessage", "MessageReceived", "OnIncomingMessage", "SendAsync"],
+      "TextChatService": [
+        "ChatTranslationEnabled",
+        "DisplayBubble",
+        "MessageReceived",
+        "OnBubbleAdded",
+        "OnChatWindowAdded",
+        "OnIncomingMessage"
+      ],
+      "UnreliableRemoteEvent": ["FireServer", "OnClientEvent"],
+      "UserInputService": [],
+      "VRService": [
+        "GetTouchpadMode",
+        "GetUserCFrame",
+        "GetUserCFrameEnabled",
+        "NavigationRequested",
+        "RecenterUserHeadCFrame",
+        "RequestNavigation",
+        "SetTouchpadMode",
+        "TouchpadModeChanged",
+        "UserCFrameChanged",
+        "UserCFrameEnabled",
+        "VREnabled"
+      ]
+    },
+    "server": {
+      "AdService": ["ShowRewardedVideoAdAsync"],
+      "AnalyticsService": ["GetPlayerSegmentsAsync"],
+      "AssetService": [
+        "PromptCreatePlatformContentAsync",
+        "PromptImportAnimationClipFromVideoAsync"
+      ],
+      "AvatarCreationService": [
+        "GenerateAvatar2DPreviewAsync",
+        "GenerateAvatarAsync",
+        "PromptCreateMakeupAsync",
+        "PromptSelectAvatarGenerationImageAsync",
+        "RequestAvatarGenerationSessionAsync"
+      ],
+      "BadgeService": ["AwardBadgeAsync"],
+      "BasePart": [
+        "GetNetworkOwner",
+        "GetNetworkOwnershipAuto",
+        "IntersectAsync",
+        "SetNetworkOwner",
+        "SetNetworkOwnershipAuto",
+        "SubtractAsync",
+        "UnionAsync"
+      ],
+      "Chat": ["CanUsersChatAsync", "FilterStringForPlayerAsync"],
+      "ConfigService": [],
+      "DataModel": [
+        "BindToClose",
+        "MatchmakingType",
+        "ServerLowMemoryWarning",
+        "ServerRestartScheduled"
+      ],
+      "DataStoreService": [],
+      "GenerationService": ["GenerateMeshAsync"],
+      "IntegrityService": ["EvaluatePlayerDeviceTrust"],
+      "MarketplaceService": [
+        "GetUserSubscriptionDetailsAsync",
+        "GetUserSubscriptionPaymentHistoryAsync",
+        "GetUsersPriceLevelsAsync",
+        "PromptBulkPurchase",
+        "PromptRobuxTransferAsync"
+      ],
+      "Model": ["AddPersistentPlayer", "RemovePersistentPlayer"],
+      "ModerationService": [],
+      "PhysicsService": [
+        "CollisionGroupSetCollidable",
+        "CreateCollisionGroup",
+        "RegisterCollisionGroup",
+        "RemoveCollisionGroup",
+        "RenameCollisionGroup",
+        "UnregisterCollisionGroup"
+      ],
+      "Player": [
+        "AddReplicationFocus",
+        "CharacterAppearanceLoaded",
+        "IsVerified",
+        "LoadCharacter",
+        "LoadCharacterAsync",
+        "LoadCharacterWithAvatarRulesAsync",
+        "RemoveReplicationFocus"
+      ],
+      "Players": [
+        "BanAsync",
+        "GetBanHistoryAsync",
+        "GetProfileConfigurationFromUserIdAsync",
+        "UnbanAsync",
+        "UserSubscriptionStatusChanged"
+      ],
+      "PolicyService": ["CanViewBrandProjectAsync"],
+      "RecommendationService": [
+        "GetRecommendationItemAsync",
+        "RegisterItemAsync",
+        "UpdateItemAsync"
+      ],
+      "RemoteEvent": ["FireAllClients", "FireClient", "OnServerEvent"],
+      "RemoteFunction": ["InvokeClient", "OnServerInvoke"],
+      "ServerScriptService": [],
+      "ServerStorage": [],
+      "SocialService": [
+        "GetPartyAsync",
+        "GetPlayersByPartyId",
+        "PromptLinkSharingAsync",
+        "ShareSheetClosed"
+      ],
+      "TeleportService": ["GetPlayerPlaceInstanceAsync", "ReserveServerAsync", "TeleportAsync"],
+      "TextChannel": ["AddUserAsync", "SetDirectChatRequester", "ShouldDeliverCallback"],
+      "TextChatService": ["CanUsersChatAsync", "CanUsersDirectChatAsync", "GetChatGroupsAsync"],
+      "TextFilterResult": [
+        "GetChatForUserAsync",
+        "GetNonChatStringForBroadcastAsync",
+        "GetNonChatStringForUserAsync"
+      ],
+      "TextService": ["FilterAndTranslateStringAsync", "FilterStringAsync"],
+      "UnreliableRemoteEvent": ["FireAllClients", "FireClient", "OnServerEvent"],
+      "UserService": ["GetUserFromGlobalUserIdAsync"],
+      "VoiceChatService": ["GetChatGroupsAsync"],
+      "WorldRoot": [
+        "CollisionGroupSetCollidable",
+        "RegisterCollisionGroup",
+        "RenameCollisionGroup",
+        "UnregisterCollisionGroup"
+      ]
+    }
+  },
   "members": {
     "Instance": {
       "GetTags": { "returns": ["{ string }"] },

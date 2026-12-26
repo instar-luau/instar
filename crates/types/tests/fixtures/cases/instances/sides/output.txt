@@ -1,0 +1,72 @@
+both.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+       ^^^^^^^^^^ `FireServer` only works on clients, but this code runs on the server.
+
+return nil
+
+code/context.server.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+remote:FireClient(script)
+       ^^^^^^^^^^ `FireClient` only works on the server, but this code runs on clients.
+remote["FireServer"](remote)
+print(remote.OnServerEvent, remote.Name)
+             ^^^^^^^^^^^^^ `OnServerEvent` only works on the server, but this code runs on clients.
+
+code/main.server.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+       ^^^^^^^^^^ `FireServer` only works on clients, but this code runs on the server.
+remote:FireClient(script)
+remote["FireServer"](remote)
+       ^^^^^^^^^^^^ `FireServer` only works on clients, but this code runs on the server.
+print(remote.OnServerEvent, remote.Name)
+
+local storage = game:GetService("ServerScriptService")
+print(storage.code, require("./module"))
+
+code/module.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+       ^^^^^^^^^^ `FireServer` only works on clients, but this code runs on the server.
+remote:FireClient(script)
+remote["FireServer"](remote)
+       ^^^^^^^^^^^^ `FireServer` only works on clients, but this code runs on the server.
+print(remote.OnServerEvent, remote.Name)
+
+return nil
+
+declared.server.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+remote:FireClient(script)
+       ^^^^^^^^^^ `FireClient` only works on the server, but this code runs on clients.
+remote["FireServer"](remote)
+print(remote.OnServerEvent, remote.Name)
+             ^^^^^^^^^^^^^ `OnServerEvent` only works on the server, but this code runs on clients.
+
+local.client.luau
+--!strict
+local remote: RemoteEvent = nil :: any
+remote:FireServer(1)
+remote:FireClient(script)
+       ^^^^^^^^^^ `FireClient` only works on the server, but this code runs on clients.
+remote["FireServer"](remote)
+print(remote.OnServerEvent, remote.Name)
+             ^^^^^^^^^^^^^ `OnServerEvent` only works on the server, but this code runs on clients.
+
+local storage = game:GetService("ServerScriptService")
+
+print(storage, storage.code, storage:FindFirstChild("code"), storage.code.module)
+                       ^^^^ `ServerScriptService` only works on the server, but this code runs on clients.
+                                     ^^^^^^^^^^^^^^ `ServerScriptService` only works on the server, but this code runs on clients.
+                                                                     ^^^^ `ServerScriptService` only works on the server, but this code runs on clients.
+print(require("@game/ServerScriptService/code/module"), require("@game/ReplicatedStorage/input"))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This module only works on the server, but this code runs on clients.
+

@@ -3,7 +3,7 @@ use std::{
     path::Path,
 };
 
-use instar_project::{Classes, Project};
+use instar_project::{Classes, Project, Runtime};
 
 use super::{Error, graph::Graph, shapes::Shapes};
 
@@ -44,8 +44,12 @@ pub(crate) fn groups(
                 .collect::<Vec<_>>();
 
             let is_module = location.get().class == "ModuleScript";
+            let runtime = Runtime::of(location);
 
-            (Some((unit.module.path.as_path(), is_module, seen)), None)
+            (
+                Some((unit.module.path.as_path(), is_module, runtime, seen)),
+                None,
+            )
         } else {
             (None, Some(position))
         };

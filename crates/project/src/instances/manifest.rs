@@ -7,7 +7,10 @@ use serde::{
     de::{DeserializeOwned, IgnoredAny, MapAccess, Visitor},
 };
 
-use super::{node::Node, rules::Kind};
+use super::{
+    node::{Node, Properties},
+    rules::Kind,
+};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +44,7 @@ pub(crate) struct Entry {
     pub(crate) class: Option<String>,
     pub(crate) target: Option<Target>,
     pub(crate) children: BTreeMap<String, Self>,
+    pub(crate) properties: Properties,
 }
 
 #[derive(Deserialize)]
@@ -75,6 +79,7 @@ impl<'de> Visitor<'de> for Fields {
             match name.as_str() {
                 "$className" => entry.class = fields.next_value()?,
                 "$path" => entry.target = fields.next_value()?,
+                "$properties" => entry.properties = fields.next_value()?,
 
                 _ if name.starts_with('$') => {
                     fields.next_value::<IgnoredAny>()?;
@@ -94,6 +99,9 @@ impl<'de> Visitor<'de> for Fields {
 pub(crate) struct Metadata {
     #[serde(rename = "className")]
     pub(crate) class: Option<String>,
+
+    #[serde(default)]
+    pub(crate) properties: Properties,
 }
 
 #[derive(Deserialize)]

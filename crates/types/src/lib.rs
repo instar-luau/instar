@@ -26,7 +26,7 @@ use libmimalloc_sys as _;
 pub use self::{
     bridge::native::{
         Aspect, Builtin, Class, Context, Deprecation, Enumeration, Fit, HintKind, Parameter,
-        Parentheses, Property, Suggestion, SuggestionKind, Suggestions,
+        Parentheses, Property, Restriction, Suggestion, SuggestionKind, Suggestions,
     },
     builtins::builtins,
     checker::Checker,

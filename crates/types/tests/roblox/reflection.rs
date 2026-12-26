@@ -6,19 +6,21 @@ use std::{
 };
 
 use instar_project::{Classes, Security};
-use instar_types::{Assets, Class, Deprecation, Enumeration, Roblox};
+use instar_types::{Assets, Class, Deprecation, Enumeration, Restriction, Roblox};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 struct Metadata {
     classes: Vec<Class>,
+    restrictions: Vec<Restriction>,
 }
 
 pub(crate) struct Reflection(Arc<Roblox>);
 
 impl Reflection {
     pub(crate) fn new() -> Result<Self, Box<dyn Error>> {
-        let metadata = fs::read_to_string("tests/fixtures/roblox.json")?;
+        let metadata: Metadata =
+            serde_json::from_str(&fs::read_to_string("tests/fixtures/roblox.json")?)?;
 
         let enumeration = |name: &str, items: &[&str]| Enumeration {
             name: name.to_owned(),
@@ -27,7 +29,7 @@ impl Reflection {
 
         Ok(Self(Arc::new(Roblox {
             declarations: fs::read_to_string("tests/fixtures/roblox.d.luau")?.into(),
-            classes: serde_json::from_str::<Metadata>(&metadata)?.classes,
+            classes: metadata.classes,
 
             enumerations: vec![
                 enumeration("Material", &["Grass", "Sand"]),
@@ -46,6 +48,7 @@ impl Reflection {
                 replacement: replacement.to_owned(),
             })
             .into(),
+            restrictions: metadata.restrictions,
             palette: Vec::new(),
         })))
     }

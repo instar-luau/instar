@@ -8,6 +8,7 @@
 #include "monitor.hpp"
 #include "queue.hpp"
 #include "rust/cxx.h"
+#include "sides.hpp"
 #include "source.hpp"
 #include "tree.hpp"
 #include "view.hpp"
@@ -55,6 +56,10 @@ namespace instar {
 
             std::shared_ptr<Tree> tree;
             std::size_t instance;
+
+            Runtime runtime;
+            Luau::ErrorVec absences;
+            Luau::ErrorVec misuses;
         };
 
         std::optional<Luau::SourceCode> readSource(const Luau::ModuleName &name) override;

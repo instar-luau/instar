@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use instar_types::Class;
+use instar_types::{Class, Restriction};
 use serde::{Deserialize, Serialize};
 
 pub(crate) type Deprecations = BTreeMap<String, BTreeMap<String, Advice>>;
@@ -16,6 +16,7 @@ pub(crate) struct Metadata {
 pub(crate) struct Profile {
     pub(crate) classes: Vec<Class>,
     pub(crate) deprecations: Deprecations,
+    pub(crate) restrictions: Vec<Restriction>,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize)]

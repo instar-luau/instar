@@ -5,6 +5,7 @@
 #include "Luau/Type.h"
 #include "Luau/TypeUtils.h"
 #include "instar-types/src/bridge.rs.h"
+#include "sides.hpp"
 
 #include <stdexcept>
 
@@ -14,6 +15,28 @@ namespace instar {
             const auto found = globals.globalScope->lookupType(name);
 
             return found ? Luau::getMutable<Luau::ExternType>(Luau::follow(found->type)) : nullptr;
+        }
+
+        Luau::ExternType &declared(const Luau::GlobalTypes &globals, const rust::String &name) {
+            auto *type = external(globals, std::string(name));
+
+            if (!type) {
+                throw std::invalid_argument("Nothing declares the Roblox class `" + std::string(name) + "`.");
+            }
+
+            return *type;
+        }
+
+        Luau::Property &member(Luau::ExternType &type, const rust::String &name) {
+            const auto found = type.props.find(std::string(name));
+
+            if (found == type.props.end()) {
+                throw std::invalid_argument(
+                    "Roblox class `" + type.name + "` has no member `" + std::string(name) + "`."
+                );
+            }
+
+            return found->second;
         }
 
         void permit(Luau::ExternType &type, const Class &permissions) {
@@ -82,19 +105,18 @@ namespace instar {
 
     void deprecate(Luau::GlobalTypes &globals, rust::Slice<const Deprecation> deprecations) {
         for (const auto &deprecation : deprecations) {
-            const std::string owner(deprecation.owner);
-            const std::string member(deprecation.member);
-            auto *type = external(globals, owner);
-
-            if (!type || type->props.count(member) == 0) {
-                throw std::invalid_argument(
-                    std::string("Roblox class `").append(owner).append("` has no member `").append(member).append("`.")
-                );
-            }
-
-            auto &property = type->props.at(member);
+            auto &property = member(declared(globals, deprecation.owner), deprecation.member);
             property.deprecated = true;
             property.deprecatedSuggestion = std::string(deprecation.replacement);
+        }
+    }
+
+    void restrict_sides(Luau::GlobalTypes &globals, rust::Slice<const Restriction> restrictions) {
+        for (const auto &restriction : restrictions) {
+            auto &type = declared(globals, restriction.owner);
+            const auto *tag = restriction.is_client ? CLIENT : SERVER;
+            auto &tags = restriction.member.empty() ? type.tags : member(type, restriction.member).tags;
+            tags.emplace_back(tag);
         }
     }
 }

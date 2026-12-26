@@ -7,7 +7,7 @@ use std::{
     sync::Arc,
 };
 
-use super::node::Node;
+use super::node::{Context, Node};
 use crate::{data::is_data, paths::is_source};
 
 /// Part of a Roblox place or model.
@@ -27,6 +27,8 @@ pub struct Instance {
 
     /// File with the instance's code.
     pub source: Option<PathBuf>,
+
+    pub(crate) context: Option<Context>,
 }
 
 /// Instances of one Rojo project or sourcemap. The first one contains all others.
@@ -124,6 +126,7 @@ impl Tree {
             class: node.class.clone(),
             parent,
             children: Vec::with_capacity(node.children.len()),
+            context: node.context,
             source: if sources.len() == 1 {
                 sources.pop()
             } else {

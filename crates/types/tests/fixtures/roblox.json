@@ -64,5 +64,11 @@
 			"service": true,
 			"creatable": false
 		}
+	],
+	"restrictions": [
+		{ "owner": "RemoteEvent", "member": "FireServer", "client": true },
+		{ "owner": "RemoteEvent", "member": "FireClient", "client": false },
+		{ "owner": "RemoteEvent", "member": "OnServerEvent", "client": false },
+		{ "owner": "ServerScriptService", "member": "", "client": false }
 	]
 }

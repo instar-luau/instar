@@ -91,3 +91,9 @@ declare game: DataModel
 declare script: LuaSourceContainer
 declare workspace: Workspace
 declare function warn(...: any): ()
+
+declare extern type RemoteEvent extends Instance with
+	OnServerEvent: any
+	function FireServer(self, ...: any): ()
+	function FireClient(self, player: Instance, ...: any): ()
+end

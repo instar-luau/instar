@@ -1,37 +1,39 @@
-use crate::instances::Location;
+use crate::instances::{Context, Instance, Location};
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(crate) enum Runtime {
+/// Side of a running game that code runs on.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum Runtime {
+    /// Either side, or neither, such as in plugins.
     Shared,
+
+    /// Clients of players.
     Client,
+
+    /// Server.
     Server,
 }
 
 impl Runtime {
-    pub(crate) fn of(location: &Location) -> Self {
+    /// Returns where a script or module runs.
+    #[must_use]
+    pub fn of(location: &Location) -> Self {
         let instance = location.get();
+        let instances = location.tree.instances();
 
         match instance.class.as_str() {
             "LocalScript" => return Self::Client,
 
             "Script" => {
-                let is_client = instance
-                    .source
-                    .as_ref()
-                    .and_then(|path| path.file_stem()?.to_str())
-                    .is_some_and(|stem| stem.ends_with(".client"));
-
-                return if is_client {
-                    Self::Client
-                } else {
-                    Self::Server
+                return match instance.context.or_else(|| named(instance)) {
+                    Some(Context::Client) => Self::Client,
+                    Some(Context::Server) => Self::Server,
+                    None if instances[0].class == "DataModel" => Self::Server,
+                    Some(Context::Plugin) | None => Self::Shared,
                 };
             }
 
             _ => {}
         }
-
-        let instances = location.tree.instances();
 
         location
             .tree
@@ -53,5 +55,16 @@ impl Runtime {
 
     pub(crate) fn reaches(self, target: Self) -> bool {
         self == Self::Shared || target == Self::Shared || self == target
+    }
+}
+
+/// Returns where the file name of a script says that it runs, which is all that sourcemaps have.
+fn named(instance: &Instance) -> Option<Context> {
+    let stem = instance.source.as_ref()?.file_stem()?.to_str()?;
+
+    match stem.rsplit_once('.')?.1 {
+        "client" => Some(Context::Client),
+        "plugin" => Some(Context::Plugin),
+        _ => None,
     }
 }

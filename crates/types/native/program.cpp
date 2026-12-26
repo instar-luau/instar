@@ -99,6 +99,12 @@ namespace instar {
             }
         };
 
+        frontend.options.customModuleCheck = [this](const Luau::SourceModule &source, const Luau::Module &module) {
+            if (const auto found = entries.find(module.name); found != entries.end()) {
+                found->second.misuses = review_sides(source, module, found->second.runtime);
+            }
+        };
+
         Luau::registerBuiltinGlobals(frontend, frontend.globals);
     }
 
@@ -134,6 +140,7 @@ namespace instar {
             ));
 
             deprecate(globals, environment.deprecations);
+            restrict_sides(globals, environment.restrictions);
             unite_vectors(globals);
         }
 
@@ -200,7 +207,10 @@ namespace instar {
             {},
             {},
             module.tree.empty() ? nullptr : trees.at(key(module.environment, module.tree)),
-            module.instance};
+            module.instance,
+            module.runtime,
+            {},
+            {}};
 
         entry.configuration.mode = mode(module.mode);
         entry.configuration.typeErrors = module.has_type_errors;
@@ -213,8 +223,6 @@ namespace instar {
         for (const auto &global : module.globals) {
             entry.globals.push_back(world->globals.emplace(global).first->c_str());
         }
-
-        entries.insert_or_assign(name, std::move(entry));
 
         auto parsed = std::make_shared<Luau::SourceModule>(source->module);
         parsed->name = name;
@@ -237,11 +245,19 @@ namespace instar {
                 continue;
             }
 
+            const auto &argument = *call.expression->args.data[0];
+
+            if (import->is_absent && argument.is<Luau::AstExprConstantString>()) {
+                entry.absences.push_back(reject_side("This module", SERVER, argument.location, name));
+            }
+
             const Luau::ModuleInfo target{std::string(import->module)};
             trace.exprs[call.expression->args.data[0]] = target;
             trace.exprs[call.expression] = target;
             trace.requireList.emplace_back(target.name, call.expression->location);
         }
+
+        entries.insert_or_assign(name, std::move(entry));
 
         auto &node = frontend.sourceNodes[name];
 
@@ -330,6 +346,8 @@ namespace instar {
                 continue;
             }
 
+            const auto &own = entries.at(module);
+
             for (const auto &error : checked->errors) {
                 const auto origin = entries.find(error.moduleName.empty() ? module : error.moduleName);
 
@@ -344,8 +362,16 @@ namespace instar {
                 }
             }
 
+            if (own.configuration.typeErrors && checked->mode != Luau::Mode::NoCheck) {
+                for (const auto *errors : {&own.absences, &own.misuses}) {
+                    for (const auto &error : *errors) {
+                        reports.push_back(report(error, own.path, *this));
+                    }
+                }
+            }
+
             for (const auto &warning : checked->lintResult.warnings) {
-                reports.push_back(report(warning, entries.at(module).path));
+                reports.push_back(report(warning, own.path));
             }
         }
 

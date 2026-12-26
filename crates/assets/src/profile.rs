@@ -6,7 +6,7 @@ use std::{
 
 use instar_lint::Symbols;
 use instar_syntax::{File, string};
-use instar_types::{Class, Deprecation, Enumeration, Roblox};
+use instar_types::{Class, Deprecation, Enumeration, Restriction, Roblox};
 use serde::Deserialize;
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
@@ -25,6 +25,9 @@ struct Access {
 
     #[serde(default)]
     deprecations: BTreeMap<String, BTreeMap<String, Advice>>,
+
+    #[serde(default)]
+    restrictions: Vec<Restriction>,
 }
 
 #[derive(Deserialize)]
@@ -155,6 +158,7 @@ pub(crate) fn condense(level: &str, metadata: &str, declarations: &str) -> Resul
     let roblox = Roblox {
         declarations: format!("{HEADER}{declarations}").into(),
         classes: access.classes,
+        restrictions: access.restrictions,
         palette: metadata.palette,
 
         enumerations: metadata
@@ -228,7 +232,13 @@ fn validate(
         (owner.as_str(), names)
     });
 
-    for (class, names) in properties.chain(deprecations) {
+    let restrictions = access.restrictions.iter().map(|restriction| {
+        let name = Some(restriction.member.as_str()).filter(|name| !name.is_empty());
+
+        (restriction.owner.as_str(), name.into_iter().collect())
+    });
+
+    for (class, names) in properties.chain(deprecations).chain(restrictions) {
         let members = classes
             .get(class.as_bytes())
             .ok_or_else(|| Error::Mismatch(format!("Nothing declares `{class}`.")))?;

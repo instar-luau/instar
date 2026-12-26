@@ -1,0 +1,31 @@
+{
+	"name": "place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"input": {
+				"$path": "input.luau"
+			},
+			"client": {
+				"$path": "local.client.luau"
+			},
+			"both": {
+				"$path": "both.luau"
+			}
+		},
+		"ServerScriptService": {
+			"code": {
+				"$path": "code"
+			},
+			"both": {
+				"$path": "both.luau"
+			},
+			"declared": {
+				"$path": "declared.server.luau",
+				"$properties": {
+					"RunContext": "Client"
+				}
+			}
+		}
+	}
+}
