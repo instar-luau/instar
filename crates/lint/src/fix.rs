@@ -35,9 +35,16 @@ fn self_assignment(file: &File, finding: &Finding) -> Option<Fix> {
     let tree = file.tree();
     let names = file.names();
 
-    let NodeKind::Assignment { targets, .. } = tree.node(finding.node).kind() else {
+    let NodeKind::Assignment {
+        targets, values, ..
+    } = tree.node(finding.node).kind()
+    else {
         return None;
     };
+
+    if tree.list(values).len() != tree.list(targets).len() {
+        return None;
+    }
 
     let is_local = tree
         .list(targets)
@@ -167,7 +174,7 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
         _ => return None,
     };
 
-    if bindings.len() != 1 || is_condition(file, &range) {
+    if bindings.len() != 1 {
         return None;
     }
 
@@ -205,14 +212,6 @@ fn is_own_name(tree: &Tree<'_>, declaration: NodeIndex, expected: NodeIndex) -> 
         NodeKind::Class { name, .. } => name == expected,
         _ => false,
     }
-}
-
-fn is_condition(file: &File, range: &Range<usize>) -> bool {
-    let before = file.text()[..range.start].trim_end();
-
-    ["if", "elseif", "while"]
-        .iter()
-        .any(|keyword| before.ends_with(keyword))
 }
 
 fn is_pure(tree: &Tree<'_>, node: NodeIndex) -> bool {

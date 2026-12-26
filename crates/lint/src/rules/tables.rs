@@ -112,7 +112,8 @@ pub(crate) fn duplicates(context: &mut Context<'_>, node: NodeIndex) {
         };
 
         let is_entry = matches!(value, Key::Index(index) if (1..=entries).contains(&index));
-        let seen = keys.entry(value).or_insert(0);
+        let known = keys.entry(value).or_insert((key, 0));
+        let (first, seen) = *known;
 
         if is_entry {
             context.report(
@@ -120,11 +121,13 @@ pub(crate) fn duplicates(context: &mut Context<'_>, node: NodeIndex) {
                 key,
                 "A list entry already has this index.",
             );
-        } else if *seen & access != 0 {
+        } else if seen & access == 0 {
+            known.1 |= access;
+        } else if seen != access && seen != READ | WRITE {
+            context.report(Rule::TableLiteral, first, "This key is set again below.");
+        } else {
             context.report(Rule::TableLiteral, key, "This key is already set above.");
         }
-
-        *seen |= access;
     }
 }
 

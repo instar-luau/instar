@@ -9,3 +9,6 @@ get().x = get().x
 a = b
 a = a -- kept
 if a then a = a end
+a = a, get()
+a = a :: any
+a = (a :: any)

@@ -77,7 +77,7 @@ namespace instar {
         }
     }
 
-    std::shared_ptr<Source> parse(rust::Str input) {
+    std::shared_ptr<Source> parse(rust::Str input, bool is_definition) {
         reset_flags();
 
         std::string adjusted;
@@ -90,7 +90,7 @@ namespace instar {
         }
 
         Luau::ParseOptions options;
-        options.allowDeclarationSyntax = true;
+        options.allowDeclarationSyntax = is_definition;
         options.captureComments = true;
 
         auto source = std::make_shared<Source>();

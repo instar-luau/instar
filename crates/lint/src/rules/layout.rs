@@ -1,42 +1,60 @@
+use std::ops::Range;
+
 use vermis::tree::{ListEntry, NodeIndex, NodeKind, Tag};
 
 use crate::{Rule, context::Context};
 
-pub(crate) fn same_line(context: &mut Context<'_>, statements: &[ListEntry]) {
+pub(crate) fn same_line(context: &mut Context<'_>) {
     if !context.is_enabled(Rule::SameLineStatement) {
         return;
     }
 
+    let mut blocks: Vec<_> = context
+        .tree
+        .nodes()
+        .filter(|node| {
+            matches!(context.kind(*node), NodeKind::Block { statements } if statements.len() > 1)
+        })
+        .collect();
+
+    blocks.sort_unstable_by_key(|block| context.tree.node(*block).tokens().start.get());
+
     let source = context.tree.source;
-    let mut has_reported = false;
+    let mut last_line = None;
 
-    for pair in statements.windows(2) {
-        let end = context.tree.node(pair[0].node).span().end;
+    for block in blocks {
+        for pair in context.statements(block).windows(2) {
+            let end = context.tree.node(pair[0].node).span().end;
+            let start = start(context, pair[1].node);
 
-        if source[end..start(context, pair[1].node)].contains(&b'\n') {
-            has_reported = false;
+            if pair[0].separator.is_some() || source[end..start].contains(&b'\n') {
+                continue;
+            }
 
-            continue;
-        }
+            let line = source[..start]
+                .iter()
+                .rposition(|byte| *byte == b'\n')
+                .unwrap_or_default();
 
-        let declared = match context.kind(pair[0].node) {
-            NodeKind::Export { declaration, .. } => declaration,
-            _ => pair[0].node,
-        };
+            let declared = match context.kind(pair[0].node) {
+                NodeKind::Export { declaration, .. } => declaration,
+                _ => pair[0].node,
+            };
 
-        let is_scoped = matches!(
-            context.tree.node(declared).tag(),
-            Tag::Local | Tag::Constant
-        ) && context.tree.node(pair[1].node).tag() == Tag::Do;
+            let is_scoped = matches!(
+                context.tree.node(declared).tag(),
+                Tag::Local | Tag::Constant
+            ) && context.tree.node(pair[1].node).tag() == Tag::Do;
 
-        if !has_reported && pair[0].separator.is_none() && !is_scoped {
-            context.report(
-                Rule::SameLineStatement,
-                pair[1].node,
-                "Start this statement on a new line, or end the previous one with `;`.",
-            );
+            if !is_scoped && last_line != Some(line) {
+                context.report(
+                    Rule::SameLineStatement,
+                    pair[1].node,
+                    "Start this statement on a new line, or end the previous one with `;`.",
+                );
 
-            has_reported = true;
+                last_line = Some(line);
+            }
         }
     }
 }
@@ -84,10 +102,11 @@ pub(crate) fn continuations(context: &mut Context<'_>, statements: &[ListEntry])
             column: column(context, offset),
         };
 
-        if let Some(node) = unindented(context, &mut line, statement.node) {
-            context.report(
+        if let Some(range) = unindented(context, &mut line, statement.node) {
+            context.report_range(
                 Rule::MultiLineStatement,
-                node,
+                statement.node,
+                range,
                 "Indent this line to show that it continues the statement above.",
             );
         }
@@ -102,7 +121,7 @@ fn column(context: &Context<'_>, offset: usize) -> usize {
         .count()
 }
 
-fn unindented(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> Option<NodeIndex> {
+fn unindented(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> Option<Range<usize>> {
     let syntax = context.tree.node(node);
 
     let children = match syntax.kind() {
@@ -117,15 +136,26 @@ fn unindented(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> Option
 
         NodeKind::Export { declaration, .. } => return unindented(context, line, declaration),
 
-        NodeKind::Function { name, .. } => {
-            return match name {
-                Some(name) if context.tree.node(name).tag() == Tag::FunctionName => {
-                    starts_line(context, line, name).then_some(name)
-                }
+        NodeKind::Function {
+            attributes: None,
+            prefix: Some(prefix),
+            keyword: Some(keyword),
+            ..
+        } if context.tree.token(prefix).bytes(context.tree.source) != b"declare" => {
+            let span = context.tree.token(keyword).span();
 
-                Some(_) => None,
-                None => starts_line(context, line, node).then_some(node),
+            return starts_line(context, line, span.start).then(|| context.file.range(span));
+        }
+
+        NodeKind::Function { name, .. } => {
+            let node = match name {
+                Some(name) if context.tree.node(name).tag() == Tag::FunctionName => name,
+                Some(_) => return None,
+                None => node,
             };
+
+            return starts_line(context, line, context.tree.node(node).span().start)
+                .then(|| context.file.node(node));
         }
 
         NodeKind::Field { receiver, .. } => [Some(receiver), None],
@@ -161,8 +191,8 @@ fn unindented(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> Option
             | Tag::Interpolation
     );
 
-    if is_expression && starts_line(context, line, node) {
-        return Some(node);
+    if is_expression && starts_line(context, line, syntax.span().start) {
+        return Some(context.file.node(node));
     }
 
     if children[0].is_some() {
@@ -180,9 +210,7 @@ fn unindented(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> Option
         .find_map(|child| unindented(context, line, child))
 }
 
-fn starts_line(context: &Context<'_>, line: &mut Line, node: NodeIndex) -> bool {
-    let start = context.tree.node(node).span().start;
-
+fn starts_line(context: &Context<'_>, line: &mut Line, start: usize) -> bool {
     if start <= line.offset || !context.tree.source[line.offset..start].contains(&b'\n') {
         return false;
     }

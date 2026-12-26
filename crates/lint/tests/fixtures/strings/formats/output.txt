@@ -42,6 +42,7 @@ string.gsub(text, "(a)", "%1")
 string.gsub(text, "(a)", "%2")
                          ^^^^ format_string: The pattern has no capture with this number.
 string.gsub(text, "a", "%1")
+                       ^^^^ format_string: The pattern has no capture with this number.
 string.gsub(text, "a", "%d")
                        ^^^^ format_string: This replacement has an unknown `%` escape. Write `%%` for a percent sign.
 string.gsub(text, "a", callback)

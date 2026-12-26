@@ -32,15 +32,17 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
             || matches!(context.kind(last.node), NodeKind::Nil { .. });
 
         if values.len() > targets.len() {
-            context.report(
+            context.report_range(
                 Rule::UnbalancedAssignment,
                 node,
+                context.statement(node),
                 "There are more values than names, so some are unused.",
             );
         } else if values.len() < targets.len() && !is_open {
-            context.report(
+            context.report_range(
                 Rule::UnbalancedAssignment,
                 node,
+                context.statement(node),
                 "There are fewer values than names. Add `nil` if the rest should be empty.",
             );
         }
@@ -55,6 +57,7 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
 
         if let Some(value) = values.get(position)
             && context.is_same_name(target.node, value.node)
+            && !has_cast(context, value.node)
         {
             context.report(
                 Rule::SelfAssignment,
@@ -89,6 +92,13 @@ pub(crate) fn swaps(context: &mut Context<'_>, statements: &[ListEntry]) {
             );
         }
     }
+}
+
+fn has_cast(context: &Context<'_>, value: NodeIndex) -> bool {
+    let value = context.tree.node(value);
+    let is_cast = |node: NodeIndex| context.tree.node(node).tag() == Tag::Assertion;
+
+    value.tag() == Tag::Assertion || value.descendants().any(is_cast)
 }
 
 fn calls(context: &Context<'_>, node: NodeIndex) -> bool {

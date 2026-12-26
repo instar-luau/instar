@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     hash::{BuildHasherDefault, Hasher},
-    mem,
+    iter, mem,
 };
 
 use vermis::tree::{ListEntry, NodeIndex, NodeKind, NodeList, Tag, TokenIndex, Tree};
@@ -200,7 +200,9 @@ impl<'tree> Collector<'tree> {
                 alias.or_else(|| value.filter(|index| is_kind(index, BindingKind::Class)))
             }
 
-            Space::Value if self.scopes[self.scope.get()].is_type_function => {
+            Space::Value
+                if access != Access::Write && self.scopes[self.scope.get()].is_type_function =>
+            {
                 value.or_else(|| alias.filter(|index| is_kind(index, BindingKind::TypeFunction)))
             }
 
@@ -223,6 +225,10 @@ impl<'tree> Collector<'tree> {
             Target::Binding,
         );
 
+        self.record(node, target, access);
+    }
+
+    fn record(&mut self, node: NodeIndex, target: Target, access: Access) {
         self.targets[node.get()] = Some(target);
 
         self.uses.push(Use {
@@ -769,12 +775,29 @@ impl<'tree> Collector<'tree> {
             return self.refer(name, Space::Type, Access::Inspect);
         };
 
-        let space = if self.values.names.contains_key(self.tree.text(namespace)) {
-            Space::Value
-        } else {
-            Space::Type
+        let visible = self.values.names.get(self.tree.text(namespace)).copied();
+
+        let import = iter::successors(visible, |index| self.bindings[index.get()].shadows)
+            .find(|index| self.is_import(*index));
+
+        match import {
+            Some(index) => self.record(namespace, Target::Binding(index), Access::Inspect),
+            None => self.refer(namespace, Space::Type, Access::Inspect),
+        }
+    }
+
+    fn is_import(&self, index: BindingIndex) -> bool {
+        let Some(value) = self.bindings[index.get()].value else {
+            return false;
         };
 
-        self.refer(namespace, space, Access::Inspect);
+        let NodeKind::Call { callee, arguments } = self.tree.node(value).kind() else {
+            return false;
+        };
+
+        self.tree.text(callee) == b"require"
+            && matches!(self.targets[callee.get()], Some(Target::Global(_)))
+            && matches!(self.tree.node(arguments).kind(), NodeKind::Arguments { values, .. }
+                if values.len() == 1)
     }
 }

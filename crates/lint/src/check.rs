@@ -31,7 +31,6 @@ pub fn check(file: &File, options: &Options, symbols: &Symbols) -> Result<Vec<Fi
 
             Tag::Block => {
                 let statements = context.statements(node);
-                layout::same_line(&mut context, statements);
                 layout::continuations(&mut context, statements);
                 flow::unreachable(&mut context, statements);
                 functions::duplicates(&mut context, statements);
@@ -92,6 +91,8 @@ pub fn check(file: &File, options: &Options, symbols: &Symbols) -> Result<Vec<Fi
         }
     }
 
+    layout::same_line(&mut context);
+    conditions::repeated(&mut context);
     deprecations::functions(&mut context);
     locals::check(&mut context);
     globals::check(&mut context);

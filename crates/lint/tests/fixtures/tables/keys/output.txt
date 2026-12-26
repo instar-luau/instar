@@ -17,4 +17,4 @@ type T = { x: number, x: string }
                       ^ table_literal: This key is already set above.
 type U = { read x: number, write x: string }
 type V = { read x: number, x: string }
-                           ^ table_literal: This key is already set above.
+                ^ table_literal: This key is set again below.

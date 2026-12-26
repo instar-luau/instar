@@ -6,8 +6,8 @@ used()
 value = 1
 
 function twice() end
-         ^^^^^ unused_variable: Function `twice` is never used.
 function twice() end
+         ^^^^^ unused_variable: Function `twice` is never used.
 
 --- Rename to `_unused` (manual)
 - function unused() end

@@ -41,12 +41,7 @@ pub(crate) fn luau(names: &str) -> impl Iterator<Item = Option<Rule>> {
     names
         .split(|character: char| character == ',' || character.is_whitespace())
         .filter(|name| !name.is_empty())
-        .map(|name| {
-            Rule::ALL
-                .iter()
-                .copied()
-                .find(|rule| rule.luau().contains(&name) || rule.name() == name)
-        })
+        .map(|name| Rule::from_luau(name).or_else(|| Rule::named(name).ok()))
 }
 
 /// Returns a comment that silences a finding in the statement around it.

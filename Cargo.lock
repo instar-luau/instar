@@ -1238,6 +1238,7 @@ dependencies = [
  "cxx-build",
  "datatest-stable",
  "instar-fixtures",
+ "instar-lint",
  "instar-project",
  "instar-syntax",
  "libmimalloc-sys",

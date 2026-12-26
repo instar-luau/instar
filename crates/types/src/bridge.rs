@@ -133,6 +133,10 @@ pub(crate) mod native {
         mode: Mode,
         has_type_errors: bool,
         globals: &'text [String],
+
+        /// Names of the Luau warnings to report.
+        lints: &'text [String],
+
         imports: &'text [Import],
     }
 
@@ -143,6 +147,10 @@ pub(crate) mod native {
         end_line: u32,
         end_column: u32,
         code: i32,
+
+        /// Name of the Luau warning, or an empty text for errors.
+        lint: String,
+
         message: String,
     }
 
@@ -375,7 +383,7 @@ pub(crate) mod native {
         fn builtins() -> Result<Vec<Builtin>>;
         fn set_flags(settings: &[Setting<'_>]) -> Result<()>;
         fn evaluate(source: &str) -> Result<String>;
-        fn parse(text: &str) -> Result<SharedPtr<Source>>;
+        fn parse(text: &str, is_definition: bool) -> Result<SharedPtr<Source>>;
 
         fn monitor() -> SharedPtr<Monitor>;
         fn cancel(self: &Monitor);

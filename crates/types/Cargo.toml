@@ -16,6 +16,7 @@ name = "view"
 
 [dependencies]
 cxx.workspace = true
+instar-lint.workspace = true
 instar-project.workspace = true
 instar-syntax.workspace = true
 libmimalloc-sys.workspace = true

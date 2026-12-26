@@ -22,7 +22,7 @@ namespace instar {
         std::vector<Call> calls;
     };
 
-    std::shared_ptr<Source> parse(rust::Str text);
+    std::shared_ptr<Source> parse(rust::Str text, bool is_definition);
 }
 
 #endif

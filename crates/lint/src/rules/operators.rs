@@ -5,11 +5,10 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tag},
 };
 
-use super::conditions;
 use crate::{Rule, context::Context};
 
-const AND: TokenKind = TokenKind::Keyword(Keyword::And);
-const OR: TokenKind = TokenKind::Keyword(Keyword::Or);
+pub(crate) const AND: TokenKind = TokenKind::Keyword(Keyword::And);
+pub(crate) const OR: TokenKind = TokenKind::Keyword(Keyword::Or);
 
 const PRIMITIVES: &[&[u8]] = &[
     b"boolean",
@@ -70,7 +69,7 @@ fn is_equality(operator: TokenKind) -> bool {
     )
 }
 
-fn has_operator(context: &Context<'_>, node: NodeIndex, expected: TokenKind) -> bool {
+pub(crate) fn has_operator(context: &Context<'_>, node: NodeIndex, expected: TokenKind) -> bool {
     matches!(context.kind(node), NodeKind::Binary { operator, .. } | NodeKind::Unary { operator, .. }
         if context.token(operator) == expected)
 }
@@ -88,51 +87,15 @@ fn logic(context: &mut Context<'_>, node: NodeIndex, left: NodeIndex, operator: 
                 node,
                 "This picks the last value if the middle one is falsy. Use an `if` expression.",
             );
-        } else if matches!(context.tree.node(right).tag(), Tag::Nil | Tag::Boolean) {
+        } else if context.tree.node(left).tag() == Tag::Binary
+            && matches!(context.tree.node(right).tag(), Tag::Nil | Tag::Boolean)
+        {
             context.report(
                 Rule::MisleadingAndOr,
                 node,
                 "This always picks the last value because the middle one is falsy.",
             );
         }
-    }
-
-    if context.is_enabled(Rule::DuplicateCondition) && !is_ternary(context, node, operator) {
-        let mut chain = Vec::new();
-        collect(context, node, operator, &mut chain);
-        conditions::duplicates(context, &chain);
-    }
-}
-
-fn is_ternary(context: &Context<'_>, node: NodeIndex, operator: TokenKind) -> bool {
-    let NodeKind::Binary { left, right, .. } = context.kind(node) else {
-        return false;
-    };
-
-    operator == AND
-        && !has_operator(context, left, AND)
-        && !has_operator(context, right, AND)
-        && context.token(context.tree.node(node).tokens().end) == OR
-}
-
-fn collect(
-    context: &Context<'_>,
-    node: NodeIndex,
-    expected: TokenKind,
-    chain: &mut Vec<NodeIndex>,
-) {
-    match context.kind(node) {
-        NodeKind::Binary {
-            left,
-            operator,
-            right,
-        } if context.token(operator) == expected => {
-            collect(context, left, expected, chain);
-            collect(context, right, expected, chain);
-        }
-
-        NodeKind::Group { expression, .. } => collect(context, expression, expected, chain),
-        _ => chain.push(node),
     }
 }
 

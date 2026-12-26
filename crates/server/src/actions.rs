@@ -2,11 +2,11 @@ use std::{collections::BTreeMap, ops::Range, path::Path};
 
 use gen_lsp_types::{
     Code, CodeAction, CodeActionKind, CodeActionParams, CodeActionResponse, Diagnostic,
-    ExecuteCommandParams, Uri, WorkspaceEdit,
+    ExecuteCommandParams, Message, Uri, WorkspaceEdit,
 };
 
 use instar_format::organize;
-use instar_lint::{Finding, check, fix, repair, suppress};
+use instar_lint::{Finding, Rule, check, fix, repair, suppress, typed};
 use instar_project::Purpose;
 use instar_syntax::{Edit, File};
 
@@ -122,7 +122,30 @@ fn fixes(
     let range = snapshot.bytes(file, parameters.range);
     let mut actions: Vec<CodeAction> = Vec::new();
 
-    for finding in check(file, &settings.lint, &names.symbols).unwrap_or_default() {
+    let reports = known.iter().filter_map(|diagnostic| {
+        let (Some(Code::String(name)), Message::String(message)) =
+            (&diagnostic.code, &diagnostic.message)
+        else {
+            return None;
+        };
+
+        let rule = Rule::named(name).ok().filter(|rule| rule.needs_types())?;
+
+        Some((
+            rule,
+            snapshot.bytes(file, diagnostic.range),
+            message.clone(),
+        ))
+    });
+
+    let typed = typed(file, &settings.lint, &names.symbols, reports).unwrap_or_default();
+
+    let findings = check(file, &settings.lint, &names.symbols)
+        .unwrap_or_default()
+        .into_iter()
+        .chain(typed);
+
+    for finding in findings {
         let diagnostics: Vec<_> = known
             .iter()
             .filter(|diagnostic| is_about(snapshot, file, diagnostic, &finding))

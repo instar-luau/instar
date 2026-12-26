@@ -40,6 +40,7 @@ struct Record {
     mode: Mode,
     has_type_errors: bool,
     globals: Vec<String>,
+    lints: Vec<String>,
     imports: Vec<native::Import>,
 }
 
@@ -136,6 +137,7 @@ impl Session {
                 mode: unit.settings.lint.mode,
                 has_type_errors: unit.settings.has_type_errors,
                 globals: unit.settings.environment.globals.clone(),
+                lints: unit.settings.lint.typed().map(str::to_owned).collect(),
                 imports,
             };
 
@@ -306,6 +308,7 @@ impl Session {
 
                 has_type_errors: record.has_type_errors,
                 globals: &record.globals,
+                lints: &record.lints,
                 imports: &record.imports,
             },
             &files[path].source,

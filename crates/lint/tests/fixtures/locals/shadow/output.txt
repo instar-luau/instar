@@ -25,6 +25,7 @@ end
 
 for i = 1, 2 do
 	for i = 1, 2 do
+	    ^ local_shadow: `i` hides an earlier local.
 		print(i)
 	end
 end

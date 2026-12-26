@@ -10,6 +10,7 @@ mod rule;
 mod rules;
 mod suppression;
 mod symbols;
+mod typed;
 
 pub use self::{
     check::check,
@@ -20,4 +21,5 @@ pub use self::{
     rule::{Group, Rule},
     suppression::suppress,
     symbols::{Deprecation, Symbols},
+    typed::typed,
 };

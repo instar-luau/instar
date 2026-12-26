@@ -116,6 +116,15 @@ impl Options {
     pub fn severity(&self, rule: Rule) -> Option<Severity> {
         self.severities[rule as usize]
     }
+
+    /// Returns the names of the Luau warnings that enabled rules take from type checking.
+    pub fn typed(&self) -> impl Iterator<Item = &'static str> {
+        Rule::ALL
+            .iter()
+            .filter(|rule| rule.needs_types() && self.severity(**rule).is_some())
+            .flat_map(|rule| rule.luau())
+            .copied()
+    }
 }
 
 impl Default for Options {

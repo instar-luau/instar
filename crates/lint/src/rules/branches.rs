@@ -5,7 +5,7 @@ use vermis::{
     tree::{ListEntry, NodeIndex, NodeKind},
 };
 
-use super::{conditions, flow};
+use super::flow;
 use crate::{Rule, context::Context};
 
 pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
@@ -44,15 +44,6 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
         if context.statements(body).is_empty() {
             context.report_header(Rule::EmptyIf, branch, body, "This branch does nothing.");
         }
-    }
-
-    if branches.len() > 1 {
-        let chain: Vec<_> = branches
-            .iter()
-            .map(|(_, condition, _)| *condition)
-            .collect();
-
-        conditions::duplicates(context, &chain);
     }
 
     let first = branches[0].2;

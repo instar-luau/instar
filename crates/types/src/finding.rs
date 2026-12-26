@@ -5,6 +5,7 @@ use std::{
     sync::Arc,
 };
 
+use instar_lint::Rule;
 use instar_syntax::File;
 use line_index::{LineCol, LineIndex};
 
@@ -20,6 +21,9 @@ pub enum Kind {
 
     /// Mistake that Luau gives this number.
     Luau(i32),
+
+    /// Code that breaks a lint rule, whether or not the linter finds it too.
+    Lint(Rule),
 }
 
 /// Mistake in code that Luau found.
@@ -73,7 +77,8 @@ pub(crate) fn findings(
     for report in reports {
         let path = PathBuf::from(report.path);
 
-        if report.code == SYNTAX_ERROR
+        if report.lint.is_empty()
+            && report.code == SYNTAX_ERROR
             && *broken.entry(path.clone()).or_insert_with(|| {
                 let mistakes = syntax(&path, text(&path).unwrap_or_default());
                 let is_broken = !mistakes.is_empty();
@@ -98,7 +103,11 @@ pub(crate) fn findings(
         found.push(Finding {
             start: offset(report.start_line, report.start_column),
             end: offset(report.end_line, report.end_column),
-            kind: Kind::Luau(report.code),
+            kind: match Rule::from_luau(&report.lint) {
+                Some(rule) => Kind::Lint(rule),
+                None if report.code == SYNTAX_ERROR => Kind::Syntax,
+                None => Kind::Luau(report.code),
+            },
             message: report.message,
             path,
         });

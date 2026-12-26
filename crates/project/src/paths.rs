@@ -1,4 +1,5 @@
 use std::{
+    ffi::OsStr,
     fs, io,
     path::{Component, Path, PathBuf},
 };
@@ -80,6 +81,13 @@ pub fn text(path: &Path) -> Result<String, Error> {
 pub fn is_source(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension == "luau" || extension == "lua")
+}
+
+pub(crate) fn is_definition(path: &Path) -> bool {
+    is_source(path)
+        && path
+            .file_stem()
+            .is_some_and(|stem| Path::new(stem).extension() == Some(OsStr::new("d")))
 }
 
 pub(crate) fn name(path: &Path) -> &str {

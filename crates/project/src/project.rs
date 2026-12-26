@@ -19,7 +19,7 @@ use super::{
         Classes, Import, Module, Navigator, Reference, Relocation, Relocator, Routes, Step, Usage,
         references, usages,
     },
-    paths::canonical,
+    paths::{canonical, is_definition},
     selection::{is_selected, select},
     settings::{Launch, Levels, Purpose, Settings, is_configuration, is_ignore_file},
     style::{Inferred, Style, Tally},
@@ -301,6 +301,20 @@ impl Project {
             Some(is_roblox) => Ok(is_roblox),
             None => Ok(self.covering(path)?.is_some()),
         }
+    }
+
+    /// Returns whether a file declares types for other files, which allows `declare` in it.
+    ///
+    /// # Errors
+    /// A settings file is inaccessible.
+    pub fn is_definition(&self, path: &Path) -> Result<bool, Error> {
+        Ok(is_definition(path)
+            || self
+                .settings(path)?
+                .environment
+                .definitions
+                .iter()
+                .any(|definition| definition == path))
     }
 
     /// Returns every script that a file provides the code of, or the file itself.

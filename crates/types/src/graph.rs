@@ -14,6 +14,7 @@ use super::{Error, Monitor, bridge::native, environment::Assets};
 pub(crate) struct Code {
     pub(crate) text: Arc<str>,
     pub(crate) source: SharedPtr<native::Source>,
+    is_definition: bool,
 }
 
 pub(crate) type Files = HashMap<PathBuf, Code>;
@@ -223,16 +224,19 @@ impl Graph {
 
 fn read(project: &Project, path: &Path, known: &Files) -> Result<Code, Error> {
     let text = project.text(path)?;
+    let is_definition = project.is_definition(path)?;
 
     if let Some(code) = known.get(path)
         && code.text == text
+        && code.is_definition == is_definition
     {
         return Ok(code.clone());
     }
 
     Ok(Code {
-        source: native::parse(&text)?,
+        source: native::parse(&text, is_definition)?,
         text,
+        is_definition,
     })
 }
 

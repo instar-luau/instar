@@ -75,6 +75,7 @@ namespace instar {
         reset_flags();
 
         frontend.options.retainFullTypeGraphs = retains_types;
+        frontend.options.runLintChecks = true;
 
         frontend.prepareModuleScope = [this](const Luau::ModuleName &name, const Luau::ScopePtr &scope, bool) {
             const auto found = entries.find(name);
@@ -111,6 +112,8 @@ namespace instar {
                 globals.globalScope = std::move(scope);
             }
         } const restore{globals, shared};
+
+        globals.globalScope->builtinTypeNames = shared->builtinTypeNames;
 
         rust::Vec<Report> reports;
 
@@ -168,7 +171,7 @@ namespace instar {
             );
         }
 
-        frontend.addEnvironment(std::string(environment.name));
+        frontend.addEnvironment(std::string(environment.name))->builtinTypeNames = shared->builtinTypeNames;
 
         return reports;
     }
@@ -195,6 +198,11 @@ namespace instar {
 
         entry.configuration.mode = mode(module.mode);
         entry.configuration.typeErrors = module.has_type_errors;
+        entry.configuration.enabledLint = {};
+
+        for (const auto &lint : module.lints) {
+            entry.configuration.enabledLint.enableWarning(Luau::LintWarning::parseName(std::string(lint).c_str()));
+        }
 
         for (const auto &global : module.globals) {
             entry.globals.push_back(world->globals.emplace(global).first->c_str());
@@ -328,6 +336,10 @@ namespace instar {
                 if (entry.configuration.typeErrors || Luau::get<Luau::SyntaxError>(error)) {
                     reports.push_back(report(error, entry.path, *this));
                 }
+            }
+
+            for (const auto &warning : checked->lintResult.warnings) {
+                reports.push_back(report(warning, entries.at(module).path));
             }
         }
 

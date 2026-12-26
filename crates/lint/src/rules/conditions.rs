@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use instar_syntax::{truth, unwrap};
 
 use vermis::{
@@ -5,17 +7,14 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tag},
 };
 
+use super::operators::{AND, OR, has_operator};
 use crate::{Rule, context::Context};
 
 const DISTANCE: usize = 5;
 
 pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
     let (condition, is_loop) = match context.kind(node) {
-        NodeKind::Branch { condition, .. } => (condition, false),
-
-        NodeKind::Conditional { condition, .. } => {
-            alternatives(context, node);
-
+        NodeKind::Branch { condition, .. } | NodeKind::Conditional { condition, .. } => {
             (condition, false)
         }
 
@@ -68,28 +67,117 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
     }
 }
 
-fn alternatives(context: &mut Context<'_>, node: NodeIndex) {
-    let mut chain = Vec::new();
-    let mut head = node;
-
-    while let NodeKind::Conditional {
-        condition, falsy, ..
-    } = context.kind(head)
-    {
-        chain.push(condition);
-        head = falsy;
-    }
-
-    if chain.len() > 1 {
-        duplicates(context, &chain);
-    }
-}
-
-pub(crate) fn duplicates(context: &mut Context<'_>, conditions: &[NodeIndex]) {
+pub(crate) fn repeated(context: &mut Context<'_>) {
     if !context.is_enabled(Rule::DuplicateCondition) {
         return;
     }
 
+    let mut nodes: Vec<_> = context
+        .tree
+        .nodes()
+        .filter(|node| match context.kind(*node) {
+            NodeKind::Binary { operator, .. } => matches!(context.token(operator), AND | OR),
+            NodeKind::If { branches, .. } => branches.len() > 1,
+            NodeKind::Conditional { .. } => true,
+            _ => false,
+        })
+        .collect();
+
+    nodes.sort_unstable_by_key(|node| {
+        let tokens = context.tree.node(*node).tokens();
+
+        (tokens.start.get(), Reverse(tokens.end.get()))
+    });
+
+    let mut chain = Vec::new();
+    let mut end = 0;
+    let mut ternary = None;
+
+    for node in nodes {
+        let tokens = context.tree.node(node).tokens();
+
+        if tokens.start.get() < end || ternary == Some(node) {
+            continue;
+        }
+
+        chain.clear();
+
+        match context.kind(node) {
+            NodeKind::Binary { left, operator, .. } => {
+                let operator = context.token(operator);
+
+                if operator == OR && is_pair(context, left) {
+                    ternary = Some(left);
+
+                    continue;
+                }
+
+                operands(context, node, operator, &mut chain);
+                end = tokens.end.get();
+            }
+
+            NodeKind::If { branches, .. } => {
+                chain.extend(context.list(branches).iter().filter_map(|entry| {
+                    match context.kind(entry.node) {
+                        NodeKind::Branch { condition, .. } => Some(condition),
+                        _ => None,
+                    }
+                }));
+            }
+
+            _ => {
+                let mut head = node;
+
+                while let NodeKind::Conditional {
+                    condition, falsy, ..
+                } = context.kind(head)
+                {
+                    chain.push(condition);
+                    head = falsy;
+                }
+            }
+        }
+
+        chain.retain(|condition| {
+            !matches!(
+                context.tree.node(*condition).tag(),
+                Tag::Local | Tag::Constant
+            )
+        });
+
+        duplicates(context, &chain);
+    }
+}
+
+fn is_pair(context: &Context<'_>, node: NodeIndex) -> bool {
+    matches!(context.kind(node), NodeKind::Binary { left, operator, right }
+        if context.token(operator) == AND
+            && !has_operator(context, left, AND)
+            && !has_operator(context, right, AND))
+}
+
+fn operands(
+    context: &Context<'_>,
+    node: NodeIndex,
+    expected: TokenKind,
+    chain: &mut Vec<NodeIndex>,
+) {
+    match context.kind(node) {
+        NodeKind::Binary {
+            left,
+            operator,
+            right,
+        } if context.token(operator) == expected => {
+            operands(context, left, expected, chain);
+            operands(context, right, expected, chain);
+        }
+
+        NodeKind::Group { expression, .. } => operands(context, expression, expected, chain),
+        _ => chain.push(node),
+    }
+}
+
+fn duplicates(context: &mut Context<'_>, conditions: &[NodeIndex]) {
     for (position, condition) in conditions.iter().enumerate() {
         let earlier = &conditions[position.saturating_sub(DISTANCE)..position];
 
@@ -108,12 +196,7 @@ pub(crate) fn duplicates(context: &mut Context<'_>, conditions: &[NodeIndex]) {
 }
 
 fn is_repeatable(context: &Context<'_>, condition: NodeIndex) -> bool {
-    let is_opaque = |node| {
-        matches!(
-            context.tree.node(node).tag(),
-            Tag::Function | Tag::Local | Tag::Constant
-        )
-    };
+    let is_function = |node| context.tree.node(node).tag() == Tag::Function;
 
-    !is_opaque(condition) && !context.tree.node(condition).descendants().any(is_opaque)
+    !is_function(condition) && !context.tree.node(condition).descendants().any(is_function)
 }

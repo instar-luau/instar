@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, ops::Range};
 
 use instar_syntax::Mode;
 use vermis::tree::{ListEntry, NodeIndex, NodeKind, Tag};
@@ -26,7 +26,10 @@ pub(crate) fn returns(context: &mut Context<'_>, node: NodeIndex) {
         return;
     };
 
-    let mut range = context.file.node(statement);
+    let mut range = match context.kind(statement) {
+        NodeKind::Block { .. } => gap(context, statement),
+        _ => context.file.node(statement),
+    };
 
     let has_end = !matches!(
         context.tree.node(statement).tag(),
@@ -34,7 +37,11 @@ pub(crate) fn returns(context: &mut Context<'_>, node: NodeIndex) {
     );
 
     if has_end && context.file.text()[range.clone()].contains('\n') {
-        range.start = range.end - "end".len();
+        let line = context.file.text()[..range.end]
+            .rfind('\n')
+            .map_or(0, |end| end + 1);
+
+        range.start = line.max(range.end - "end".len());
     }
 
     context.report_range(
@@ -43,6 +50,13 @@ pub(crate) fn returns(context: &mut Context<'_>, node: NodeIndex) {
         range,
         "The function can end here without returning a value, but returns one elsewhere.",
     );
+}
+
+fn gap(context: &Context<'_>, block: NodeIndex) -> Range<usize> {
+    let next = context.tree.node(block).tokens().end.get();
+    let span = |position: usize| context.file.range(context.tree.tokens[position].span());
+
+    span(next - 1).end..span(next).start
 }
 
 fn returns_value(context: &Context<'_>, node: NodeIndex) -> bool {

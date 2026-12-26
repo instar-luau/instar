@@ -253,6 +253,26 @@ catalog! {
 }
 
 impl Rule {
+    /// Finds the rule that includes one of Luau's own warnings.
+    #[must_use]
+    pub fn from_luau(name: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|rule| rule.luau().contains(&name))
+    }
+
+    /// Returns whether some of the rule's findings depend on types, which only [`typed`] has.
+    ///
+    /// [`typed`]: crate::typed
+    #[must_use]
+    pub const fn needs_types(self) -> bool {
+        matches!(
+            self,
+            Self::DeprecatedApi | Self::FormatString | Self::TableOperations
+        )
+    }
+
     /// Finds a rule by its exact name.
     ///
     /// # Errors
@@ -262,11 +282,6 @@ impl Rule {
             return Ok(*rule);
         }
 
-        Err(Self::ALL
-            .iter()
-            .find(|rule| rule.luau().contains(&name))
-            .map_or("There is no lint rule with this name.", |rule| {
-                rule.renamed()
-            }))
+        Err(Self::from_luau(name).map_or("There is no lint rule with this name.", Self::renamed))
     }
 }

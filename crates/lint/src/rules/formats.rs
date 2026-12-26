@@ -309,7 +309,7 @@ fn replacement(mut text: &[u8], captures: Option<u8>) -> Result<(), Reason> {
             [b'%', ref rest @ ..] => text = rest,
 
             [digit @ b'0'..=b'9', ref rest @ ..] => {
-                if captures.is_some_and(|captures| digit - b'0' > captures.max(1)) {
+                if captures.is_some_and(|captures| digit - b'0' > captures) {
                     return Err("The pattern has no capture with this number.");
                 }
 

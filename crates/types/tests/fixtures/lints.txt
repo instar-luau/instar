@@ -1,0 +1,172 @@
+7508 warnings match
+
+1 extra unused_variable
+  snippets/Linter/07888e4adb722d35.luau:2:7: local foo
+
+166 missing unused_variable
+  golden/analysis/type-states/global_reassign_func.luau:7:10: function f()
+  require/without_config/cyclic_a.luau:2:14: export local value = "a_value"
+  require/without_config/cyclic_a.luau:3:14: export local bRef = b
+  require/without_config/cyclic_a.luau:5:17: export function getB()
+  require/without_config/cyclic_access_a.luau:2:14: export local Tree = {}
+  require/without_config/cyclic_access_nonstringkey_a.luau:2:14: export local value = "hello"
+  require/without_config/cyclic_access_nonstringkey_b.luau:4:14: export local dummy = true
+  require/without_config/cyclic_b.luau:2:14: export local value = "b_value"
+  require/without_config/cyclic_b.luau:3:14: export local aRef = a -- store reference without accessing a's fields (they aren't set yet)
+  require/without_config/cyclic_b.luau:5:17: export function getA()
+  require/without_config/cyclic_mutation_b.luau:2:14: export local foo = "foo"
+  require/without_config/export_keyword/export_alias.luau:2:14: export local alias = base
+  require/without_config/export_keyword/export_alias2.luau:2:14: export local b = a
+  require/without_config/export_keyword/export_counter_module.luau:12:17: export function get()
+  require/without_config/export_keyword/export_counter_module.luau:4:17: export function set(v)
+  require/without_config/export_keyword/export_counter_module.luau:8:17: export function add(x)
+  require/without_config/export_keyword/export_edge_cases.luau:7:14: export local n
+  require/without_config/export_keyword/export_forward_rebind.luau:14:17: export function rebindMut()
+  require/without_config/export_keyword/export_freeze_local_nil_error.luau:1:14: export local value = 42
+  require/without_config/export_keyword/export_freeze_shadowing.luau:8:14: export local value = 42
+  require/without_config/export_keyword/export_frozen_mutate.luau:12:17: export function concatText(s)
+  require/without_config/export_keyword/export_frozen_mutate.luau:4:17: export function setCounter(v)
+  require/without_config/export_keyword/export_frozen_mutate.luau:8:17: export function addCounter(n)
+  require/without_config/export_keyword/export_function.luau:10:17: export function noop()
+  require/without_config/export_keyword/export_function.luau:2:17: export function add(a: number, b: number): number
+  require/without_config/export_keyword/export_function.luau:6:17: export function greet(name: string): string
+  require/without_config/export_keyword/export_function_rebind.luau:11:17: export function call_foo()
+  require/without_config/export_keyword/export_function_rebind.luau:5:17: export function rebind()
+  require/without_config/export_keyword/export_internal_call.luau:9:17: export function internalCall()
+  require/without_config/export_keyword/export_mixed.luau:16:14: export const defaultLabel = "default value"
+  require/without_config/export_keyword/export_mixed.luau:2:14: export local version = "2.0.0"
+  require/without_config/export_keyword/export_mixed.luau:9:17: export function createConfig(debug: boolean, timeout: number): Config
+  require/without_config/export_keyword/export_multi_assign.luau:12:17: export function readB()
+  require/without_config/export_keyword/export_multi_assign.luau:4:17: export function update()
+  require/without_config/export_keyword/export_multi_assign.luau:8:17: export function readA()
+  require/without_config/export_keyword/export_multi_var.luau:2:14: export local a, b, c, d = 10, 20, 30
+  require/without_config/export_keyword/export_multi_var.luau:2:17: export local a, b, c, d = 10, 20, 30
+  require/without_config/export_keyword/export_multi_var.luau:2:20: export local a, b, c, d = 10, 20, 30
+  require/without_config/export_keyword/export_multi_var.luau:2:23: export local a, b, c, d = 10, 20, 30
+  require/without_config/export_keyword/export_post_return_mutation_error.luau:4:17: export function increment()
+  require/without_config/export_keyword/export_shadowing.luau:11:14: export local fruit
+  require/without_config/export_keyword/export_shadowing.luau:13:14: export local animal = "dog"
+  require/without_config/export_keyword/export_shadowing.luau:6:17: export function foo()
+  require/without_config/export_keyword/export_trap.luau:10:17: export function readA() return a end
+  require/without_config/export_keyword/export_trap.luau:11:17: export function readB() return b end
+  require/without_config/export_keyword/export_upvalue.luau:9:17: export function makeAdder(x)
+  require/without_config/export_keyword/export_value.luau:2:14: export local version = "1.0.0"
+  require/without_config/export_keyword/export_value.luau:3:14: export const name = "test module"
+  snippets/Compiler/06badf7086bd17cf.luau:1:14: export local x = 5
+  snippets/Compiler/611c18d8303ce1d6.luau:1:14: export local x = 5
+  snippets/Compiler/a185c6c173c8c8de.luau:35:17: export function getFirst()
+  snippets/Compiler/f6ffb21feaec5c9f.luau:1:14: export local x = 5
+  snippets/Compiler/f6ffb21feaec5c9f.luau:2:14: export local y = 10
+  snippets/Compiler/fededac3ecfac468.luau:12:22: export local test3 = function()
+  snippets/Frontend/08c225b05a99821b.luau:3:22: export local b = 1
+  snippets/Frontend/0b49c666451bb150.luau:3:22: export local value = 1
+  snippets/Frontend/16cc63fb4763b6a9.luau:3:22: export local x = 1
+  snippets/Frontend/1cd5a8be1816cdf5.luau:3:22: export local a = {1, 2, 3}
+  snippets/Frontend/27245d6f0d6f9e7c.luau:4:22: export local fromA: string | number = 1
+  snippets/Frontend/27245d6f0d6f9e7c.luau:5:22: export local fromB = B.fromB
+  snippets/Frontend/2729a767c8e715d1.luau:5:22: export local hello = B.hello
+  snippets/Frontend/33bebf6a513f5eb9.luau:3:22: export local b_val = a.a_val
+  snippets/Frontend/35b3f48b2f11f065.luau:3:22: export local a = 1
+  snippets/Frontend/37b6a6b6f3951a88.luau:3:22: export local a_val = 1
+  snippets/Frontend/37b6a6b6f3951a88.luau:4:25: export function getB(): number
+  snippets/Frontend/4335fe99a670fbcf.luau:3:22: export local a_val = 1
+  snippets/Frontend/4f06799a5299e356.luau:5:22: export local name: string = "c"
+  snippets/Frontend/5382c26936615128.luau:5:22: export local hello = B.hello
+  snippets/Frontend/569ddbc602cfceb8.luau:3:22: export local c = 3
+  snippets/Frontend/62ef4f364d77fd1c.luau:5:22: export local val = x
+  snippets/Frontend/72f9d667fe287b85.luau:3:22: export local c_val = 3
+  snippets/Frontend/73bf2f1ae615f8db.luau:5:22: export local a_val = 1
+  snippets/Frontend/829c431d13330009.luau:3:22: export local d = "hello"
+  snippets/Frontend/872ab58866631e19.luau:3:22: export local version = "1.0.0"
+  snippets/Frontend/872ab58866631e19.luau:4:22: export const answer = 42
+  snippets/Frontend/872ab58866631e19.luau:6:25: export function inc(x: number): number
+  snippets/Frontend/897830cebf8fd83e.luau:3:22: export local b_val = 2
+  snippets/Frontend/93d0971bf4284d9d.luau:4:22: export local greeting = b.msg
+  snippets/Frontend/9c1fc0b27476314d.luau:3:22: export local a_val = b.b_val
+  snippets/Frontend/9c97cca785ed13d6.luau:3:22: export local a_val = c.c_val
+  snippets/Frontend/a282a2173d532304.luau:4:22: export local cRef = c
+  snippets/Frontend/a5bb9ef6b5970e59.luau:4:22: export local a = 1
+  snippets/Frontend/a60cfa1f2bdad7cd.luau:3:22: export local other = "hi"
+  snippets/Frontend/adfccc3951909a91.luau:3:22: export local c_val = a.a_val
+  snippets/Frontend/b71f14cbcbf6dbbe.luau:4:22: export local a_val = b.b_val
+  snippets/Frontend/b898306a4a5ccc1c.luau:6:22: export local value: shape = { a = name }
+  snippets/Frontend/b8fe5175a4bc4dc2.luau:4:22: export local msg = "hello"
+  snippets/Frontend/ba774ec035e976f0.luau:3:22: export local b = {4, 5, 6}
+  snippets/Frontend/bc914b07979a2a78.luau:4:22: export local b_val = 42
+  snippets/Frontend/c3aed367518b6142.luau:3:25: export function getA(): number
+  snippets/Frontend/c3aed367518b6142.luau:6:22: export local b_val = 42
+  snippets/Frontend/c675a31520e39ecb.luau:3:22: export local a: number = "oops"
+  snippets/Frontend/c9c6c78a9691c619.luau:3:22: export local b_val = 42
+  snippets/Frontend/d62b2bc5675fc3f6.luau:3:22: export local c = d.d
+  snippets/Frontend/d9d6294a71e48087.luau:5:22: export local hello = A.hello
+  snippets/Frontend/e791b234d44178e3.luau:3:22: export local b = 2
+  snippets/Frontend/f481fdca3138267c.luau:3:22: export local a = 1
+  snippets/Frontend/fac90380610e1cd5.luau:4:22: export local fromB = 2
+  snippets/Frontend/fac90380610e1cd5.luau:5:22: export local fromA = A.fromA
+  snippets/Frontend/ff2a2079e6a975af.luau:3:22: export local a = b.b
+  snippets/Parser/1c38926103fa3780.luau:2:29: export function a() end
+  snippets/Parser/50532d542e947454.luau:1:14: export const x = 5
+  snippets/Parser/582c443326bc70f3.luau:2:17: export function foo()
+  snippets/Parser/74d3c5817a05f9b7.luau:24:14: export local x, y, z = ret()
+  snippets/Parser/74d3c5817a05f9b7.luau:24:17: export local x, y, z = ret()
+  snippets/Parser/74d3c5817a05f9b7.luau:24:20: export local x, y, z = ret()
+  snippets/Parser/74d3c5817a05f9b7.luau:2:14: export local version = "1.0.0"
+  snippets/Parser/74d3c5817a05f9b7.luau:3:14: export const TAU = math.pi * 2
+  snippets/Parser/74d3c5817a05f9b7.luau:4:14: export local settings: Settings = getSettings()
+  snippets/Parser/74d3c5817a05f9b7.luau:5:14: export local a, b, c = 1, 2, 3
+  snippets/Parser/74d3c5817a05f9b7.luau:5:17: export local a, b, c = 1, 2, 3
+  snippets/Parser/74d3c5817a05f9b7.luau:5:20: export local a, b, c = 1, 2, 3
+  snippets/Parser/74d3c5817a05f9b7.luau:6:14: export local d
+  snippets/Parser/74d3c5817a05f9b7.luau:8:17: export function add(a: number, b: number): number
+  snippets/Parser/f649513795833822.luau:3:17: export function hello(x, y)
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:2:35: export                      local version = "1.0.0"
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:3:24: export           const tabbed = ...
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:4:14: export const TAU = math.pi * 2
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:5:14: export local settings: Settings = getSettings()
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:6:14: export local a, b, c = 1, 2, 3
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:6:17: export local a, b, c = 1, 2, 3
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:6:20: export local a, b, c = 1, 2, 3
+  snippets/PrettyPrinter/0570f5aed4615a27.luau:7:14: export local d
+  snippets/PrettyPrinter/27264f0fad88010e.luau:3:17: export function foo()
+  snippets/PrettyPrinter/27264f0fad88010e.luau:7:33: export                 function tabbed_attribute()
+  snippets/PrettyPrinter/9fb0569481bbaf1c.luau:7:14: export local currentConfig: Config
+  snippets/PrettyPrinter/9fb0569481bbaf1c.luau:9:17: export function createConfig(debug: boolean, timeout: number): Config
+  snippets/PrettyPrinter/a66a8d49b6febce5.luau:10:17: export function noop()
+  snippets/PrettyPrinter/a66a8d49b6febce5.luau:13:24: export        function tabbed(): number
+  snippets/PrettyPrinter/a66a8d49b6febce5.luau:2:17: export function add(a: number, b: number): number
+  snippets/PrettyPrinter/a66a8d49b6febce5.luau:6:17: export function greet(name: string): string
+  snippets/TypeInfer.aliases/229bf342cba803ae.luau:2:10: function get()
+  snippets/TypeInfer.aliases/32fd78735a0c91b2.luau:2:15: local Foo, Bar = require(workspace.A), require(workspace.B)
+  snippets/TypeInfer.aliases/32fd78735a0c91b2.luau:2:20: local Foo, Bar = require(workspace.A), require(workspace.B)
+  snippets/TypeInfer.aliases/b4ada1ff984b6aa7.luau:10:18: function newKeyPool()
+  snippets/TypeInfer.aliases/e6ea53b703ed3dfe.luau:2:10: function get()
+  snippets/TypeInfer.annotations/09a53a8637f809cb.luau:2:18: function id(i) return i end
+  snippets/TypeInfer.modules/25aa542258fc3705.luau:7:22: export local a, b, c = 42, huh()
+  snippets/TypeInfer.modules/25aa542258fc3705.luau:7:25: export local a, b, c = 42, huh()
+  snippets/TypeInfer.modules/25aa542258fc3705.luau:7:28: export local a, b, c = 42, huh()
+  snippets/TypeInfer.modules/300cf7415e133639.luau:11:22: export const constAlias = indirect
+  snippets/TypeInfer.modules/300cf7415e133639.luau:12:22: export local localAlias = indirect
+  snippets/TypeInfer.modules/300cf7415e133639.luau:8:22: export const constDirect = makeValues()
+  snippets/TypeInfer.modules/300cf7415e133639.luau:9:22: export local localDirect = makeValues()
+  snippets/TypeInfer.modules/37c587a4a82b4cd6.luau:7:22: export local a, b, c = huh()
+  snippets/TypeInfer.modules/37c587a4a82b4cd6.luau:7:25: export local a, b, c = huh()
+  snippets/TypeInfer.modules/37c587a4a82b4cd6.luau:7:28: export local a, b, c = huh()
+  snippets/TypeInfer.modules/6f7e0323af5d5797.luau:11:25: export function noop()
+  snippets/TypeInfer.modules/6f7e0323af5d5797.luau:3:25: export function add(a: number, b: number): number
+  snippets/TypeInfer.modules/6f7e0323af5d5797.luau:7:25: export function greet(name: string): string
+  snippets/TypeInfer.modules/75bce7a22df791d7.luau:3:22: export local Value = 42
+  snippets/TypeInfer.modules/adb38744f483ab20.luau:8:22: export const const1, const2, const3 = makeValues(), makeValues(), makeValues()
+  snippets/TypeInfer.modules/adb38744f483ab20.luau:8:30: export const const1, const2, const3 = makeValues(), makeValues(), makeValues()
+  snippets/TypeInfer.modules/adb38744f483ab20.luau:8:38: export const const1, const2, const3 = makeValues(), makeValues(), makeValues()
+  snippets/TypeInfer.modules/ba9aaba260c32f62.luau:4:25: export function OtherFunction()
+  snippets/TypeInfer.modules/c7362c56e8d84a2d.luau:3:22: export local version = "1.0.0"
+  snippets/TypeInfer.modules/c7362c56e8d84a2d.luau:4:22: export const name = "test module"
+  snippets/TypeInfer.modules/d852f0eced9a7478.luau:3:22: export local x: number = 5
+  snippets/TypeInfer.modules/d852f0eced9a7478.luau:4:22: export local y: string = "hello"
+  snippets/TypeInfer.modules/d852f0eced9a7478.luau:5:22: export local z: {name: string} = {name = "test"}
+  snippets/TypeInfer.modules/df16403378d24780.luau:4:22: export local handler: Callback = function(n) return tostring(n) end
+  snippets/TypeInfer.modules/df8c9002deda5cfc.luau:3:22: export local x: number = "RUH ROH"
+  snippets/TypeInfer.modules/e594c5854b70f331.luau:3:22: export local a
+  snippets/TypeInfer.modules/e594c5854b70f331.luau:4:22: export local b = function() return 1 end
+  snippets/TypeInfer.typeInstantiations/35e187cc97c2dd0e.luau:5:15: local x = 5
+  snippets/TypeInfer.typeInstantiations/aef1b228ccc0036f.luau:5:15: local x = 5

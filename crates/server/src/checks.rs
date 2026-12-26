@@ -1,6 +1,6 @@
 use std::{
     any::Any,
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
     sync::Arc,
@@ -11,7 +11,7 @@ use crossbeam_channel::{Receiver, Sender};
 use gen_lsp_types::Diagnostic;
 use instar_assets::Names;
 use instar_project::{Problem, Purpose, Settings};
-use instar_types::{Checker, Monitor, View};
+use instar_types::{Checker, Finding, Monitor, View};
 use line_index::LineIndex;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
@@ -203,7 +203,7 @@ impl Checks {
             tracing::warn!("{}", Error::failed(error));
         }
 
-        self.found.clear();
+        let mut findings: BTreeMap<PathBuf, Vec<Finding>> = BTreeMap::new();
 
         for finding in outcome.findings {
             if job.extra.contains(&finding.path) && !checked.contains(&finding.path)
@@ -212,18 +212,17 @@ impl Checks {
                 continue;
             }
 
-            if !self.found.contains_key(&finding.path) {
-                let checked = Checked {
-                    text: project.text(&finding.path)?,
-                    findings: Vec::new(),
-                };
+            findings
+                .entry(finding.path.clone())
+                .or_default()
+                .push(finding);
+        }
 
-                self.found.insert(finding.path.clone(), checked);
-            }
+        self.found.clear();
 
-            if let Some(checked) = self.found.get_mut(&finding.path) {
-                checked.findings.push(finding);
-            }
+        for (path, findings) in findings {
+            let checked = Checked::new(snapshot, &path, findings)?;
+            self.found.insert(path, checked);
         }
 
         let view = self.checker.view()?;

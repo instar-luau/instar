@@ -37,12 +37,8 @@ impl Usage {
         self.is_written() || self.contains(Access::Update)
     }
 
-    pub(crate) fn is_needed(self) -> bool {
-        self.is_read() || self.contains(Access::Inspect)
-    }
-
     pub(crate) fn is_used(self) -> bool {
-        self.is_needed() || self.contains(Access::Update)
+        self.is_read() || self.contains(Access::Update) || self.contains(Access::Inspect)
     }
 }
 
@@ -307,6 +303,26 @@ impl<'file> Context<'file> {
         let end = self.file.range(self.tree.tokens[last].span()).end;
 
         self.report_range(rule, node, self.file.node(node).start..end, message);
+    }
+
+    pub(crate) fn statement(&self, node: NodeIndex) -> Range<usize> {
+        let range = self.file.node(node);
+        let first = self.tree.node(node).tokens().start.get();
+
+        let export = first
+            .checked_sub(1)
+            .map(|position| &self.tree.tokens[position])
+            .filter(|token| token.bytes(self.tree.source) == b"export");
+
+        export.map_or(range.start, |token| self.file.range(token.span()).start)..range.end
+    }
+
+    pub(crate) fn is_ambient(&self, name: NodeIndex) -> bool {
+        let first = self.tree.node(name).tokens().start.get();
+
+        first.checked_sub(2).is_some_and(|position| {
+            self.tree.tokens[position].bytes(self.tree.source) == b"declare"
+        })
     }
 
     pub(crate) fn preceding(&self, node: NodeIndex) -> Option<TokenKind> {

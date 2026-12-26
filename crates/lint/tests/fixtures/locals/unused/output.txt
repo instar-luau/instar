@@ -11,7 +11,6 @@ local f
       ^ unused_variable: Variable `f` is never used.
 f = 1
 local g = 1
-      ^ unused_variable: Variable `g` is never used.
 g += 1
 local h, i = 1, 2
       ^ unused_variable: Variable `h` is never used.
@@ -34,7 +33,6 @@ export type Shape = { value: number }
 local function l() end; print(1)
                ^ unused_variable: Function `l` is never used.
 if local m = call() then
-         ^ unused_variable: Variable `m` is never used.
 	print(1)
 end
 
@@ -66,12 +64,6 @@ end
 + local _f
 + _f = 1
 
---- Rename to `_g` (manual)
-- local g = 1
-- g += 1
-+ local _g = 1
-+ _g += 1
-
 --- Rename to `_h` (manual)
 - local h, i = 1, 2
 + local _h, i = 1, 2
@@ -90,7 +82,3 @@ end
 --- Rename to `_l` (manual)
 - local function l() end; print(1)
 + local function _l() end; print(1)
-
---- Rename to `_m` (manual)
-- if local m = call() then
-+ if local _m = call() then

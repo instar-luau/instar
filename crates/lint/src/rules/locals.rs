@@ -5,11 +5,15 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tag},
 };
 
-use super::{assignments::can_expand, calls::is_protected};
+use super::{assignments::can_expand, calls::is_protected, globals::is_placeholder_read};
 use crate::{Rule, context::Context};
 
 pub(crate) fn check(context: &mut Context<'_>) {
     for (index, binding) in context.names.bindings() {
+        if binding.kind == BindingKind::Receiver {
+            receiver(context, index, binding);
+        }
+
         if !matches!(
             binding.kind,
             BindingKind::Variable
@@ -36,7 +40,7 @@ pub(crate) fn check(context: &mut Context<'_>) {
 
         if context.text(name) == b"_" {
             for used in context.names.uses(Target::Binding(index)) {
-                if matches!(used.access, Access::Read | Access::Update) {
+                if is_placeholder_read(context, used) {
                     context.report(
                         Rule::PlaceholderRead,
                         used.node,
@@ -49,9 +53,7 @@ pub(crate) fn check(context: &mut Context<'_>) {
 }
 
 fn unused(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, name: NodeIndex) {
-    let usage = context.usage(index);
-
-    if binding.is_exported || usage.is_needed() {
+    if binding.is_exported || context.usage(index).is_used() {
         return;
     }
 
@@ -62,6 +64,7 @@ fn unused(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, nam
         BindingKind::Loop => "Loop variable",
         BindingKind::Function => "Function",
         BindingKind::Class => "Class",
+        BindingKind::Variable if !is_statement(context, binding) => return,
         _ if is_import(context, binding) => "Import",
         _ => "Variable",
     };
@@ -98,6 +101,32 @@ pub(crate) fn is_statement(context: &Context<'_>, binding: &Binding) -> bool {
     }
 }
 
+fn receiver(context: &mut Context<'_>, index: BindingIndex, binding: &Binding) {
+    let NodeKind::Function {
+        keyword: Some(keyword),
+        ..
+    } = context.kind(binding.declaration)
+    else {
+        return;
+    };
+
+    if binding.shadows.is_none()
+        && context.usage(index).is_used()
+        && !context.symbols.has_value(b"self")
+        && context.uses_global(b"self")
+    {
+        let start = context.file.node(binding.declaration).start;
+        let end = context.file.range(context.tree.token(keyword).span()).end;
+
+        context.report_range(
+            Rule::LocalShadow,
+            binding.declaration,
+            start..end,
+            "`self` hides a global that this file uses.",
+        );
+    }
+}
+
 fn shadowing(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, name: NodeIndex) {
     let text = context.name(name);
     let usage = context.usage(index);
@@ -117,6 +146,7 @@ fn shadowing(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, 
         return;
     };
 
+    let is_outer_known = context.usage(outer).is_used();
     let outer = context.names.binding(outer);
 
     let is_repeated = outer.declaration == binding.declaration
@@ -150,7 +180,9 @@ fn shadowing(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, 
     if is_in_function
         && !is_redefinition
         && !is_repeated
-        && (is_statement(context, outer) || is_statement(context, binding))
+        && (is_statement(context, outer)
+            || is_statement(context, binding)
+            || !(is_outer_known || outer.kind == BindingKind::Parameter))
         && usage.is_used()
     {
         context.report(

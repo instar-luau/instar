@@ -8,10 +8,7 @@ use instar_syntax::File;
 
 use super::Change;
 
-use crate::{
-    arguments::Lint,
-    finding::{Finding, Place, Severity},
-};
+use crate::{arguments::Lint, finding::Finding};
 
 pub(crate) fn lint(
     project: &Project,
@@ -33,28 +30,10 @@ pub(crate) fn lint(
 
     let found = check(&file, path, &options, &names);
 
-    let place = |range| Place {
-        path: path.to_owned(),
-        text: Arc::clone(file.text()),
-        range,
-    };
-
     let mut findings = match found {
         Ok(found) => found
             .into_iter()
-            .filter_map(|finding| {
-                Some(Finding {
-                    severity: match options.severity(finding.rule)? {
-                        instar_lint::Severity::Error => Severity::Error,
-                        instar_lint::Severity::Warning => Severity::Warning,
-                        instar_lint::Severity::Information => Severity::Information,
-                        instar_lint::Severity::Hint => Severity::Hint,
-                    },
-                    code: Some(finding.rule.name().to_owned()),
-                    message: finding.message.into_owned(),
-                    place: Some(place(finding.range)),
-                })
-            })
+            .filter_map(|finding| Finding::warning(&file, path, &options, finding))
             .collect(),
 
         Err(mistakes) => mistakes,

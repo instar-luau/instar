@@ -1,0 +1,7 @@
+input.luau
+type number = string
+^^^^^^^^^^^^^^^^^^^^ Redefinition of type 'number'
+export type Name = string
+type Name = number
+^^^^^^^^^^^^^^^^^^ Redefinition of type 'Name', previously defined at line 2
+

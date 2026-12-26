@@ -5,6 +5,7 @@ use std::{
     sync::Arc,
 };
 
+use instar_lint::Options;
 use instar_project::{Origin, Problem, Project, causes};
 use instar_syntax::{Error, File};
 
@@ -62,6 +63,29 @@ impl Finding {
         file.errors()
             .map(|error| Self::mistake(file, path, "syntax", error))
             .collect()
+    }
+
+    pub(crate) fn warning(
+        file: &File,
+        path: &Path,
+        options: &Options,
+        finding: instar_lint::Finding,
+    ) -> Option<Self> {
+        Some(Self {
+            severity: match options.severity(finding.rule)? {
+                instar_lint::Severity::Error => Severity::Error,
+                instar_lint::Severity::Warning => Severity::Warning,
+                instar_lint::Severity::Information => Severity::Information,
+                instar_lint::Severity::Hint => Severity::Hint,
+            },
+            code: Some(finding.rule.name().to_owned()),
+            message: finding.message.into_owned(),
+            place: Some(Place {
+                path: path.to_owned(),
+                text: Arc::clone(file.text()),
+                range: finding.range,
+            }),
+        })
     }
 
     pub(crate) fn problem(project: &Project, problem: Problem) -> Self {

@@ -446,7 +446,10 @@ impl Cursor<'_> {
         }
 
         let code = Code {
-            source: native::parse(self.file.text())?,
+            source: native::parse(
+                self.file.text(),
+                self.project.is_definition(&self.module.path)?,
+            )?,
             imports: self
                 .project
                 .imports(&self.module, self.classes)?

@@ -1,4 +1,4 @@
-use instar_syntax::{Access, GlobalIndex, Mode, ScopeIndex, Space, Target, Use};
+use instar_syntax::{Access, Mode, ScopeIndex, Space, Target, Use};
 
 use vermis::{
     token::{Keyword, TokenKind},
@@ -43,11 +43,7 @@ pub(crate) fn check(context: &mut Context<'_>) {
             check_use(context, used, &name, is_known, is_assigned, is_unchecked);
         }
 
-        if is_known || !is_assigned || text == b"_" {
-            continue;
-        }
-
-        if is_confined(context, uses) {
+        if !is_known && is_assigned && text != b"_" && is_confined(context, uses) {
             context.report(
                 Rule::GlobalUsedAsLocal,
                 uses[0].node,
@@ -56,15 +52,12 @@ pub(crate) fn check(context: &mut Context<'_>) {
         }
 
         if context.options.unused.global_functions
-            && let Some(definition) = context.definition(index)
             && !context.is_ignored(&name)
-            && uses
-                .iter()
-                .all(|used| used.access == Access::Write && is_definition(context, used.node))
+            && let Some(definition) = unused_definition(context, uses)
         {
             context.report(
                 Rule::UnusedVariable,
-                definition_name(context, index).unwrap_or(definition),
+                definition,
                 format!("Function `{name}` is never used."),
             );
         }
@@ -82,7 +75,7 @@ fn check_use(
     let is_type_function = context.names.scope(used.scope).is_type_function;
 
     match used.access {
-        Access::Read | Access::Update if name == "_" => context.report(
+        _ if name == "_" && is_placeholder_read(context, used) => context.report(
             Rule::PlaceholderRead,
             used.node,
             "`_` marks values to ignore. Give this one a name.",
@@ -146,7 +139,11 @@ fn is_confined(context: &Context<'_>, uses: &[Use]) -> bool {
                 return false;
             }
 
-            if !is_definition(context, used.node) && !is_conditional(context, used.scope) {
+            if is_definition(context, used.node) {
+                if !writers.contains(&function) {
+                    return false;
+                }
+            } else if !is_conditional(context, used.scope) {
                 writers.push(function);
             }
         } else if used.access != Access::Inspect && function != root && !writers.contains(&function)
@@ -207,13 +204,21 @@ fn is_conditional(context: &Context<'_>, scope: ScopeIndex) -> bool {
 
 fn is_definition(context: &Context<'_>, name: NodeIndex) -> bool {
     context.preceding(name) == Some(TokenKind::Keyword(Keyword::Function))
+        && !context.is_ambient(name)
 }
 
-fn definition_name(context: &Context<'_>, index: GlobalIndex) -> Option<NodeIndex> {
-    context
-        .names
-        .uses(Target::Global(index))
+fn unused_definition(context: &Context<'_>, uses: &[Use]) -> Option<NodeIndex> {
+    let is_unused = uses
         .iter()
-        .map(|used| used.node)
-        .find(|node| is_definition(context, *node))
+        .all(|used| used.access == Access::Write && is_definition(context, used.node));
+
+    is_unused.then(|| uses.last().map(|used| used.node))?
+}
+
+pub(crate) fn is_placeholder_read(context: &Context<'_>, used: &Use) -> bool {
+    match used.access {
+        Access::Read | Access::Update => true,
+        Access::Write => is_definition(context, used.node),
+        Access::Inspect => false,
+    }
 }
