@@ -1,1 +1,76 @@
 name: CFrame
+properties:
+  - name: CFrame.x
+    type: number
+  - name: CFrame.y
+    type: number
+  - name: CFrame.z
+    type: number
+  - name: CFrame.p
+    type: Vector3
+  - name: CFrame.rightVector
+    type: Vector3
+  - name: CFrame.upVector
+    type: Vector3
+  - name: CFrame.lookVector
+    type: Vector3
+methods:
+  - name: CFrame:inverse
+    parameters: []
+    returns:
+      - type: CFrame
+  - name: CFrame:lerp
+    parameters:
+      - name: goal
+        type: CFrame
+      - name: alpha
+        type: number
+    returns:
+      - type: CFrame
+  - name: CFrame:pointToObjectSpace
+    parameters:
+      - name: ...
+        type: Tuple<Vector3>
+    returns:
+      - type: Tuple<Vector3>
+  - name: CFrame:pointToWorldSpace
+    parameters:
+      - name: ...
+        type: Tuple<Vector3>
+    returns:
+      - type: Tuple<Vector3>
+  - name: CFrame:toAxisAngle
+    parameters: []
+    returns:
+      - type: Vector3
+      - type: number
+  - name: CFrame:toEulerAnglesXYZ
+    parameters: []
+    returns:
+      - type: number
+      - type: number
+      - type: number
+  - name: CFrame:toObjectSpace
+    parameters:
+      - name: ...
+        type: Tuple<CFrame>
+    returns:
+      - type: Tuple<CFrame>
+  - name: CFrame:toWorldSpace
+    parameters:
+      - name: ...
+        type: Tuple<CFrame>
+    returns:
+      - type: Tuple<CFrame>
+  - name: CFrame:vectorToObjectSpace
+    parameters:
+      - name: ...
+        type: Tuple<Vector3>
+    returns:
+      - type: Tuple<Vector3>
+  - name: CFrame:vectorToWorldSpace
+    parameters:
+      - name: ...
+        type: Tuple<Vector3>
+    returns:
+      - type: Tuple<Vector3>

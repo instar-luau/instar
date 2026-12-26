@@ -1,0 +1,36 @@
+name: Weld
+summary: Holds parts together.
+properties:
+  - name: Weld.Part0
+    type: BasePart
+  - name: Weld.Root
+    type: BasePart
+callbacks:
+  - name: Weld.OnBreak
+    parameters:
+      - name: weld
+        type: Weld
+    returns:
+      - type: "{ Force: number, Reason: string? }"
+methods:
+  - name: Weld:Attach
+    parameters:
+      - name: parts
+        type: List<Instance>
+      - name: options
+        type: "{ Name: string, Scale: number? }"
+      - name: handler
+        type: "(part: BasePart) -> string?"
+    returns:
+      - type: "{ Parts: { BasePart } }"
+  - name: Weld:Record
+    parameters: []
+    returns:
+      - type: UndeclaredResult
+  - name: Weld:Share
+    parameters:
+      - name: userId
+        type: User
+      - name: user
+        type: User
+    returns: []

@@ -6,7 +6,7 @@ use std::{
 };
 
 use instar_project::{Classes, Security};
-use instar_types::{Assets, Class, Enumeration, Roblox};
+use instar_types::{Assets, Class, Deprecation, Enumeration, Roblox};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -34,7 +34,18 @@ impl Reflection {
                 enumeration("Shape", &["Ball", "Block"]),
             ],
 
-            deprecations: Vec::new(),
+            deprecations: [
+                ("x", "X"),
+                ("y", "Y"),
+                ("z", "Z"),
+                ("magnitude", "Magnitude"),
+            ]
+            .map(|(member, replacement)| Deprecation {
+                owner: "Vector3".to_owned(),
+                member: member.to_owned(),
+                replacement: replacement.to_owned(),
+            })
+            .into(),
             palette: Vec::new(),
         })))
     }

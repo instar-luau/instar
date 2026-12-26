@@ -1,1 +1,17 @@
 name: Color3
+properties:
+  - name: Color3.r
+    type: number
+  - name: Color3.g
+    type: number
+  - name: Color3.b
+    type: number
+methods:
+  - name: Color3:lerp
+    parameters:
+      - name: color
+        type: Color3
+      - name: alpha
+        type: number
+    returns:
+      - type: Color3

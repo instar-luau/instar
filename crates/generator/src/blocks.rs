@@ -1,12 +1,12 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 
 use instar_syntax::File;
 
-use vermis::tree::{NodeIndex, NodeKind, Tree};
+use vermis::tree::{NodeIndex, NodeKind, NodeList, Tree};
 
 use super::Error;
 
-const PRIMITIVES: &[&str] = &[
+pub(crate) const PRIMITIVES: &[&str] = &[
     "any", "boolean", "buffer", "never", "nil", "number", "string", "thread", "unknown", "vector",
 ];
 
@@ -14,6 +14,9 @@ pub(crate) struct Block {
     pub(crate) name: String,
     pub(crate) is_type: bool,
     pub(crate) text: String,
+
+    /// Names and declarations of what a class or a table holds.
+    pub(crate) members: Vec<(String, String)>,
 
     dependencies: Vec<String>,
 }
@@ -71,47 +74,47 @@ pub(crate) fn split(name: &str, text: &str) -> Result<Vec<Block>, Error> {
                 name: text(declared),
                 is_type,
                 text: text(entry.node),
+                members: members(tree, declaration(tree, entry.node)),
                 dependencies,
             })
         })
         .collect()
 }
 
-pub(crate) fn members(
-    name: &str,
-    text: &str,
-) -> Result<HashMap<String, Vec<(String, String)>>, Error> {
-    let file = parse(name, text)?;
-    let tree = file.tree();
+fn members(tree: &Tree<'_>, declaration: NodeIndex) -> Vec<(String, String)> {
     let text = |node| String::from_utf8_lossy(tree.text(node)).into_owned();
 
-    let classes = tree
-        .nodes()
-        .filter_map(|node| match tree.node(node).kind() {
-            NodeKind::Class { name, members, .. } => Some((name, members)),
+    let Some(members) = list(tree, declaration) else {
+        return Vec::new();
+    };
+
+    tree.list(members)
+        .iter()
+        .filter_map(|member| match tree.node(member.node).kind() {
+            NodeKind::Function {
+                name: Some(name), ..
+            }
+            | NodeKind::TypeField { key: name, .. } => Some((text(name), text(member.node))),
+
             _ => None,
-        });
-
-    Ok(classes
-        .map(|(name, members)| {
-            let members = tree
-                .list(members)
-                .iter()
-                .filter_map(|member| match tree.node(member.node).kind() {
-                    NodeKind::Function {
-                        name: Some(name), ..
-                    }
-                    | NodeKind::TypeField { key: name, .. } => {
-                        Some((text(name), text(member.node)))
-                    }
-
-                    _ => None,
-                })
-                .collect();
-
-            (text(name), members)
         })
-        .collect())
+        .collect()
+}
+
+fn list(tree: &Tree<'_>, declaration: NodeIndex) -> Option<NodeList> {
+    match tree.node(declaration).kind() {
+        NodeKind::Class { members, .. } => Some(members),
+
+        NodeKind::Binding {
+            annotation: Some(annotation),
+            ..
+        } => match tree.node(annotation).kind() {
+            NodeKind::TypeTable { fields, .. } => Some(fields),
+            _ => None,
+        },
+
+        _ => None,
+    }
 }
 
 pub(crate) fn join(mut blocks: Vec<Block>) -> Result<String, Error> {

@@ -48,6 +48,14 @@
       "First",
       "Second"
     ],
+    "ImageAlphaType": [
+      "First",
+      "Second"
+    ],
+    "ImageCombineType": [
+      "First",
+      "Second"
+    ],
     "InfoType": [
       "First",
       "Second"
@@ -96,6 +104,10 @@
       "First",
       "Second"
     ],
+    "UICaptureMode": [
+      "First",
+      "Second"
+    ],
     "UserInputState": [
       "First",
       "Second"
@@ -105,6 +117,10 @@
       "Second"
     ],
     "VideoCaptureStartedResult": [
+      "First",
+      "Second"
+    ],
+    "VideoSampleSize": [
       "First",
       "Second"
     ]
@@ -126,6 +142,11 @@
               "write": false
             }
           ],
+          "service": false
+        },
+        {
+          "creatable": true,
+          "name": "Weld",
           "service": false
         },
         {
@@ -269,6 +290,11 @@
           "service": false
         },
         {
+          "creatable": true,
+          "name": "Weld",
+          "service": false
+        },
+        {
           "creatable": false,
           "name": "Workspace",
           "service": true
@@ -409,6 +435,11 @@
           "service": false
         },
         {
+          "creatable": true,
+          "name": "Weld",
+          "service": false
+        },
+        {
           "creatable": false,
           "name": "Workspace",
           "service": true
@@ -546,6 +577,11 @@
               "write": true
             }
           ],
+          "service": false
+        },
+        {
+          "creatable": true,
+          "name": "Weld",
           "service": false
         },
         {

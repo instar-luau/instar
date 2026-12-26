@@ -1,16 +1,15 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use instar_format::Options;
 use instar_syntax::{File, is_name, quoted};
 
 use super::{
     Error,
+    annotations::optional,
     api::{Class, Kind, Member, Parameter, Privilege, Signature},
-    blocks,
+    blocks::{self, Block},
     corrections::Corrections,
 };
-
-pub(crate) type Members = HashMap<String, Vec<(String, String)>>;
 
 pub(crate) struct Declarations<'text> {
     pub(crate) corrections: &'text Corrections,
@@ -23,9 +22,8 @@ pub(crate) struct Declarations<'text> {
     pub(crate) data_types: &'text [Class],
     pub(crate) libraries: &'text [Class],
 
-    pub(crate) members: Members,
-
-    pub(crate) constructors: &'text Members,
+    /// Members to add to what Roblox describes, or to use instead.
+    pub(crate) extensions: Vec<Block>,
 }
 
 impl Declarations<'_> {
@@ -52,6 +50,27 @@ impl Declarations<'_> {
             .map_err(|error| Error::input("Generated types", &error.message))
     }
 
+    pub(crate) fn review(&self) {
+        for Block { name, is_type, .. } in &self.extensions {
+            let mut described = if *is_type {
+                self.classes.iter().chain(self.data_types)
+            } else {
+                self.libraries.iter().chain(&[])
+            };
+
+            if !described.any(|class| class.name == *name) {
+                tracing::warn!(name, "This declaration extends nothing.");
+            }
+        }
+    }
+
+    fn extension(&self, name: &str, is_type: bool) -> &[(String, String)] {
+        self.extensions
+            .iter()
+            .find(|block| block.is_type == is_type && block.name == name)
+            .map_or_default(|block| block.members.as_slice())
+    }
+
     fn class(&self, class: &Class, privilege: Privilege) -> String {
         if self.corrections.exclusions.types.contains(&class.name) {
             return String::new();
@@ -64,8 +83,7 @@ impl Declarations<'_> {
 
         let mut output = format!("declare extern type {}{extends} with\n", class.name);
 
-        let replacements = self.members.get(&class.name).map_or_default(Vec::as_slice);
-
+        let replacements = self.extension(&class.name, true);
         let mut replaced = HashSet::new();
 
         let replace = |output: &mut String, name: &str, modifier: &str| {
@@ -136,10 +154,7 @@ impl Declarations<'_> {
     }
 
     fn library(&self, library: &Class) -> String {
-        let replacements = self
-            .constructors
-            .get(&library.name)
-            .map_or_default(Vec::as_slice);
+        let replacements = self.extension(&library.name, false);
 
         let mut fields: Vec<_> = replacements.iter().map(|(_, text)| text.clone()).collect();
 
@@ -288,13 +303,13 @@ fn parameters(parameters: &[Parameter], is_declaration: bool) -> String {
                 &parameter.annotation
             };
 
-            let suffix = if parameter.has_default && !annotation.ends_with('?') {
-                "?"
+            let annotation = if parameter.has_default {
+                &optional(annotation)
             } else {
-                ""
+                annotation
             };
 
-            format!("{name}: {annotation}{suffix}")
+            format!("{name}: {annotation}")
         })
         .collect();
 

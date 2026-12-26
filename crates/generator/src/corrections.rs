@@ -5,6 +5,7 @@ use serde::Deserialize;
 use super::{
     Error,
     api::{Class, Kind, Member, Parameter},
+    blocks::Block,
     metadata::Deprecations,
 };
 
@@ -16,6 +17,9 @@ pub(crate) struct Corrections {
     pub(crate) exclusions: Exclusions,
 
     pub(crate) exports: HashSet<String>,
+
+    /// Data types whose properties scripts may change.
+    pub(crate) writable: HashSet<String>,
 
     pub(crate) deprecations: Deprecations,
 
@@ -45,6 +49,13 @@ impl Corrections {
     pub(crate) fn new() -> Result<Self, Error> {
         serde_json::from_str(include_str!("../data/corrections.json"))
             .map_err(|error| Error::input("corrections.json", &error))
+    }
+
+    /// Returns whether a handwritten declaration adds to one of Roblox instead of standing alone.
+    pub(crate) fn is_extension(&self, block: &Block) -> bool {
+        let is_whole = block.is_type && self.exclusions.types.contains(&block.name);
+
+        !is_whole && !block.members.is_empty()
     }
 
     pub(crate) fn annotation(&self, name: &str) -> String {

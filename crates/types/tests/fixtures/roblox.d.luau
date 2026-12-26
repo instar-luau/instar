@@ -3,6 +3,10 @@ declare extern type Vector3 with
 	read Y: number
 	read Z: number
 	read Magnitude: number
+	read x: number
+	read y: number
+	read z: number
+	read magnitude: number
 	function Dot(self, other: Vector3): number
 	function __add(self, other: Vector3): Vector3
 end

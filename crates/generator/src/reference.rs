@@ -4,6 +4,7 @@ use instar_types::Builtin;
 
 use super::{
     Error,
+    annotations::Annotations,
     api::{Access, Class, Kind, Member, Parameter, Signature},
     articles::Article,
     corrections::Corrections,
@@ -29,24 +30,22 @@ pub(crate) struct Declared<'text> {
 
 struct Reader<'text> {
     corrections: &'text Corrections,
-    enumerations: HashSet<&'text str>,
+    annotations: &'text Annotations<'text>,
 }
 
 impl Reference {
     pub(crate) fn new(
         articles: &BTreeMap<&str, Article>,
         dump: &Dump,
-        corrections: &Corrections,
+        annotations: &Annotations<'_>,
         builtins: &[Builtin],
         declared: &Declared<'_>,
     ) -> Result<Self, Error> {
+        let corrections = annotations.corrections;
+
         let reader = Reader {
             corrections,
-            enumerations: dump
-                .enumerations
-                .iter()
-                .map(|enumeration| enumeration.name.as_str())
-                .collect(),
+            annotations,
         };
 
         let is_builtin = |name: &str| {
@@ -134,6 +133,9 @@ impl Reader<'_> {
     }
 
     fn members(&self, article: &Article) -> Result<Vec<Member>, Error> {
+        let writable = &self.annotations.corrections.writable;
+        let is_writable = writable.contains(&article.name);
+
         let properties = article
             .properties
             .iter()
@@ -143,7 +145,15 @@ impl Reader<'_> {
                     .iter()
                     .any(|constant| constant.name == property.name)
             })
-            .map(|property| self.property(property));
+            .map(|property| {
+                let mut member = self.property(property)?;
+
+                if !is_writable {
+                    member.access.write = None;
+                }
+
+                Ok(member)
+            });
 
         let methods = article
             .methods
@@ -172,7 +182,7 @@ impl Reader<'_> {
                 .iter()
                 .map(|operand| Parameter {
                     name: "other".to_owned(),
-                    annotation: self.annotation(operand),
+                    annotation: self.annotations.convert(operand),
                     has_default: false,
                 })
                 .collect();
@@ -182,7 +192,7 @@ impl Reader<'_> {
 
                 kind: Kind::Function(Signature {
                     parameters,
-                    returns: vec![self.annotation(&operation.result)],
+                    returns: vec![self.annotations.convert(&operation.result)],
                 }),
 
                 access: Access::EVERYONE,
@@ -326,40 +336,12 @@ impl Reader<'_> {
         article
             .annotation
             .as_deref()
-            .map(|annotation| self.annotation(annotation))
+            .map(|annotation| self.annotations.convert(annotation))
             .ok_or_else(|| {
                 Error::Mismatch(format!(
                     "The reference page of `{}` has no type.",
                     article.name
                 ))
             })
-    }
-
-    fn annotation(&self, name: &str) -> String {
-        let name = name.trim();
-
-        let argument = |generic| {
-            name.strip_prefix(generic)
-                .and_then(|rest| rest.strip_suffix('>'))
-        };
-
-        if let Some(element) = argument("Array<") {
-            format!("{{ {} }}", self.annotation(element))
-        } else if let Some(element) = argument("Tuple<") {
-            format!("...{}", self.annotation(element))
-        } else if name.contains('|') {
-            let options: Vec<_> = name
-                .split('|')
-                .map(|option| self.annotation(option))
-                .collect();
-
-            options.join(" | ")
-        } else if let Some(inner) = name.strip_suffix('?') {
-            format!("{}?", self.annotation(inner))
-        } else if self.enumerations.contains(name) {
-            format!("Enum.{name}")
-        } else {
-            self.corrections.annotation(name)
-        }
     }
 }

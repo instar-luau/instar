@@ -1,5 +1,6 @@
 //! Turns what Roblox and Luau publish about themselves into types and documentation.
 
+mod annotations;
 mod api;
 mod articles;
 mod blocks;
@@ -11,6 +12,7 @@ mod error;
 mod generation;
 mod guides;
 mod inputs;
+mod labels;
 mod markdown;
 mod metadata;
 mod reference;

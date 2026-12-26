@@ -3,6 +3,7 @@ use serde_json::Value;
 
 use super::{
     Error,
+    annotations::optional,
     api::{Access, Class, Kind, Member, Parameter, Privilege, Signature},
     corrections::Corrections,
 };
@@ -135,12 +136,7 @@ impl Dump {
                 members: class
                     .members
                     .into_iter()
-                    .map(|member| {
-                        let mut member = member.convert(corrections);
-                        corrections.apply(&class.name, &mut member);
-
-                        member
-                    })
+                    .map(|member| member.convert(corrections))
                     .collect(),
 
                 superclass: Some(class.superclass).filter(|name| name != "<<<ROOT>>>"),
@@ -180,7 +176,16 @@ impl RawMember {
         };
 
         let kind = match self.kind {
-            RawKind::Property { value_type } => Kind::Property(value_type.convert(corrections)),
+            RawKind::Property { value_type } => {
+                let annotation = value_type.convert(corrections);
+                let can_be_unset = value_type.category == "Class" && access.write.is_some();
+
+                Kind::Property(if can_be_unset {
+                    optional(&annotation)
+                } else {
+                    annotation
+                })
+            }
 
             RawKind::Function {
                 parameters,
@@ -238,6 +243,7 @@ fn signature(
 
         returns: returns
             .iter()
+            .filter(|value| !matches!(value.name.as_str(), "null" | "void"))
             .map(|value| value.convert(corrections))
             .collect(),
     }

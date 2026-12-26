@@ -17,6 +17,16 @@ constants:
   - name: Vector3.zero
     type: Vector3
 properties:
+  - name: Vector3.x
+    type: number
+  - name: Vector3.y
+    type: number
+  - name: Vector3.z
+    type: number
+  - name: Vector3.unit
+    type: Vector3
+  - name: Vector3.magnitude
+    type: number
   - name: Vector3.zero
     type: Vector3
 methods:
@@ -26,6 +36,14 @@ methods:
         type: Vector3
     returns:
       - type: number
+  - name: Vector3:lerp
+    parameters:
+      - name: goal
+        type: Vector3
+      - name: alpha
+        type: number
+    returns:
+      - type: Vector3
   - name: Vector3:Sample
     parameters:
       - name: points

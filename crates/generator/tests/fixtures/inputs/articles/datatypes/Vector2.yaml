@@ -1,1 +1,19 @@
 name: Vector2
+properties:
+  - name: Vector2.x
+    type: number
+  - name: Vector2.y
+    type: number
+  - name: Vector2.unit
+    type: Vector2
+  - name: Vector2.magnitude
+    type: number
+methods:
+  - name: Vector2:lerp
+    parameters:
+      - name: v
+        type: Vector2
+      - name: alpha
+        type: number
+    returns:
+      - type: Vector2

@@ -76,7 +76,7 @@ impl Article {
         self.name.rsplit(['.', ':']).next().unwrap_or_default()
     }
 
-    pub(crate) fn deprecation(&self, name: &str) -> Option<&str> {
+    pub(crate) fn member(&self, name: &str) -> Option<&Self> {
         [
             &self.properties,
             &self.methods,
@@ -85,11 +85,15 @@ impl Article {
         ]
         .into_iter()
         .flatten()
-        .find(|member| member.member_name() == name)?
-        .deprecation_message
-        .as_deref()
-        .map(str::trim)
-        .filter(|message| !message.is_empty())
+        .find(|member| member.member_name() == name)
+    }
+
+    pub(crate) fn deprecation(&self, name: &str) -> Option<&str> {
+        self.member(name)?
+            .deprecation_message
+            .as_deref()
+            .map(str::trim)
+            .filter(|message| !message.is_empty())
     }
 }
 

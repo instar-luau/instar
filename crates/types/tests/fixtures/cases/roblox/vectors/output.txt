@@ -8,4 +8,7 @@ local length: string = vector.magnitude(second)
                        ^^^^^^^^^^^^^^^^^^^^^^^^ Expected this to be 'string', but got 'number'
 first.X = 1
 ^^^^^^^ Property X of type 'Vector3' is read-only
+print(second.x, first.y, first.z)
+print(first.magnitude)
+      ^^^^^^^^^^^^^^^ Member 'Vector3.magnitude' is deprecated, use 'Magnitude' instead
 

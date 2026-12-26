@@ -3,9 +3,7 @@
     {
       "Name": "Object",
       "Superclass": "<<<ROOT>>>",
-      "Tags": [
-        "NotCreatable"
-      ],
+      "Tags": ["NotCreatable"],
       "Members": [
         {
           "Name": "ClassName",
@@ -18,18 +16,14 @@
             "Read": "None",
             "Write": "None"
           },
-          "Tags": [
-            "ReadOnly"
-          ]
+          "Tags": ["ReadOnly"]
         }
       ]
     },
     {
       "Name": "Instance",
       "Superclass": "Object",
-      "Tags": [
-        "NotCreatable"
-      ],
+      "Tags": ["NotCreatable"],
       "Members": [
         {
           "Name": "Name",
@@ -66,9 +60,7 @@
             "Read": "None",
             "Write": "None"
           },
-          "Tags": [
-            "NotScriptable"
-          ]
+          "Tags": ["NotScriptable"]
         },
         {
           "Name": "FindFirstChild",
@@ -163,9 +155,7 @@
             "Read": "None",
             "Write": "None"
           },
-          "Tags": [
-            "ReadOnly"
-          ]
+          "Tags": ["ReadOnly"]
         },
         {
           "Name": "Cookie",
@@ -264,27 +254,138 @@
     {
       "Name": "Workspace",
       "Superclass": "Instance",
-      "Tags": [
-        "Service",
-        "NotCreatable"
-      ],
+      "Tags": ["Service", "NotCreatable"],
       "Members": []
     },
     {
       "Name": "GenericSettings",
       "Superclass": "Instance",
-      "Tags": [
-        "NotCreatable"
-      ],
+      "Tags": ["NotCreatable"],
       "Members": []
     },
     {
       "Name": "BasePart",
       "Superclass": "Instance",
-      "Tags": [
-        "NotCreatable"
-      ],
+      "Tags": ["NotCreatable"],
       "Members": []
+    },
+    {
+      "Name": "Weld",
+      "Superclass": "Instance",
+      "Members": [
+        {
+          "Name": "Part0",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Class",
+            "Name": "Instance"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          }
+        },
+        {
+          "Name": "Root",
+          "MemberType": "Property",
+          "ValueType": {
+            "Category": "Class",
+            "Name": "Instance"
+          },
+          "Security": {
+            "Read": "None",
+            "Write": "None"
+          },
+          "Tags": ["ReadOnly"]
+        },
+        {
+          "Name": "OnBreak",
+          "MemberType": "Callback",
+          "Parameters": [
+            {
+              "Name": "weld",
+              "Type": {
+                "Category": "Class",
+                "Name": "Instance"
+              }
+            }
+          ],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Group",
+            "Name": "Dictionary"
+          }
+        },
+        {
+          "Name": "Attach",
+          "MemberType": "Function",
+          "Parameters": [
+            {
+              "Name": "parts",
+              "Type": {
+                "Category": "Group",
+                "Name": "Array"
+              }
+            },
+            {
+              "Name": "options",
+              "Type": {
+                "Category": "Group",
+                "Name": "Dictionary"
+              },
+              "Default": "nil"
+            },
+            {
+              "Name": "handler",
+              "Type": {
+                "Category": "Group",
+                "Name": "Function"
+              }
+            }
+          ],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Group",
+            "Name": "Dictionary"
+          }
+        },
+        {
+          "Name": "Record",
+          "MemberType": "Function",
+          "Parameters": [
+          ],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Group",
+            "Name": "Variant"
+          }
+        },
+        {
+          "Name": "Share",
+          "MemberType": "Function",
+          "Parameters": [
+            {
+              "Name": "userId",
+              "Type": {
+                "Category": "DataType",
+                "Name": "User"
+              }
+            },
+            {
+              "Name": "user",
+              "Type": {
+                "Category": "DataType",
+                "Name": "User"
+              }
+            }
+          ],
+          "Security": "None",
+          "ReturnType": {
+            "Category": "Primitive",
+            "Name": "void"
+          }
+        }
+      ]
     }
   ],
   "Enums": [
@@ -433,6 +534,32 @@
     },
     {
       "Name": "HttpCompression",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "ImageAlphaType",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "ImageCombineType",
       "Items": [
         {
           "Name": "First",
@@ -601,6 +728,19 @@
       ]
     },
     {
+      "Name": "UICaptureMode",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
       "Name": "UserInputState",
       "Items": [
         {
@@ -628,6 +768,19 @@
     },
     {
       "Name": "VideoCaptureStartedResult",
+      "Items": [
+        {
+          "Name": "First",
+          "Value": 0
+        },
+        {
+          "Name": "Second",
+          "Value": 1
+        }
+      ]
+    },
+    {
+      "Name": "VideoSampleSize",
       "Items": [
         {
           "Name": "First",

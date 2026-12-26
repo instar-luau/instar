@@ -80,7 +80,216 @@
     "documentation": "White\n\nGrey\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/BrickColor)"
   },
   "@roblox/globaltype/CFrame": {},
+  "@roblox/globaltype/CFrame.inverse": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.inverse/param/0",
+        "name": "self"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.inverse/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.inverse/param/0": {},
+  "@roblox/globaltype/CFrame.inverse/return/0": {},
+  "@roblox/globaltype/CFrame.lerp": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.lerp/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.lerp/param/1",
+        "name": "goal"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.lerp/param/2",
+        "name": "alpha"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.lerp/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.lerp/param/0": {},
+  "@roblox/globaltype/CFrame.lerp/param/1": {},
+  "@roblox/globaltype/CFrame.lerp/param/2": {},
+  "@roblox/globaltype/CFrame.lerp/return/0": {},
+  "@roblox/globaltype/CFrame.lookVector": {},
+  "@roblox/globaltype/CFrame.p": {},
+  "@roblox/globaltype/CFrame.pointToObjectSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.pointToObjectSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.pointToObjectSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.pointToObjectSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.pointToObjectSpace/param/0": {},
+  "@roblox/globaltype/CFrame.pointToObjectSpace/param/1": {},
+  "@roblox/globaltype/CFrame.pointToObjectSpace/return/0": {},
+  "@roblox/globaltype/CFrame.pointToWorldSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.pointToWorldSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.pointToWorldSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.pointToWorldSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.pointToWorldSpace/param/0": {},
+  "@roblox/globaltype/CFrame.pointToWorldSpace/param/1": {},
+  "@roblox/globaltype/CFrame.pointToWorldSpace/return/0": {},
+  "@roblox/globaltype/CFrame.rightVector": {},
+  "@roblox/globaltype/CFrame.toAxisAngle": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.toAxisAngle/param/0",
+        "name": "self"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.toAxisAngle/return/0",
+      "@roblox/globaltype/CFrame.toAxisAngle/return/1"
+    ]
+  },
+  "@roblox/globaltype/CFrame.toAxisAngle/param/0": {},
+  "@roblox/globaltype/CFrame.toAxisAngle/return/0": {},
+  "@roblox/globaltype/CFrame.toAxisAngle/return/1": {},
+  "@roblox/globaltype/CFrame.toEulerAnglesXYZ": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.toEulerAnglesXYZ/param/0",
+        "name": "self"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/0",
+      "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/1",
+      "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/2"
+    ]
+  },
+  "@roblox/globaltype/CFrame.toEulerAnglesXYZ/param/0": {},
+  "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/0": {},
+  "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/1": {},
+  "@roblox/globaltype/CFrame.toEulerAnglesXYZ/return/2": {},
+  "@roblox/globaltype/CFrame.toObjectSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.toObjectSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.toObjectSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.toObjectSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.toObjectSpace/param/0": {},
+  "@roblox/globaltype/CFrame.toObjectSpace/param/1": {},
+  "@roblox/globaltype/CFrame.toObjectSpace/return/0": {},
+  "@roblox/globaltype/CFrame.toWorldSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.toWorldSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.toWorldSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.toWorldSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.toWorldSpace/param/0": {},
+  "@roblox/globaltype/CFrame.toWorldSpace/param/1": {},
+  "@roblox/globaltype/CFrame.toWorldSpace/return/0": {},
+  "@roblox/globaltype/CFrame.upVector": {},
+  "@roblox/globaltype/CFrame.vectorToObjectSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.vectorToObjectSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.vectorToObjectSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.vectorToObjectSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.vectorToObjectSpace/param/0": {},
+  "@roblox/globaltype/CFrame.vectorToObjectSpace/param/1": {},
+  "@roblox/globaltype/CFrame.vectorToObjectSpace/return/0": {},
+  "@roblox/globaltype/CFrame.vectorToWorldSpace": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/CFrame.vectorToWorldSpace/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/CFrame.vectorToWorldSpace/param/1",
+        "name": "..."
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/CFrame.vectorToWorldSpace/return/0"
+    ]
+  },
+  "@roblox/globaltype/CFrame.vectorToWorldSpace/param/0": {},
+  "@roblox/globaltype/CFrame.vectorToWorldSpace/param/1": {},
+  "@roblox/globaltype/CFrame.vectorToWorldSpace/return/0": {},
+  "@roblox/globaltype/CFrame.x": {},
+  "@roblox/globaltype/CFrame.y": {},
+  "@roblox/globaltype/CFrame.z": {},
   "@roblox/globaltype/Color3": {},
+  "@roblox/globaltype/Color3.b": {},
+  "@roblox/globaltype/Color3.g": {},
+  "@roblox/globaltype/Color3.lerp": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Color3.lerp/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Color3.lerp/param/1",
+        "name": "color"
+      },
+      {
+        "documentation": "@roblox/globaltype/Color3.lerp/param/2",
+        "name": "alpha"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Color3.lerp/return/0"
+    ]
+  },
+  "@roblox/globaltype/Color3.lerp/param/0": {},
+  "@roblox/globaltype/Color3.lerp/param/1": {},
+  "@roblox/globaltype/Color3.lerp/param/2": {},
+  "@roblox/globaltype/Color3.lerp/return/0": {},
+  "@roblox/globaltype/Color3.r": {},
   "@roblox/globaltype/Instance": {
     "documentation": "Base of [`Part`](https://create.roblox.com/docs/reference/engine/classes/Part).\n\n[Learn more](https://create.roblox.com/docs/reference/engine/classes/Instance)"
   },
@@ -124,6 +333,33 @@
   },
   "@roblox/globaltype/RBXScriptConnection": {},
   "@roblox/globaltype/Vector2": {},
+  "@roblox/globaltype/Vector2.lerp": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Vector2.lerp/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector2.lerp/param/1",
+        "name": "v"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector2.lerp/param/2",
+        "name": "alpha"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Vector2.lerp/return/0"
+    ]
+  },
+  "@roblox/globaltype/Vector2.lerp/param/0": {},
+  "@roblox/globaltype/Vector2.lerp/param/1": {},
+  "@roblox/globaltype/Vector2.lerp/param/2": {},
+  "@roblox/globaltype/Vector2.lerp/return/0": {},
+  "@roblox/globaltype/Vector2.magnitude": {},
+  "@roblox/globaltype/Vector2.unit": {},
+  "@roblox/globaltype/Vector2.x": {},
+  "@roblox/globaltype/Vector2.y": {},
   "@roblox/globaltype/Vector3": {
     "documentation": "Three numbers.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/datatypes/Vector3)"
   },
@@ -175,5 +411,111 @@
   "@roblox/globaltype/Vector3.Sample/param/3": {},
   "@roblox/globaltype/Vector3.Sample/return/0": {},
   "@roblox/globaltype/Vector3.Sample/return/1": {},
-  "@roblox/globaltype/Vector3.zero": {}
+  "@roblox/globaltype/Vector3.lerp": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Vector3.lerp/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.lerp/param/1",
+        "name": "goal"
+      },
+      {
+        "documentation": "@roblox/globaltype/Vector3.lerp/param/2",
+        "name": "alpha"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Vector3.lerp/return/0"
+    ]
+  },
+  "@roblox/globaltype/Vector3.lerp/param/0": {},
+  "@roblox/globaltype/Vector3.lerp/param/1": {},
+  "@roblox/globaltype/Vector3.lerp/param/2": {},
+  "@roblox/globaltype/Vector3.lerp/return/0": {},
+  "@roblox/globaltype/Vector3.magnitude": {},
+  "@roblox/globaltype/Vector3.unit": {},
+  "@roblox/globaltype/Vector3.x": {},
+  "@roblox/globaltype/Vector3.y": {},
+  "@roblox/globaltype/Vector3.z": {},
+  "@roblox/globaltype/Vector3.zero": {},
+  "@roblox/globaltype/Weld": {
+    "documentation": "Holds parts together.\n\n[Learn more](https://create.roblox.com/docs/reference/engine/classes/Weld)"
+  },
+  "@roblox/globaltype/Weld.Attach": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Weld.Attach/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Weld.Attach/param/1",
+        "name": "parts"
+      },
+      {
+        "documentation": "@roblox/globaltype/Weld.Attach/param/2",
+        "name": "options"
+      },
+      {
+        "documentation": "@roblox/globaltype/Weld.Attach/param/3",
+        "name": "handler"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Weld.Attach/return/0"
+    ]
+  },
+  "@roblox/globaltype/Weld.Attach/param/0": {},
+  "@roblox/globaltype/Weld.Attach/param/1": {},
+  "@roblox/globaltype/Weld.Attach/param/2": {},
+  "@roblox/globaltype/Weld.Attach/param/3": {},
+  "@roblox/globaltype/Weld.Attach/return/0": {},
+  "@roblox/globaltype/Weld.OnBreak": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Weld.OnBreak/param/0",
+        "name": "weld"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Weld.OnBreak/return/0"
+    ]
+  },
+  "@roblox/globaltype/Weld.OnBreak/param/0": {},
+  "@roblox/globaltype/Weld.OnBreak/return/0": {},
+  "@roblox/globaltype/Weld.Part0": {},
+  "@roblox/globaltype/Weld.Record": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Weld.Record/param/0",
+        "name": "self"
+      }
+    ],
+    "returns": [
+      "@roblox/globaltype/Weld.Record/return/0"
+    ]
+  },
+  "@roblox/globaltype/Weld.Record/param/0": {},
+  "@roblox/globaltype/Weld.Record/return/0": {},
+  "@roblox/globaltype/Weld.Root": {},
+  "@roblox/globaltype/Weld.Share": {
+    "params": [
+      {
+        "documentation": "@roblox/globaltype/Weld.Share/param/0",
+        "name": "self"
+      },
+      {
+        "documentation": "@roblox/globaltype/Weld.Share/param/1",
+        "name": "userId"
+      },
+      {
+        "documentation": "@roblox/globaltype/Weld.Share/param/2",
+        "name": "user"
+      }
+    ]
+  },
+  "@roblox/globaltype/Weld.Share/param/0": {},
+  "@roblox/globaltype/Weld.Share/param/1": {},
+  "@roblox/globaltype/Weld.Share/param/2": {}
 }

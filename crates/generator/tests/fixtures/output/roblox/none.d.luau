@@ -54,8 +54,33 @@ type HumanoidDescriptionAccessory = {
 	Puffiness: number?,
 }
 
-declare CatalogSearchParams: {
-	new: () -> CatalogSearchParams,
+type BrushConfig = {
+	AlphaBlendType: Enum.ImageAlphaType?,
+	BlendIntensity: number,
+	ColorBlendType: Enum.ImageCombineType?,
+	Decal: EditableImage,
+	FadeAngle: number,
+}
+
+type CaptureParams = {
+	UICaptureMode: Enum.UICaptureMode?,
+}
+
+type GenerateModelInputs = {
+	GenerateTextures: boolean?,
+	Image: Content?,
+	MaxTriangles: number?,
+	Size: Vector3?,
+	TextPrompt: string?,
+}
+
+type GenerateModelSchema = {
+	PredefinedSchema: string?,
+	SchemaDefinition: { Groups: { string } }?,
+}
+
+type VideoSamplerOptions = {
+	Size: Enum.VideoSampleSize?,
 }
 
 @[deprecated { use = "plugin" }]
@@ -146,36 +171,9 @@ end
 type CollectionHandle = Collection
 
 declare extern type BrickColor with
-	read Number: number
-	read r: number
-	read g: number
-	read b: number
-	read Name: string
-	read Color: Color3
 end
 
 declare extern type CFrame with
-	read Position: Vector3
-	read Rotation: CFrame
-	read X: number
-	read Y: number
-	read Z: number
-	read LookVector: Vector3
-	read RightVector: Vector3
-	read UpVector: Vector3
-	read XVector: Vector3
-	read YVector: Vector3
-	read ZVector: Vector3
-	function ToEulerAngles(self): (number, number, number)
-	function ToEulerAngles(self, order: Enum.RotationOrder): (number, number, number)
-	function FuzzyEq(self, other: CFrame): boolean
-	function FuzzyEq(self, other: CFrame, epsilon: number): boolean
-	function GetComponents(
-		self
-	): (number, number, number, number, number, number, number, number, number, number, number, number)
-	function components(
-		self
-	): (number, number, number, number, number, number, number, number, number, number, number, number)
 	read x: number
 	read y: number
 	read z: number
@@ -183,28 +181,23 @@ declare extern type CFrame with
 	read rightVector: Vector3
 	read upVector: Vector3
 	read lookVector: Vector3
-	function pointToObjectSpace(self): Vector3
-	function pointToObjectSpace(self, value: Vector3): Vector3
-	function vectorToWorldSpace(self): Vector3
-	function vectorToWorldSpace(self, value: Vector3): Vector3
-	function toAxisAngle(self): (Vector3, number)
 	function inverse(self): CFrame
 	function lerp(self, goal: CFrame, alpha: number): CFrame
-	function vectorToObjectSpace(self): Vector3
-	function vectorToObjectSpace(self, value: Vector3): Vector3
-	function pointToWorldSpace(self): Vector3
-	function pointToWorldSpace(self, value: Vector3): Vector3
-	function toWorldSpace(self): CFrame
-	function toWorldSpace(self, value: CFrame): CFrame
-	function toObjectSpace(self): CFrame
-	function toObjectSpace(self, value: CFrame): CFrame
+	function pointToObjectSpace(self, ...: Vector3): ...Vector3
+	function pointToWorldSpace(self, ...: Vector3): ...Vector3
+	function toAxisAngle(self): (Vector3, number)
 	function toEulerAnglesXYZ(self): (number, number, number)
+	function toObjectSpace(self, ...: CFrame): ...CFrame
+	function toWorldSpace(self, ...: CFrame): ...CFrame
+	function vectorToObjectSpace(self, ...: Vector3): ...Vector3
+	function vectorToWorldSpace(self, ...: Vector3): ...Vector3
+	function ToEulerAngles(self): (number, number, number)
+	function ToEulerAngles(self, order: Enum.RotationOrder): (number, number, number)
+	function FuzzyEq(self, other: CFrame): boolean
+	function FuzzyEq(self, other: CFrame, epsilon: number): boolean
 end
 
 declare extern type Color3 with
-	read R: number
-	read G: number
-	read B: number
 	read r: number
 	read g: number
 	read b: number
@@ -212,51 +205,37 @@ declare extern type Color3 with
 end
 
 declare extern type RBXScriptConnection with
-	read Connected: boolean
 	read connected: boolean
 	function disconnect(self): ()
 end
 
 declare extern type Vector2 with
-	read X: number
-	read Y: number
-	read Magnitude: number
-	read Unit: Vector2
-	function Max(self, ...: Vector2): Vector2
-	function Min(self, ...: Vector2): Vector2
+	read x: number
+	read y: number
+	read unit: Vector2
+	read magnitude: number
+	function lerp(self, v: Vector2, alpha: number): Vector2
 	function Angle(self, other: Vector2): number
 	function Angle(self, other: Vector2, signed: boolean): number
 	function FuzzyEq(self, other: Vector2): boolean
 	function FuzzyEq(self, other: Vector2, epsilon: number): boolean
 	function __idiv(self, other: Vector2 | number): Vector2
 	function __unm(self): Vector2
-	read x: number
-	read y: number
-	read unit: Vector2
-	read magnitude: number
-	function lerp(self, other: Vector2, alpha: number): Vector2
 end
 
 declare extern type Vector3 with
-	function Dot(self, other: Vector3): number
-	function Sample(self, points: { Vector3 }, material: Enum.Material | nil, ...: number): ({ number }, Enum.Material?)
-	function __add(self, other: Vector3): Vector3
-	function __unm(self): Vector3
-	read X: number
-	read Y: number
-	read Z: number
-	read Magnitude: number
-	read Unit: Vector3
-	function Max(self, ...: Vector3): Vector3
-	function Min(self, ...: Vector3): Vector3
-	function Angle(self, other: Vector3): number
-	function Angle(self, other: Vector3, axis: Vector3): number
 	read x: number
 	read y: number
 	read z: number
 	read unit: Vector3
 	read magnitude: number
+	function Dot(self, other: Vector3): number
 	function lerp(self, goal: Vector3, alpha: number): Vector3
+	function Sample(self, points: { Vector3 }, material: Enum.Material | nil, ...: number): ({ number }, Enum.Material?)
+	function __add(self, other: Vector3): Vector3
+	function __unm(self): Vector3
+	function Angle(self, other: Vector3): number
+	function Angle(self, other: Vector3, axis: Vector3): number
 end
 
 declare task: {
@@ -267,7 +246,6 @@ export type ReflectedClass = { Name: string, Superclass: ReflectedClass? }
 
 declare extern type Object with
 	read ClassName: string
-	function GetPropertyChangedSignal(self, property: string): RBXScriptSignal<>
 end
 
 declare extern type Instance extends Object with
@@ -276,19 +254,8 @@ declare extern type Instance extends Object with
 	function FindFirstChild(self, name: string, recursive: boolean?): Instance?
 	function GetDescendants(self): { Instance }
 	function children(self): { Instance }
-	AncestryChanged: RBXScriptSignal<Instance, Instance?>
-	function FindFirstAncestor(self, name: string): Instance?
-	function FindFirstAncestorOfClass(self, className: string): Instance?
-	function FindFirstAncestorWhichIsA(self, className: string): Instance?
-	function FindFirstChildOfClass(self, className: string): Instance?
-	function FindFirstChildWhichIsA(self, className: string, recursive: boolean?): Instance?
-	function FindFirstDescendant(self, name: string): Instance?
-	function GetActor(self): Actor?
 	function WaitForChild(self, name: string): Instance
 	function WaitForChild(self, name: string, timeout: number): Instance?
-	function GetAttribute(self, attribute: string): unknown?
-	function GetAttributes(self): { [string]: unknown }
-	function GetAttributeChangedSignal(self, attribute: string): RBXScriptSignal<>
 end
 
 declare extern type Part extends Instance with
@@ -306,21 +273,20 @@ declare extern type GenericSettings extends Instance with
 end
 
 declare extern type BasePart extends Instance with
-	function GetConnectedParts(self, recursive: boolean?): { BasePart }
-	function GetNetworkOwner(self): Player?
-	function GetTouchingParts(self): { BasePart }
-	function SubtractAsync(
+end
+
+declare extern type Weld extends Instance with
+	Part0: BasePart?
+	read Root: BasePart
+	OnBreak: (weld: Weld) -> { Force: number, Reason: string? }
+	function Attach(
 		self,
-		parts: { BasePart },
-		collisionfidelity: Enum.CollisionFidelity?,
-		renderFidelity: Enum.RenderFidelity?
-	): UnionOperation
-	function UnionAsync(
-		self,
-		parts: { BasePart },
-		collisionfidelity: Enum.CollisionFidelity?,
-		renderFidelity: Enum.RenderFidelity?
-	): UnionOperation
+		parts: { Instance },
+		options: { Name: string, Scale: number? }?,
+		handler: (part: BasePart) -> string?
+	): { Parts: { BasePart } }
+	function Record(self): any
+	function Share(self, userId: number | User, user: User): ()
 end
 
 declare Vector3: {

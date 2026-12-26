@@ -30,8 +30,14 @@ namespace instar {
                 throw std::invalid_argument("Roblox declarations need the type `Vector3`.");
             }
 
-            for (auto &[name, property] : Luau::getMutable<Luau::ExternType>(Luau::follow(roblox->type))->props) {
+            auto &properties = Luau::getMutable<Luau::ExternType>(Luau::follow(roblox->type))->props;
+
+            for (auto &[name, property] : properties) {
                 property.writeTy.reset();
+            }
+
+            for (const auto &[name, property] : Luau::get<Luau::ExternType>(Luau::follow(native->type))->props) {
+                properties.at(name).deprecated = false;
             }
 
             Luau::DenseHashMap<Luau::TypeId, Luau::TypeId> types;
@@ -127,6 +133,7 @@ namespace instar {
                 environment.roblox
             ));
 
+            deprecate(globals, environment.deprecations);
             unite_vectors(globals);
         }
 
@@ -158,7 +165,6 @@ namespace instar {
 
         if (environment.is_roblox) {
             const auto catalog = permit(globals, environment.classes);
-            deprecate(globals, environment.deprecations);
             type_lookups(globals, catalog);
 
             reflections.emplace(

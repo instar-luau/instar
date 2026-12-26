@@ -5,6 +5,7 @@ use rayon::prelude::*;
 
 use super::{
     Error, Inputs,
+    annotations::Annotations,
     api::{self, Kind, Privilege},
     articles::{self, Article},
     blocks,
@@ -12,13 +13,12 @@ use super::{
     declarations::{self, Declarations},
     documents,
     dump::Dump,
+    labels,
     metadata::{Deprecations, Metadata, Profile},
     reference::{Declared, Reference},
 };
 
 const DECLARATIONS: &str = include_str!("../data/declarations.d.luau");
-const MEMBERS: &str = include_str!("../data/members.d.luau");
-const CONSTRUCTORS: &str = include_str!("../data/constructors.d.luau");
 
 const PROFILES: [(&str, Privilege); 4] = [
     ("none", Privilege::None),
@@ -33,13 +33,16 @@ const PROFILES: [(&str, Privilege); 4] = [
 /// Inputs are malformed or do not fit together.
 pub fn generate(inputs: &Inputs) -> Result<BTreeMap<String, String>, Error> {
     let corrections = Corrections::new()?;
-    let dump = Dump::new(&inputs.dump, &corrections)?;
+    let mut dump = Dump::new(&inputs.dump, &corrections)?;
     let articles = articles::read(&inputs.articles)?;
     let builtins = builtins()?;
 
-    let mut declared = blocks::split("declarations.d.luau", DECLARATIONS)?;
+    let (extensions, mut declared): (Vec<_>, Vec<_>) =
+        blocks::split("declarations.d.luau", DECLARATIONS)?
+            .into_iter()
+            .partition(|block| corrections.is_extension(block));
+
     let imported = blocks::split("LuauTypes.d.luau", &inputs.declarations)?;
-    let constructors = blocks::members("constructors.d.luau", CONSTRUCTORS)?;
 
     let names = |blocks: &'_ [blocks::Block], is_type| -> HashSet<String> {
         blocks
@@ -55,16 +58,52 @@ pub fn generate(inputs: &Inputs) -> Result<BTreeMap<String, String>, Error> {
         names(&imported, false),
     );
 
+    let annotations = Annotations {
+        corrections: &corrections,
+
+        enumerations: dump
+            .enumerations
+            .iter()
+            .map(|enumeration| enumeration.name.clone())
+            .collect(),
+
+        types: dump
+            .classes
+            .iter()
+            .map(|class| class.name.clone())
+            .chain(names(&imported, true))
+            .chain(types.iter().cloned())
+            .chain(
+                articles
+                    .iter()
+                    .filter(|(path, _)| path.starts_with("datatypes/"))
+                    .map(|(_, article)| article.name.clone()),
+            )
+            .collect(),
+    };
+
+    labels::refine(&mut dump.classes, &articles, &annotations);
+
+    for class in &mut dump.classes {
+        for member in &mut class.members {
+            corrections.apply(&class.name, member);
+        }
+    }
+
     let reference = Reference::new(
         &articles,
         &dump,
-        &corrections,
+        &annotations,
         &builtins,
         &Declared {
             types: types.iter().map(String::as_str).collect(),
             values: values.iter().map(String::as_str).collect(),
             injected: injected.iter().map(String::as_str).collect(),
-            extended: constructors.keys().map(String::as_str).collect(),
+            extended: extensions
+                .iter()
+                .filter(|block| !block.is_type)
+                .map(|block| block.name.as_str())
+                .collect(),
         },
     )?;
 
@@ -78,18 +117,24 @@ pub fn generate(inputs: &Inputs) -> Result<BTreeMap<String, String>, Error> {
     corrections.review(&classes);
 
     let globals: String = reference.globals.iter().map(declarations::global).collect();
+
+    let shared = declared
+        .iter()
+        .fold(globals.clone(), |text, block| text + &block.text + "\n\n");
+
     declared.extend(blocks::split("Creator Docs globals", &globals)?);
 
     let declarations = Declarations {
         corrections: &corrections,
-        shared: globals + DECLARATIONS,
+        shared,
         injected: injections(&inputs.declarations, &declared, &corrections)?,
         classes: &dump.classes,
         data_types: &reference.data_types,
         libraries: &reference.libraries,
-        members: blocks::members("members.d.luau", MEMBERS)?,
-        constructors: &constructors,
+        extensions,
     };
+
+    declarations.review();
 
     let texts = PROFILES
         .into_par_iter()

@@ -21,7 +21,7 @@
     "OptionalCoordinateFrame": "CFrame?"
   },
   "exclusions": {
-    "types": ["RBXScriptSignal", "GlobalSettings", "SharedTable", "RaycastResult"],
+    "types": ["RBXScriptSignal", "GlobalSettings", "SharedTable", "RaycastResult", "Collection"],
     "sections": ["TestEZ", "BehaviorScript"],
     "globals": ["Game", "Workspace", "debug.dumpcodesize"]
   },
@@ -34,6 +34,16 @@
     "ReflectedMethod",
     "ReflectedEvent",
     "ReflectedClass"
+  ],
+  "writable": [
+    "CatalogSearchParams",
+    "FloatCurveKey",
+    "Font",
+    "OverlapParams",
+    "Path2DControlPoint",
+    "RaycastParams",
+    "RotationCurveKey",
+    "ValueCurveKey"
   ],
   "deprecations": {
     "Vector3": {
@@ -82,53 +92,95 @@
     }
   },
   "members": {
-    "Instance": { "GetDescendants": { "returns": ["{ Instance }"] } },
+    "Instance": {
+      "GetTags": { "returns": ["{ string }"] },
+      "findFirstChild": { "returns": ["Instance?"] },
+      "AncestryChanged": { "parameters": { "parent": "Instance?" } },
+      "GetAttribute": { "returns": ["unknown?"] },
+      "GetAttributes": { "returns": ["{ [string]: unknown }"] },
+      "GetAttributeChangedSignal": { "returns": ["RBXScriptSignal<>"] }
+    },
     "Players": {
-      "LocalPlayer": { "type": "Player" },
-      "GetHumanoidDescriptionFromOutfitId": { "returns": ["HumanoidDescription"] },
-      "GetHumanoidDescriptionFromUserId": { "returns": ["HumanoidDescription"] },
-      "GetFriendsAsync": { "returns": ["FriendPages"] },
-      "CreateHumanoidModelFromUserId": { "returns": ["Model"] },
-      "CreateHumanoidModelFromDescription": {
-        "returns": ["Model"],
-        "parameters": { "description": "HumanoidDescription" }
-      },
-      "PlayerMembershipChanged": { "parameters": { "player": "Player" } },
-      "PlayerDisconnecting": { "parameters": { "player": "Player" } },
-      "PlayerRejoining": { "parameters": { "player": "Player" } },
-      "PlayerRemoving": { "parameters": { "player": "Player" } },
-      "PlayerConnecting": { "parameters": { "player": "Player" } },
-      "PlayerAdded": { "parameters": { "player": "Player" } },
       "GetUserThumbnailAsync": { "returns": ["string", "boolean"] },
-      "GetPlayers": { "returns": ["{ Player }"] },
-      "BanAsync": { "parameters": { "config": "BanConfigType" } },
-      "UnbanAsync": { "parameters": { "config": "UnbanConfigType" } }
+      "GetCharacterAppearanceInfoAsync": {
+        "returns": [
+          "{ assets: { { id: number, assetType: { name: string, id: number }, name: string } }, bodyColors: { leftArmColorId: number, torsoColorId: number, rightArmColorId: number, headColorId: number, leftLegColorId: number, rightLegColorId: number }, bodyColor3s: { [any]: any }?, defaultPantsApplied: boolean, defaultShirtApplied: boolean, emotes: { [any]: any }?, playerAvatarType: string, scales: { bodyType: number, head: number, height: number, proportion: number, depth: number, width: number } }"
+        ]
+      },
+      "playerFromCharacter": { "returns": ["Player?"] },
+      "PlayerChatted": { "parameters": { "targetPlayer": "Player?" } },
+      "GetPlayerByUserId": { "parameters": { "userId": "number" }, "returns": ["Player?"] },
+      "GetPlayerFromCharacter": { "returns": ["Player?"] }
     },
     "Player": {
-      "GetMouse": { "returns": ["Mouse"] },
-      "LoadCharacterWithHumanoidDescription": {
-        "parameters": { "humanoidDescription": "HumanoidDescription" }
+      "LoadInstance": { "returns": ["Instance?"] },
+      "GetFriendsInUniverseAsync": {
+        "returns": ["{ { User: any, PlaceId: number, GameId: string } }"]
       },
-      "CharacterRemoving": { "parameters": { "character": "Model" } },
-      "CharacterAppearanceLoaded": { "parameters": { "character": "Model" } },
-      "CharacterAdded": { "parameters": { "character": "Model" } }
+      "GetFriendsOnline": {
+        "returns": [
+          "{ { VisitorId: number, UserName: string, DisplayName: string, LastOnline: string, IsOnline: boolean, LastLocation: string?, PlaceId: number?, GameId: string?, LocationType: number } }"
+        ]
+      },
+      "GetFriendsOnlineAsync": {
+        "returns": [
+          "{ { VisitorId: number, UserName: string, DisplayName: string, LastOnline: string, IsOnline: boolean, LastLocation: string?, PlaceId: number?, GameId: string?, LocationType: number } }"
+        ]
+      },
+      "GetFriendsWhoPlayedAsync": { "returns": ["{ number }"] },
+      "Chatted": { "parameters": { "recipient": "Player?" } },
+      "ReplicationFocus": { "type": "BasePart?" },
+      "GetJoinData": {
+        "returns": [
+          "{ SourceGameId: number?, SourcePlaceId: number?, ReferredByPlayerId: number?, Members: { number }?, TeleportData: TeleportData?, LaunchData: string?, GameJoinContext: { JoinSource: Enum.JoinSource, ItemType: Enum.AvatarItemType?, AssetId: string?, OutfitId: string?, AssetType: Enum.AssetType? }? }"
+        ]
+      }
     },
-    "Workspace": { "Terrain": { "type": "Terrain" } },
+    "Workspace": {
+      "JoinToOutsiders": { "parameters": { "objects": "{ BasePart }" } },
+      "UnjoinFromOutsiders": { "parameters": { "objects": "{ BasePart }" } },
+      "CurrentCamera": { "type": "Camera" }
+    },
     "Terrain": {
-      "CopyRegion": { "returns": ["TerrainRegion"] },
-      "PasteRegion": { "parameters": { "region": "TerrainRegion" } }
+      "GetCell": { "returns": ["any", "any", "any"] },
+      "GetMaterialSlot": { "returns": ["Enum.Material?", "string?", "Color3?"] },
+      "GetWaterCell": { "returns": ["boolean", "any", "any"] },
+      "ReadVoxelChannels": {
+        "parameters": { "channelIds": "{ string }" },
+        "returns": [
+          "{ SolidMaterial: { { { Enum.Material } } }, SolidMaterialIndex: { { { number } } }, SolidOccupancy: { { { number } } }, LiquidOccupancy: { { { number } } }, Size: Vector3 }"
+        ]
+      },
+      "ReadVoxels": {
+        "returns": [
+          "{ Size: Vector3, [number]: { { Enum.Material } } }",
+          "{ Size: Vector3, [number]: { { number } } }"
+        ]
+      },
+      "WriteVoxelChannels": {
+        "parameters": {
+          "channels": "{ SolidMaterial: { { { Enum.Material } } }?, SolidMaterialIndex: { { { number } } }?, SolidOccupancy: { { { number } } }?, LiquidOccupancy: { { { number } } }? }"
+        }
+      },
+      "WriteVoxels": {
+        "parameters": {
+          "materials": "{ { { Enum.Material } } }",
+          "occupancy": "{ { { number } } }"
+        }
+      }
     },
-    "MeshPart": { "ApplyMesh": { "parameters": { "meshPart": "MeshPart" } } },
+    "MeshPart": {
+      "ApplyMesh": { "parameters": { "meshPart": "MeshPart" } }
+    },
     "PathfindingService": {
-      "CreatePath": { "returns": ["Path"] },
-      "FindPathAsync": { "returns": ["Path"] }
+      "CreatePath": {
+        "returns": ["Path"],
+        "parameters": {
+          "agentParameters": "{ AgentRadius: number?, AgentHeight: number?, AgentCanJump: boolean?, AgentCanClimb: boolean?, WaypointSpacing: number?, Costs: { [any]: any }? }?"
+        }
+      }
     },
     "Plugin": {
-      "CreateDockWidgetPluginGui": { "returns": ["DockWidgetPluginGui"] },
-      "CreatePluginAction": { "returns": ["PluginAction"] },
-      "CreatePluginMenu": { "returns": ["PluginMenu"] },
-      "CreateToolbar": { "returns": ["PluginToolbar"] },
-      "GetMouse": { "returns": ["PluginMouse"] },
       "Union": { "returns": ["UnionOperation"] },
       "Negate": { "returns": ["{ NegateOperation }"] },
       "Separate": { "returns": ["{ UnionOperation }"] }
@@ -139,20 +191,121 @@
       "AddMenu": { "parameters": { "menu": "PluginMenu" } },
       "ShowAsync": { "returns": ["PluginAction"] }
     },
-    "TweenService": { "Create": { "returns": ["Tween"] } },
     "KeyframeSequence": {
       "AddKeyframe": { "parameters": { "keyframe": "Keyframe" } },
       "RemoveKeyframe": { "parameters": { "keyframe": "Keyframe" } }
     },
     "SocialService": {
-      "PromptGameInvite": { "parameters": { "player": "Player" } },
+      "PromptGameInvite": {
+        "parameters": { "player": "Player", "experienceInviteOptions": "ExperienceInviteOptions?" }
+      },
       "CanSendGameInviteAsync": { "parameters": { "player": "Player" } },
-      "PromptLinkSharingAsync": { "parameters": { "options": "LinkSharingOptions" } },
-      "PromptLinkSharing": { "parameters": { "options": "LinkSharingOptions" } }
+      "PromptLinkSharingAsync": {
+        "parameters": { "options": "LinkSharingOptions" },
+        "returns": ["Enum.PromptLinkSharingResult"]
+      },
+      "PromptLinkSharing": {
+        "parameters": { "options": "LinkSharingOptions" },
+        "returns": ["Enum.PromptLinkSharingResult"]
+      },
+      "CallInviteStateChanged": { "parameters": { "player": "Player" } },
+      "GameInvitePromptClosed": { "parameters": { "player": "Player", "recipientIds": "{}" } },
+      "PhoneBookPromptClosed": { "parameters": { "player": "Player" } },
+      "OnCallInviteInvoked": {
+        "returns": ["{ PlaceId: number, ReservedServerAccessCode: string }"]
+      },
+      "PromptPhoneBook": { "parameters": { "player": "Player" } },
+      "CanSendCallInviteAsync": { "parameters": { "player": "Player" } },
+      "GetPartyAsync": {
+        "returns": [
+          "{ { UserId: number, PlaceId: number, JobId: string, PrivateServerId: string?, ReservedServerAccessCode: string? } }"
+        ]
+      },
+      "GetUpcomingExperienceEventsAsync": {
+        "returns": [
+          "{ { Id: string, Title: string, Subtitle: string, Description: string, DisplayTitle: string, DisplaySubtitle: string, DisplayDescription: string, ThumbnailIds: { number }, StartTime: { Day: number, Year: number, Month: number, Minute: number, Millisecond: number, Hour: number, Second: number }, EndTime: { Day: number, Year: number, Month: number, Minute: number, Millisecond: number, Hour: number, Second: number }, HasStarted: boolean, HasEnded: boolean, Status: Enum.ExperienceEventStatus, UserRsvpStatus: Enum.RsvpStatus? } }"
+        ]
+      }
     },
-    "VehicleSeat": { "Sit": { "parameters": { "humanoid": "Humanoid" } } },
+    "VehicleSeat": {
+      "Sit": { "parameters": { "humanoid": "Humanoid" } },
+      "Occupant": { "type": "Humanoid?" }
+    },
     "AssetService": {
-      "CreatePlaceInPlayerInventoryAsync": { "parameters": { "player": "Player" } }
+      "CreatePlaceInPlayerInventoryAsync": { "parameters": { "player": "Player" } },
+      "CreateDecalAsync": {
+        "parameters": {
+          "content": "{ TextureContent: Content?, NormalMapContent: Content?, MetalnessMapContent: Content?, RoughnessMapContent: Content? }"
+        }
+      },
+      "CreateEditableImageAsync": { "returns": ["EditableImage?"] },
+      "CreateEditableMeshAsync": {
+        "parameters": { "editableMeshOptions": "{ FixedSize: boolean? }?" },
+        "returns": ["EditableMesh?"]
+      },
+      "CreateMeshPartAsync": {
+        "parameters": {
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity? }?"
+        }
+      },
+      "PromptImportAnimationClipFromVideoAsync": {
+        "parameters": { "progressCallback": "(status: Enum.AnimationClipFromVideoStatus) -> ()" },
+        "returns": ["Enum.AnimationClipFromVideoStatus", "AnimationClip?"]
+      },
+      "SavePlaceAsync": {
+        "parameters": { "requestParameters": "{ SaveWithoutPublish: boolean?, PlaceId: number? }?" }
+      },
+      "CreateEditableImage": {
+        "parameters": { "editableImageOptions": "{ Size: Vector2? }?" },
+        "returns": ["EditableImage?"]
+      },
+      "CreateEditableMesh": { "returns": ["EditableMesh?"] },
+      "GetComposedDecalLayers": {
+        "returns": [
+          "{ { ColorMap: Content?, NormalMap: Content?, MetalnessMap: Content?, RoughnessMap: Content?, EmissiveMap: Content?, UVScale: Vector2?, UVOffset: Vector2? } }"
+        ]
+      },
+      "ComposeDecalAsync": {
+        "parameters": {
+          "layers": "{ { ColorMap: Content, RoughnessMap: Content?, MetalnessMap: Content?, NormalMap: Content?, EmissiveMap: Content?, UVScale: Vector2?, UVOffset: Vector2? } }"
+        }
+      },
+      "CreateAssetAsync": {
+        "parameters": {
+          "requestParameters": "{ Name: string?, Description: string?, CreatorId: number?, CreatorType: Enum.AssetCreatorType?, IsPackage: boolean? }?"
+        },
+        "returns": ["Enum.CreateAssetResult", "number?"]
+      },
+      "CreateAssetVersionAsync": {
+        "parameters": {
+          "requestParameters": "{ Name: string?, Description: string?, CreatorId: number?, CreatorType: Enum.AssetCreatorType?, IsPackage: boolean? }?"
+        },
+        "returns": ["Enum.CreateAssetResult", "number?"]
+      },
+      "CreateDataModelContentAsync": { "returns": ["Enum.CreateContentResult", "Content"] },
+      "CreateSurfaceAppearanceAsync": {
+        "parameters": {
+          "content": "{ ColorMap: Content?, MetalnessMap: Content?, NormalMap: Content?, RoughnessMap: Content?, EmissiveMask: Content? }"
+        }
+      },
+      "GetAssetIdsForPackage": { "returns": ["{ number }"] },
+      "GetAssetIdsForPackageAsync": { "returns": ["{ number }"] },
+      "GetAudioMetadataAsync": {
+        "parameters": { "idList": "{ number | string }" },
+        "returns": [
+          "{ { AssetId: string, Title: string?, Artist: string?, Duration: number?, AudioType: Enum.AudioSubType? } }"
+        ]
+      },
+      "GetBundleDetailsAsync": {
+        "returns": [
+          "{ Id: number, Name: string, Description: string, BundleType: string, Items: { { Id: number, Name: string, Type: string, AssetType: string, SupportsHeadShapes: boolean? } } }"
+        ]
+      },
+      "GetGamePlacesAsync": { "returns": ["StandardPages"] },
+      "LoadAssetAsync": { "returns": ["Model"] },
+      "PromptCreatePlatformContentAsync": {
+        "returns": ["Enum.PromptCreatePlatformContentResult", "number?"]
+      }
     },
     "LocalizationService": {
       "GetTranslatorForPlayer": { "returns": ["Translator"], "parameters": { "player": "Player" } },
@@ -161,74 +314,130 @@
         "returns": ["Translator"],
         "parameters": { "player": "Player" }
       },
-      "GetTranslatorForLocaleAsync": { "returns": ["Translator"] }
+      "GetTranslatorForLocaleAsync": { "returns": ["Translator"] },
+      "GetCorescriptLocalizations": { "returns": ["{ LocalizationTable }"] },
+      "GetTableEntries": { "returns": ["{ { any } }"] }
     },
-    "LocalizationTable": { "GetTranslator": { "returns": ["Translator"] } },
-    "Animator": {
-      "LoadAnimation": {
-        "returns": ["AnimationTrack"],
-        "parameters": { "animation": "Animation" }
+    "LocalizationTable": {
+      "GetTranslator": { "returns": ["Translator"] },
+      "GetEntries": {
+        "returns": [
+          "{ { Key: string?, Source: string, Context: string, Example: string?, Values: { [string]: string } } }"
+        ]
       },
-      "AnimationPlayed": { "parameters": { "animationTrack": "AnimationTrack" } },
-      "GetPlayingAnimationTracks": { "returns": ["{ AnimationTrack }"] }
+      "SetEntries": {
+        "parameters": {
+          "entries": "{ { Key: string?, Source: string, Context: string, Example: string?, Values: { [string]: string } } }"
+        }
+      }
+    },
+    "Animator": {
+      "GetPlayingAnimationTracks": { "returns": ["{ AnimationTrack }"] },
+      "ApplyJointVelocities": { "parameters": { "motors": "{ Motor6D }" } }
     },
     "TeleportService": {
-      "SetTeleportGui": { "parameters": { "gui": "GuiObject" } },
-      "GetArrivingTeleportGui": { "returns": ["ScreenGui"] }
+      "SetTeleportGui": { "parameters": { "gui": "ScreenGui" } },
+      "GetArrivingTeleportGui": { "returns": ["ScreenGui"] },
+      "ReserveServerAsync": { "returns": ["string", "string"] },
+      "GetLocalPlayerTeleportData": { "returns": ["TeleportData?"] },
+      "GetPlayerPlaceInstanceAsync": {
+        "parameters": { "userId": "number" },
+        "returns": ["boolean", "string", "number", "string"]
+      },
+      "Teleport": { "parameters": { "player": "Player?", "teleportData": "TeleportData?" } },
+      "TeleportAsync": {
+        "parameters": { "teleportOptions": "TeleportOptions?" },
+        "returns": ["TeleportAsyncResult?"]
+      },
+      "TeleportPartyAsync": {
+        "parameters": { "players": "{ Player }", "teleportData": "TeleportData?" }
+      },
+      "TeleportToPlaceInstance": {
+        "parameters": { "player": "Player?", "teleportData": "TeleportData?" }
+      },
+      "TeleportToPrivateServer": {
+        "parameters": { "players": "{ Player }", "teleportData": "TeleportData?" }
+      },
+      "TeleportToSpawnByName": {
+        "parameters": { "player": "Player?", "teleportData": "TeleportData?" }
+      },
+      "ReserveServer": { "returns": ["string", "string"] },
+      "TeleportInitFailed": {
+        "parameters": { "player": "Player", "teleportOptions": "TeleportOptions" }
+      }
     },
     "SoundService": {
       "PlayLocalSound": { "parameters": { "sound": "Sound" } },
-      "GetListener": { "returns": ["Enum.ListenerType", "any"] }
+      "GetListener": { "returns": ["Enum.ListenerType", "(CFrame | BasePart)?"] },
+      "SetListener": { "parameters": { "listener": "...(BasePart | CFrame)?" } }
     },
     "Chat": {
-      "FilterStringAsync": { "parameters": { "playerTo": "Player", "playerFrom": "Player" } },
-      "FilterStringForBroadcast": { "parameters": { "playerFrom": "Player" } },
-      "Chatted": { "parameters": { "part": "BasePart" } }
+      "SetBubbleChatSettings": { "parameters": { "settings": "{ [string]: any }" } }
     },
     "Pose": {
       "AddSubPose": { "parameters": { "pose": "Pose" } },
       "RemoveSubPose": { "parameters": { "pose": "Pose" } }
     },
-    "PolicyService": { "GetPolicyInfoForPlayerAsync": { "parameters": { "player": "Player" } } },
+    "PolicyService": {
+      "GetPolicyInfoForPlayerAsync": {
+        "parameters": { "player": "Player" },
+        "returns": [
+          "{ AreAdsAllowed: boolean, ArePaidRandomItemsRestricted: boolean, IsContentSharingAllowed: boolean, IsEligibleToPurchaseCommerceProduct: boolean, IsEligibleToPurchaseSubscription: boolean, IsPaidItemTradingAllowed: boolean, IsPhotoToAvatarAllowed: boolean, IsSubjectToChinaPolicies: boolean, AllowedExternalLinkReferences: { any }, IsEndlessContentLoadAllowed: boolean, IsEndlessContentAutoplayAllowed: boolean }"
+        ]
+      }
+    },
     "GuiService": {
       "InspectPlayerFromHumanoidDescription": {
         "parameters": { "humanoidDescription": "HumanoidDescription" }
       },
-      "GetGuiInset": { "returns": ["Vector2", "Vector2"] }
+      "GetGuiInset": { "returns": ["Vector2", "Vector2"] },
+      "AddSelectionParent": { "parameters": { "selectionParent": "GuiObject" } },
+      "AddSelectionTuple": { "parameters": { "selections": "...GuiObject" } }
     },
     "Humanoid": {
       "MoveTo": { "parameters": { "part": "BasePart" } },
-      "ApplyDescription": { "parameters": { "humanoidDescription": "HumanoidDescription" } },
-      "GetAppliedDescription": { "returns": ["HumanoidDescription"] },
       "EquipTool": { "parameters": { "tool": "Tool" } },
       "GetBodyPartR15": { "parameters": { "part": "BasePart" } },
-      "ReplaceBodyPartR15": { "parameters": { "part": "BasePart" } },
       "AddAccessory": { "parameters": { "accessory": "Accessory" } },
-      "LoadAnimation": { "parameters": { "animation": "Animation" } },
       "GetLimb": { "parameters": { "part": "BasePart" } },
-      "AnimationPlayed": { "parameters": { "animationTrack": "AnimationTrack" } },
-      "Seated": { "parameters": { "currentSeatPart": "Seat" } },
-      "Touched": { "parameters": { "touchingPart": "BasePart", "humanoidPart": "BasePart" } },
-      "GetPlayingAnimationTracks": { "returns": ["{ AnimationTrack }"] }
+      "Seated": { "parameters": { "currentSeatPart": "(Seat | VehicleSeat)?" } },
+      "GetPlayingAnimationTracks": { "returns": ["{ AnimationTrack }"] },
+      "GetStatuses": { "returns": ["{ string }"] },
+      "RootPart": { "type": "BasePart?" },
+      "SeatPart": { "type": "Seat | VehicleSeat | nil" },
+      "GetAccessories": { "returns": ["{ Accessory }"] }
     },
-    "Seat": { "Sit": { "parameters": { "humanoid": "Humanoid" } } },
+    "Seat": {
+      "Sit": { "parameters": { "humanoid": "Humanoid" } },
+      "Occupant": { "type": "Humanoid?" }
+    },
     "BasePart": {
-      "CanCollideWith": { "parameters": { "part": "BasePart" } },
-      "SetNetworkOwner": { "parameters": { "playerInstance": "Player" } },
       "GetRootPart": { "returns": ["BasePart"] },
-      "TouchEnded": { "parameters": { "otherPart": "BasePart" } },
-      "Touched": { "parameters": { "otherPart": "BasePart" } },
-      "CanSetNetworkOwnership": { "returns": ["boolean", "string"] }
+      "CanSetNetworkOwnership": { "returns": ["boolean", "string?"] },
+      "AssemblyRootPart": { "type": "BasePart?" },
+      "BindToCollisionSummaries": {
+        "parameters": {
+          "callback": "(summaries: { { Time: number, Part0: BasePart, Part1: BasePart, Point: Vector3, Normal: Vector3, RelativeVelocity: Vector3, Area: number } }) -> ()"
+        }
+      },
+      "GetJoints": { "returns": ["{ JointInstance | Constraint }"] },
+      "GetNoCollisionConstraints": { "returns": ["{ NoCollisionConstraint }"] },
+      "IntersectAsync": {
+        "parameters": { "parts": "{ BasePart }" },
+        "returns": ["IntersectOperation"]
+      },
+      "CustomPhysicalProperties": { "type": "PhysicalProperties?" },
+      "GetNetworkOwner": { "returns": ["Player?"] },
+      "GetTouchingParts": { "returns": ["{ BasePart }"] },
+      "SubtractAsync": { "parameters": { "parts": "{ BasePart }" }, "returns": ["UnionOperation"] },
+      "UnionAsync": { "parameters": { "parts": "{ BasePart }" }, "returns": ["UnionOperation"] }
     },
     "Keyframe": {
-      "RemoveMarker": { "parameters": { "market": "KeyframeMarker" } },
       "AddMarker": { "parameters": { "marker": "KeyframeMarker" } },
       "AddPose": { "parameters": { "pose": "Pose" } },
       "RemovePose": { "parameters": { "pose": "Pose" } }
     },
     "AnimationController": {
-      "LoadAnimation": { "parameters": { "animation": "Animation" } },
-      "AnimationPlayed": { "parameters": { "animationTrack": "AnimationTrack" } },
       "GetPlayingAnimationTracks": { "returns": ["{ AnimationTrack }"] }
     },
     "MarketplaceService": {
@@ -237,10 +446,7 @@
       "PromptPremiumPurchase": { "parameters": { "player": "Player" } },
       "PlayerOwnsAsset": { "parameters": { "player": "Player" } },
       "PromptGamePassPurchase": { "parameters": { "player": "Player" } },
-      "PromptSubscriptionPurchase": { "parameters": { "player": "Player" } },
-      "PromptSubscriptionPurchaseRequested": { "parameters": { "player": "Player" } },
       "PromptGamePassPurchaseRequested": { "parameters": { "player": "Player" } },
-      "PromptSubscriptionPurchaseFinished": { "parameters": { "player": "Player" } },
       "PromptProductPurchaseRequested": { "parameters": { "player": "Player" } },
       "PromptGamePassPurchaseFinished": { "parameters": { "player": "Player" } },
       "PromptBundlePurchase": { "parameters": { "player": "Player" } },
@@ -255,42 +461,104 @@
       "RecommendTopProductsAsync": {
         "returns": ["RankedItemArray"],
         "parameters": { "infoTypes": "InfoTypeArray" }
+      },
+      "GetRobloxSubscriptionDetailsAsync": {
+        "returns": ["{ IsSubscribed: boolean, IsOriginExperience: boolean, StartTime: DateTime? }"]
+      },
+      "GetSubscriptionProductInfoAsync": {
+        "returns": [
+          "{ Name: string, Description: string, IconImageAssetId: number, SubscriptionPeriod: Enum.SubscriptionPeriod, DisplayPrice: string, DisplaySubscriptionPeriod: string, SubscriptionProviderName: string, IsForSale: boolean, PriceTier: number, PriceInRobux: number }"
+        ]
+      },
+      "GetUserSubscriptionDetailsAsync": {
+        "returns": [
+          "{ SubscriptionState: Enum.SubscriptionState, NextRenewTime: DateTime?, ExpireTime: DateTime?, ExpirationDetails: { ExpirationReason: Enum.SubscriptionExpirationReason }? }"
+        ]
+      },
+      "GetUserSubscriptionPaymentHistoryAsync": {
+        "returns": [
+          "{ { CycleStartTime: DateTime, CycleEndTime: DateTime, PaymentStatus: Enum.SubscriptionPaymentStatus } }"
+        ]
+      },
+      "GetUserSubscriptionStatusAsync": {
+        "returns": ["{ IsSubscribed: boolean, IsRenewing: boolean }"]
+      },
+      "ProcessReceipt": {
+        "parameters": {
+          "receiptInfo": "{ PurchaseId: any, PlayerId: number, ProductId: number, PlaceIdWherePurchased: number, CurrencySpent: number, CurrencyType: Enum.CurrencyType, ProductPurchaseChannel: Enum.ProductPurchaseChannel }"
+        }
+      },
+      "PlayerOwnsAssetAsync": { "parameters": { "player": "Player" } },
+      "PromptBulkPurchaseFinished": {
+        "parameters": {
+          "player": "Player",
+          "results": "{ RobuxSpent: number, Items: { { type: Enum.MarketplaceProductType, id: string, status: Enum.MarketplaceItemPurchaseStatus } } }"
+        }
+      },
+      "PromptBundlePurchaseFinished": { "parameters": { "player": "Player" } },
+      "BindReceiptHandler": {
+        "parameters": {
+          "handler": "(receiptInfo: { PurchaseId: string, PlayerId: number, PlaceIdWherePurchased: number, ReceiptType: Enum.ReceiptType, ProductId: number?, CurrencyType: Enum.CurrencyType?, CurrencySpent: number, TransferRequestId: string? }) -> Enum.ReceiptDecision",
+          "filter": "{ number }?"
+        }
+      },
+      "PromptBulkPurchase": {
+        "parameters": {
+          "lineItems": "{ { Type: Enum.MarketplaceProductType, Id: string, PurchaseOptions: { { Type: Enum.PurchaseOption, Value: number? } }? } }"
+        }
+      },
+      "GetProductInfoAsync": {
+        "returns": [
+          "{ Name: string, Description: string?, PriceInRobux: number?, UserBasePriceInRobux: number?, PriceDiscountDetails: { { Type: string, AmountInRobux: number, Percent: number } }?, ProductId: number?, ProductType: string?, Created: string?, Updated: string?, ContentRatingTypeId: number?, MinimumMembershipLevel: number?, IsPublicDomain: boolean?, TargetId: number?, Creator: { CreatorType: \"User\" | \"Group\", CreatorTargetId: any, HasVerifiedBadge: boolean, Name: string, Id: any }?, AssetId: number?, AssetTypeId: number?, IconImageAssetId: number?, IsForSale: boolean?, IsLimited: boolean?, IsLimitedUnique: boolean?, IsNew: boolean?, Remaining: number?, Sales: number?, CollectibleItemId: string?, CollectibleProductId: string?, CollectiblesItemDetails: { CollectibleLowestAvailableResaleItemInstanceId: any, CollectibleLowestAvailableResaleProductId: any, CollectibleLowestResalePrice: number, IsForSale: boolean, IsLimited: boolean, TotalQuantity: number }?, CanBeSoldInThisGame: boolean?, SaleLocation: { SaleLocationType: number, UniverseIds: { any } }?, TimedOptions: { any }? }"
+        ]
       }
     },
-    "GuiButton": { "Activated": { "parameters": { "inputObject": "InputObject" } } },
-    "Tool": { "Equipped": { "parameters": { "mouse": "Mouse" } } },
     "UserInputService": {
-      "TouchMoved": { "parameters": { "touch": "InputObject" } },
-      "TextBoxFocusReleased": { "parameters": { "textboxReleased": "TextBox" } },
-      "TextBoxFocused": { "parameters": { "textboxFocused": "TextBox" } },
-      "InputChanged": { "parameters": { "input": "InputObject" } },
-      "InputEnded": { "parameters": { "input": "InputObject" } },
-      "TouchEnded": { "parameters": { "touch": "InputObject" } },
-      "InputBegan": { "parameters": { "input": "InputObject" } },
-      "TouchStarted": { "parameters": { "touch": "InputObject" } },
-      "GetDeviceRotation": { "returns": ["number", "CFrame"] },
+      "GetDeviceRotation": { "returns": ["InputObject", "CFrame"] },
       "TouchLongPress": { "parameters": { "touchPositions": "{ Vector2 }" } },
       "TouchPan": { "parameters": { "touchPositions": "{ Vector2 }" } },
       "TouchPinch": { "parameters": { "touchPositions": "{ Vector2 }" } },
       "TouchRotate": { "parameters": { "touchPositions": "{ Vector2 }" } },
-      "TouchTap": { "parameters": { "touchPositions": "{ Vector2 }" } }
+      "TouchTap": { "parameters": { "touchPositions": "{ Vector2 }" } },
+      "CreateVirtualInput": {
+        "parameters": { "target": "LayerCollector?" },
+        "returns": ["VirtualInput"]
+      },
+      "GetFocusedTextBox": { "returns": ["TextBox?"] },
+      "GetConnectedGamepads": { "returns": ["{ Enum.UserInputType }"] },
+      "GetNavigationGamepads": { "returns": ["{ Enum.UserInputType }"] },
+      "GetSupportedGamepadKeyCodes": { "returns": ["{ Enum.KeyCode }"] }
     },
-    "Explosion": { "Hit": { "parameters": { "part": "BasePart" } } },
     "ContextActionService": {
       "LocalToolEquipped": { "parameters": { "toolEquipped": "Tool" } },
       "LocalToolUnequipped": { "parameters": { "toolUnequipped": "Tool" } },
-      "GetButton": { "returns": ["ImageButton"] }
-    },
-    "ClickDetector": {
-      "MouseHoverEnter": { "parameters": { "playerWhoHovered": "Player" } },
-      "MouseHoverLeave": { "parameters": { "playerWhoHovered": "Player" } },
-      "RightMouseClick": { "parameters": { "playerWhoClicked": "Player" } },
-      "MouseClick": { "parameters": { "playerWhoClicked": "Player" } }
+      "GetButton": { "returns": ["ImageButton?"] },
+      "BindActivate": { "parameters": { "keyCodesForActivation": "...Enum.KeyCode" } },
+      "GetAllBoundActionInfo": {
+        "returns": [
+          "{ [string]: { stackOrder: number, priorityLevel: number, createTouchButton: boolean, inputTypes: { any }, description: string?, title: string?, image: string? } }"
+        ]
+      },
+      "GetBoundActionInfo": {
+        "returns": [
+          "{ stackOrder: number, priorityLevel: number, createTouchButton: boolean, inputTypes: { any }, description: string?, title: string?, image: string? }"
+        ]
+      },
+      "GetCurrentLocalToolIcon": { "returns": ["string?"] },
+      "BindAction": {
+        "parameters": {
+          "functionToBind": "(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject) -> Enum.ContextActionResult?",
+          "inputTypes": "...(Enum.UserInputType | Enum.KeyCode | Enum.PlayerActions)"
+        }
+      },
+      "BindActionAtPriority": {
+        "parameters": {
+          "functionToBind": "(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject) -> Enum.ContextActionResult?",
+          "inputTypes": "...(Enum.UserInputType | Enum.KeyCode | Enum.PlayerActions)"
+        }
+      }
     },
     "GuiObject": {
-      "InputChanged": { "parameters": { "input": "InputObject" } },
-      "InputEnded": { "parameters": { "input": "InputObject" } },
-      "InputBegan": { "parameters": { "input": "InputObject" } },
       "TouchLongPress": { "parameters": { "touchPositions": "{ Vector2 }" } },
       "TouchPan": { "parameters": { "touchPositions": "{ Vector2 }" } },
       "TouchPinch": { "parameters": { "touchPositions": "{ Vector2 }" } },
@@ -303,30 +571,34 @@
       },
       "GetCurrentPlayers": { "returns": ["{ Player }"] }
     },
-    "TextBox": { "FocusLost": { "parameters": { "inputThatCausedFocusLoss": "InputObject" } } },
-    "Team": {
-      "PlayerRemoved": { "parameters": { "player": "Player" } },
-      "PlayerAdded": { "parameters": { "player": "Player" } }
-    },
     "Camera": {
       "WorldToScreenPoint": { "returns": ["Vector3", "boolean"] },
-      "WorldToViewportPoint": { "returns": ["Vector3", "boolean"] }
+      "WorldToViewportPoint": { "returns": ["Vector3", "boolean"] },
+      "CameraSubject": { "type": "Humanoid | BasePart | nil" },
+      "GetPartsObscuringTarget": {
+        "parameters": { "castPoints": "{ Vector3 }" },
+        "returns": ["{ BasePart }"]
+      }
     },
     "WorldRoot": {
-      "FindPartOnRay": { "returns": ["BasePart", "Vector3", "Vector3", "Enum.Material"] },
+      "FindPartOnRay": { "returns": ["BasePart?", "Vector3", "Vector3", "Enum.Material"] },
       "FindPartOnRayWithIgnoreList": {
         "returns": ["BasePart", "Vector3", "Vector3", "Enum.Material"]
       },
       "findPartOnRay": { "returns": ["BasePart", "Vector3", "Vector3", "Enum.Material"] },
-      "FindPartsInRegion3": { "returns": ["{ BasePart }"] },
-      "FindPartsInRegion3WithIgnoreList": { "returns": ["{ BasePart }"] },
-      "FindPartsInRegion3WithWhiteList": { "returns": ["{ BasePart }"] },
       "FindPartOnRayWithWhitelist": {
         "returns": ["BasePart", "Vector3", "Vector3", "Enum.Material"]
-      }
+      },
+      "GetRegisteredCollisionGroups": { "returns": ["{ { mask: number, name: string } }"] },
+      "ArePartsTouchingOthers": { "parameters": { "partList": "{ BasePart }" } },
+      "BulkMoveTo": { "parameters": { "partList": "{ BasePart }", "cframeList": "{ CFrame }" } }
     },
-    "DataStoreKeyInfo": { "GetUserIds": { "returns": ["{ number }"] } },
-    "DataStoreService": { "GetDataStore": { "returns": ["DataStore"] } },
+    "DataStoreKeyInfo": {
+      "GetUserIds": { "returns": ["{ number }"] }
+    },
+    "DataStoreService": {
+      "GetDataStore": { "returns": ["DataStore"], "parameters": { "options": "DataStoreOptions?" } }
+    },
     "ReflectionService": {
       "GetClass": {
         "returns": ["ReflectedClassOrNil"],
@@ -337,11 +609,11 @@
         "parameters": { "filter": "ReflectionClassFilter?" }
       },
       "GetEventsOfClass": {
-        "returns": ["{ ReflectedEvent }"],
+        "returns": ["{ ReflectedEvent }?"],
         "parameters": { "filter": "ReflectionMemberFilter?" }
       },
       "GetMethodsOfClass": {
-        "returns": ["{ ReflectedMethod }"],
+        "returns": ["{ ReflectedMethod }?"],
         "parameters": { "filter": "ReflectionMemberFilter?" }
       },
       "GetPropertiesOfClass": {
@@ -351,42 +623,1039 @@
       "GetPropertyNames": { "returns": ["{ string }"], "parameters": { "className": "string" } }
     },
     "EditableImage": {
-      "DrawImageProjected": {
-        "parameters": { "projection": "ProjectionParams", "brushConfig": "BrushConfig" }
+      "DrawImageTransformed": {
+        "parameters": {
+          "options": "{ CombineType: Enum.ImageCombineType?, SamplingMode: Enum.ResamplerMode?, PivotPoint: Vector2?, AlphaBlendType: Enum.ImageAlphaType? }?"
+        }
       }
     },
     "RecommendationService": {
-      "GenerateItemListAsync": {
-        "parameters": {
-          "generateRecommendationItemListRequest": "GenerateRecommendationItemListRequest"
-        }
-      },
       "GetRecommendationItemAsync": { "returns": ["RecommendationItem"] },
-      "LogActionEvent": {
-        "parameters": { "actionEventDetails": "RecommendationActionEventDetails?" }
-      },
-      "LogImpressionEvent": {
-        "parameters": { "impressionEventDetails": "RecommendationImpressionEventDetails?" }
-      },
       "RegisterItemAsync": {
         "returns": ["RegisterRecommendationItemResponse"],
         "parameters": { "registerRecommendationItemsRequest": "RegisterRecommendationItemRequest" }
-      },
-      "UpdateItemAsync": {
-        "parameters": { "updateRecommendationItemRequest": "UpdateRecommendationItemRequest" }
       }
     },
     "ModerationService": {
-      "CreateReviewableContentAsync": {
-        "parameters": { "config": "CreateReviewableContentParams" }
-      },
       "InternalRequestReviewableContentReviewAsync": {
         "parameters": { "config": "RequestReviewableContentReviewParams" }
+      },
+      "BindReviewableContentEventProcessor": {
+        "parameters": { "callback": "(event: ReviewableContentEvent) -> boolean?" }
       }
     },
     "KeyframeSequenceProvider": {
       "RegisterKeyframeSequence": { "parameters": { "keyframeSequence": "KeyframeSequence" } },
-      "RegisterActiveKeyframeSequence": { "parameters": { "keyframeSequence": "KeyframeSequence" } }
+      "RegisterActiveKeyframeSequence": {
+        "parameters": { "keyframeSequence": "KeyframeSequence" }
+      },
+      "GetAnimations": { "returns": ["InventoryPages"] },
+      "GetAnimationsAsync": { "returns": ["InventoryPages"] },
+      "GetKeyframeSequenceAsync": { "returns": ["KeyframeSequence"] }
+    },
+    "DateTime": {
+      "ToUniversalTime": {
+        "returns": [
+          "{ Year: number, Month: number, Day: number, Hour: number, Minute: number, Second: number, Millisecond: number }"
+        ]
+      },
+      "ToLocalTime": {
+        "returns": [
+          "{ Year: number, Month: number, Day: number, Hour: number, Minute: number, Second: number, Millisecond: number }"
+        ]
+      }
+    },
+    "EditableMesh": {
+      "BatchSetValues": {
+        "parameters": { "values": "({ Vector3 } | { Vector2 } | { Color3 } | { number })?" }
+      },
+      "FindClosestPointOnSurface": {
+        "returns": ["number", "Vector3", "any", "number", "number", "number"]
+      },
+      "FindVerticesWithinSphere": { "returns": ["{ number }"] },
+      "GetAdjacentFaces": { "returns": ["{ number }"] },
+      "GetAdjacentVertices": { "returns": ["{ number }"] },
+      "GetBones": { "returns": ["{ number }"] },
+      "GetColors": { "returns": ["{ number }"] },
+      "GetFaceColors": { "returns": ["{ number }"] },
+      "GetFaceNormals": { "returns": ["{ number }"] },
+      "GetFaceUVs": { "returns": ["{ number }"] },
+      "GetFaceVertices": { "returns": ["{ number }"] },
+      "GetFaces": { "returns": ["{ number }"] },
+      "GetFacesWithAttribute": { "returns": ["{ number }"] },
+      "GetFacesWithColor": { "returns": ["{ number }"] },
+      "GetFacesWithNormal": { "returns": ["{ number }"] },
+      "GetFacesWithUV": { "returns": ["{ number }"] },
+      "GetFacsCorrectivePose": {
+        "parameters": { "actions": "{ Enum.FacsActionUnit }" },
+        "returns": ["{ number }", "{ CFrame }"]
+      },
+      "GetFacsCorrectivePoses": { "returns": ["{ { Enum.FacsActionUnit } }"] },
+      "GetFacsPose": { "returns": ["{ number }", "{ CFrame }"] },
+      "GetFacsPoses": { "returns": ["{ Enum.FacsActionUnit }"] },
+      "GetNormals": { "returns": ["{ number }"] },
+      "GetUVs": { "returns": ["{ number }"] },
+      "GetVertexBoneWeights": { "returns": ["{ number }"] },
+      "AddBone": {
+        "parameters": {
+          "boneProperties": "{ Name: string, ParentId: number?, CFrame: CFrame, Virtual: boolean }"
+        }
+      },
+      "SetFaceVertices": { "parameters": { "ids": "{ number }" } },
+      "SetFacsCorrectivePose": {
+        "parameters": {
+          "actions": "{ Enum.FacsActionUnit }",
+          "boneIds": "{ number }",
+          "cframes": "{ CFrame }"
+        }
+      },
+      "SetFacsPose": { "parameters": { "boneIds": "{ number }", "cframes": "{ CFrame }" } },
+      "SetVertexBoneWeights": { "parameters": { "boneWeights": "{ number }" } },
+      "SetVertexBones": { "parameters": { "boneIDs": "{ number }" } },
+      "GetVerticesWithNormal": { "returns": ["{ number }"] },
+      "GetVerticesWithUV": { "returns": ["{ number }"] },
+      "MergeVertices": { "returns": ["{ [number]: number }"] },
+      "RemoveUnused": { "returns": ["{ number }"] },
+      "SetFaceColors": { "parameters": { "ids": "{ number }" } },
+      "SetFaceNormals": { "parameters": { "ids": "{ number }" } },
+      "SetFaceUVs": { "parameters": { "ids": "{ number }" } },
+      "AddFace": { "parameters": { "vertexIds": "...number" } },
+      "BatchGetFaceAttributes": {
+        "parameters": { "faceIds": "{ number }" },
+        "returns": ["{ { number } }"]
+      },
+      "BatchGetValues": {
+        "parameters": { "ids": "{ number }" },
+        "returns": ["{ Vector3 } | { Vector2 } | { Color3 }", "{ number }?"]
+      },
+      "BatchGetVertexAttributes": {
+        "parameters": { "vertexIds": "{ number }" },
+        "returns": ["{ { number } }"]
+      },
+      "BatchGetVertexFaceAttributes": {
+        "parameters": { "vertexIds": "{ number }", "faceIds": "{ number }" },
+        "returns": ["{ number }"]
+      },
+      "BatchRemove": { "parameters": { "ids": "{ number }" } },
+      "BatchSetFaceAttributes": {
+        "parameters": { "faceIds": "{ number }", "attrIdArrays": "{ { number } }" }
+      },
+      "GetVertexBones": { "returns": ["{ number }"] },
+      "GetVertexColors": { "returns": ["{ number }"] },
+      "GetVertexFaces": { "returns": ["{ number }"] },
+      "GetVertexNormals": { "returns": ["{ number }"] },
+      "GetVertexUVs": { "returns": ["{ number }"] },
+      "GetVertices": { "returns": ["{ number }"] },
+      "GetVerticesWithAttribute": { "returns": ["{ number }"] },
+      "GetVerticesWithColor": { "returns": ["{ number }"] }
+    },
+    "AccessoryDescription": {
+      "GetAppliedInstance": { "returns": ["Accessory"] }
+    },
+    "AnimationNodeDefinition": {
+      "SetOrderedInputPinNames": { "parameters": { "pins": "{ string }" } },
+      "GetOrderedInputPinNames": { "returns": ["{ string }"] }
+    },
+    "AdService": {
+      "RegisterImpressionSource": { "parameters": { "instance": "Part" } },
+      "RegisterAdOpportunityAsync": { "parameters": { "instance": "GuiButton" } }
+    },
+    "AnalyticsService": {
+      "FireCustomEvent": {
+        "parameters": { "player": "Player?", "customData": "(string | number | { [any]: any })?" }
+      },
+      "FireEvent": { "parameters": { "value": "string | { [any]: any }" } },
+      "FireInGameEconomyEvent": {
+        "parameters": {
+          "player": "Player",
+          "location": "{ [string]: string }",
+          "customData": "(string | number | { [any]: any })?"
+        }
+      },
+      "FireLogEvent": {
+        "parameters": {
+          "player": "Player?",
+          "debugInfo": "{ errorCode: string?, stackTrace: string?, [string]: any }?",
+          "customData": "(string | number | { [any]: any })?"
+        }
+      },
+      "FirePlayerProgressionEvent": {
+        "parameters": {
+          "player": "Player",
+          "location": "{ [string]: string }",
+          "statistics": "{ [string]: number }?",
+          "customData": "(string | number | { [any]: any })?"
+        }
+      },
+      "GetPlayerSegmentsAsync": {
+        "returns": [
+          "{ HasData: boolean, ActivePayerStatus: Enum.ActivePayerStatus, WhenUserFirstPlayed: Enum.WhenUserFirstPlayed, PlatformSpenderStatus: Enum.PlayerPlatformSpenderStatus, ExperienceActivationStatus: Enum.ExperienceActivationStatus, EngagementLevel: Enum.EngagementLevel, PlatformActivationStatus: Enum.PlayerPlatformActivationStatus, UserNewReturningStatus: Enum.UserNewReturningStatus, UserAcquisitionSource: Enum.UserAcquisitionSource }"
+        ]
+      }
+    },
+    "AnimationClipProvider": {
+      "GetAnimations": { "returns": ["InventoryPages"] },
+      "GetAnimationsAsync": { "returns": ["InventoryPages"] }
+    },
+    "BadgeService": {
+      "GetUserBadgesAsync": {
+        "parameters": { "userId": "User", "badgeIds": "{ number }" },
+        "returns": ["{ { BadgeId: number, AwardedDate: DateTime } }"]
+      },
+      "CheckUserBadgesAsync": {
+        "parameters": { "badgeIds": "{ number }" },
+        "returns": ["{ number }"]
+      },
+      "GetBadgeInfoAsync": {
+        "returns": [
+          "{ Name: string, Description: string, IconImageId: number, IsEnabled: boolean, AwardCount: number, PastDayAwardCount: number, Rarity: number }"
+        ]
+      }
+    },
+    "AvatarCreationService": {
+      "PromptCreateAvatarAssetAsync": { "returns": ["Enum.PromptCreateAssetResult", "string"] },
+      "PromptCreateAvatarAsync": {
+        "returns": ["Enum.PromptCreateAvatarResult", "string", "string?"]
+      },
+      "PromptCreateMakeupAsync": {
+        "parameters": {
+          "makeupAssetEntries": "{ { TokenId: string, Instance: Instance, AvatarAssetType: Enum.AvatarAssetType, SortOrder: number } }"
+        },
+        "returns": [
+          "Enum.PromptCreateOutfitResult",
+          "string?",
+          "{ { Result: Enum.PromptCreateAssetResult, AssetId: string? } }?"
+        ]
+      },
+      "RequestAvatarGenerationSessionAsync": {
+        "parameters": {
+          "callback": "(SessionInfo: { SessionId: string, Allowed2DGenerations: number, Allowed3DGenerations: number, SessionTime: number }) -> ()"
+        },
+        "returns": ["RBXScriptConnection", "number"]
+      },
+      "GetValidationRules": {
+        "returns": [
+          "{ MeshRules: { BodyPartMaxTriangles: { [Enum.AssetType]: number }, AccessoryMaxTriangles: number, MeshVertColor: Color3, CageMeshMaxDistanceFromRenderMesh: number }, TextureRules: { MaxTextureSize: number }, BodyPartRules: { [Enum.AssetType]: { Bounds: { [string]: { MinSize: Vector3, MaxSize: Vector3 } }, SubParts: { [string]: { [string]: { LowerBound: Vector3, UpperBound: Vector3 } } } } }, AccessoryRules: { [Enum.AssetType]: { Attachments: { { Size: Vector3, Offset: Vector3, Name: string } }, RigidAllowed: boolean } }, MakeupRules: { ReferenceCageMeshId: number, WrapTextureTransferUVBounds: { MinBound: Vector2, MaxBound: Vector2 }, ExcludeUVBounds: { [Enum.AssetType]: { [string]: { MinBound: Vector2, MaxBound: Vector2 } } }, IncludeUVBounds: { [Enum.AssetType]: { MinBound: Vector2, MaxBound: Vector2 } } } }"
+        ]
+      },
+      "GenerateAvatar2DPreviewAsync": {
+        "parameters": {
+          "avatarGeneration2dPreviewParams": "{ SessionId: string, FileId: string, TextPrompt: string? }",
+          "progressCallback": "((progressInfo: { Progress: number }) -> ())?"
+        }
+      },
+      "GenerateAvatarAsync": {
+        "parameters": {
+          "avatarGenerationParams": "{ SessionId: string, PreviewId: string }",
+          "progressCallback": "((progressInfo: { Progress: number }) -> ())?"
+        }
+      },
+      "GetBatchTokenDetailsAsync": {
+        "returns": [
+          "{ { Name: string, Description: string, UniverseId: number, CreatorId: number, CreatorType: Enum.CreatorType, OnSale: boolean, Price: number, OffSaleReasons: { string } } }"
+        ]
+      },
+      "ValidateUGCAccessoryAsync": { "returns": ["boolean", "{ string }?"] },
+      "ValidateUGCBodyPartAsync": { "returns": ["boolean", "{ string }?"] },
+      "ValidateUGCFullBodyAsync": { "returns": ["boolean", "{ string }?"] },
+      "AutoSetupAvatarAsync": {
+        "parameters": {
+          "player": "Player",
+          "autoSetupParams": "{ Body: Model?, Accessories: { { AccessoryType: Enum.AccessoryType, IsLayered: boolean, Instance: Model } } }",
+          "progressCallback": "((progressInfo: { Progress: number }) -> ())?"
+        }
+      }
+    },
+    "WrapTarget": {
+      "CreateTextureInCageSpaceAsync": {
+        "parameters": { "options": "{ MinUVBounds: Vector2?, MaxUVBounds: Vector2? }?" },
+        "returns": ["EditableImage?"]
+      },
+      "CreateTextureInTargetSpaceAsync": { "returns": ["EditableImage?"] }
+    },
+    "AvatarEditorService": {
+      "GetBatchItemDetails": { "returns": ["{ { [string]: any } }"] },
+      "GetBatchItemDetailsAsync": { "returns": ["{ { [string]: any } }"] },
+      "GetHeadShapesAsync": { "returns": ["{ string }"] },
+      "GetInventory": { "parameters": { "assetTypes": "{ Enum.AvatarAssetType }" } },
+      "GetInventoryAsync": { "parameters": { "assetTypes": "{ Enum.AvatarAssetType }" } },
+      "GetItemDetailsAsync": {
+        "returns": [
+          "{ Owned: boolean, IsPurchasable: boolean, ExpectedSellerId: number, CreatingUniverseId: number?, [string]: any }"
+        ]
+      },
+      "CheckApplyDefaultClothing": { "returns": ["HumanoidDescription?"] },
+      "CheckApplyDefaultClothingAsync": { "returns": ["HumanoidDescription?"] },
+      "GetAvatarRulesAsync": {
+        "returns": [
+          "{ PlayerAvatarTypes: { string }, Scales: { [string]: any }, WearableAssetTypes: { { MaxNumber: number, Id: number, Name: string } }, BodyColorsPalette: { { BrickColorId: number, HexColor: string, Name: string } }, BasicBodyColorsPalette: { { BrickColorId: number, HexColor: string, Name: string } }, MinimumDeltaEBodyColorDifference: number, ProportionsAndBodyTypeEnabledForUser: boolean, DefaultClothingAssetLists: { DefaultShirtAssetIds: { number }, DefaultPantAssetIds: { number } }, BundlesEnabledForUser: boolean, EmotesEnabledForUser: boolean }"
+        ]
+      },
+      "GetOutfitDetailsAsync": {
+        "returns": [
+          "{ Assets: { { AssetType: { Id: number, Name: string }, CurrentVersionId: number, Id: number, Name: string, SupportsHeadShapes: boolean } }, BodyColors: { HeadColor: Color3, LeftArmColor: Color3, LeftLegColor: Color3, RightArmColor: Color3, RightLegColor: Color3, TorsoColor: Color3 }, Id: any, IsEditable: boolean, Name: string, OutfitType: string, PlayerAvatarType: string, Scale: { BodyType: number, Depth: number, Head: number, Height: number, Proportion: number, Width: number } }"
+        ]
+      },
+      "GetRecommendedAssets": {
+        "returns": [
+          "{ { Item: { AssetId: number, Name: string, Price: number, PremiumPrice: number }, Creator: { CreatorId: number, CreatorType: string, Name: string }, Product: { Id: number, PriceInRobux: number, IsForSale: boolean, IsResellable: boolean, IsLimited: boolean, IsLimitedUnique: boolean, TotalPrivateSales: number, OffsaleDeadline: string, IsFree: boolean } } }"
+        ]
+      },
+      "GetRecommendedAssetsAsync": {
+        "returns": [
+          "{ { Item: { AssetId: number, Name: string, Price: number, PremiumPrice: number }, Creator: { CreatorId: number, CreatorType: string, Name: string }, Product: { Id: number, PriceInRobux: number, IsForSale: boolean, IsResellable: boolean, IsLimited: boolean, IsLimitedUnique: boolean, TotalPrivateSales: number, OffsaleDeadline: string, IsFree: boolean } } }"
+        ]
+      },
+      "GetRecommendedBundles": {
+        "returns": [
+          "{ { Id: number, Name: string, Description: string, BundleType: any, Items: { { Owned: boolean, Id: number, Name: string, Type: string, AssetType: string, SupportsHeadShapes: boolean } }, Creator: { Id: number, Name: string, Type: string }, Product: { Id: number, Type: string, IsPublicDomain: boolean, IsForSale: boolean, PriceInRobux: number, PremiumPricing: { PremiumDiscountPercentage: number, PremiumPriceInRobux: number } } } }"
+        ]
+      },
+      "GetRecommendedBundlesAsync": {
+        "returns": [
+          "{ { Id: number, Name: string, Description: string, BundleType: any, Items: { { Owned: boolean, Id: number, Name: string, Type: string, AssetType: string, SupportsHeadShapes: boolean } }, Creator: { Id: number, Name: string, Type: string }, Product: { Id: number, Type: string, IsPublicDomain: boolean, IsForSale: boolean, PriceInRobux: number, PremiumPricing: { PremiumDiscountPercentage: number, PremiumPriceInRobux: number } } } }"
+        ]
+      },
+      "PromptCreateOutfitCompleted": {
+        "parameters": { "failureType": "Enum.CreateOutfitFailure?" }
+      }
+    },
+    "CaptureService": {
+      "CaptureScreenshot": { "parameters": { "onCaptureReady": "(contentId: string) -> ()" } },
+      "PromptSaveCapturesToGallery": {
+        "parameters": {
+          "captures": "{ string | Capture }",
+          "resultCallback": "(results: { [string | Capture]: boolean }) -> ()"
+        }
+      },
+      "PromptShareCapture": {
+        "parameters": {
+          "launchData": "string?",
+          "onAcceptedCallback": "(() -> ())?",
+          "onDeniedCallback": "(() -> ())?"
+        }
+      },
+      "TakeScreenshotCaptureAsync": {
+        "parameters": {
+          "onCaptureReady": "(result: Enum.ScreenshotCaptureResult, capture: ScreenshotCapture?) -> ()"
+        }
+      },
+      "CheckUploadCaptureStatusAsync": { "returns": ["Enum.UploadCaptureResult", "number"] },
+      "ReadCapturesFromGalleryAsync": {
+        "parameters": { "captureTypeFilters": "{ Enum.CaptureType }?" },
+        "returns": ["Enum.ReadCapturesFromGalleryResult", "CapturesPages"]
+      },
+      "StartUploadCaptureAsync": { "returns": ["Enum.UploadCaptureResult", "string"] },
+      "UploadCaptureAsync": { "returns": ["Enum.UploadCaptureResult", "number"] },
+      "CaptureSaved": {
+        "parameters": { "captureInfo": "{ contentId: any, filePath: any, type: any }" }
+      },
+      "StartVideoCaptureAsync": {
+        "parameters": {
+          "onCaptureReady": "(result: Enum.VideoCaptureResult, capture: VideoCapture?) -> ()",
+          "captureParams": "CaptureParams?"
+        }
+      }
+    },
+    "DragDetector": {
+      "SetPermissionPolicyFunction": {
+        "parameters": { "function": "(player: Player, part: BasePart) -> ...any" }
+      },
+      "AddConstraintFunction": { "parameters": { "function": "(CFrame) -> CFrame" } },
+      "SetDragStyleFunction": { "parameters": { "function": "(Ray) -> CFrame?" } }
+    },
+    "CollectionService": {
+      "GetCollections": { "returns": ["{ Collection }"] },
+      "GetAllTags": { "returns": ["{ string }"] },
+      "GetTags": { "returns": ["{ string }"] },
+      "GetInstanceAddedSignal": { "returns": ["RBXScriptSignal<Instance>"] },
+      "GetInstanceRemovedSignal": { "returns": ["RBXScriptSignal<Instance>"] }
+    },
+    "CommerceService": {
+      "GetCommerceProductInfoAsync": {
+        "returns": [
+          "{ IsForSale: boolean, Item: { Name: string, Description: string, IconImageAssetId: number, DisplayPrice: string, IsPurchasable: boolean }, Benefits: any }"
+        ]
+      }
+    },
+    "CustomEvent": {
+      "GetAttachedReceivers": { "returns": ["{ CustomEventReceiver }"] }
+    },
+    "CustomEventReceiver": {
+      "Source": { "type": "CustomEvent?" }
+    },
+    "DataStoreOptions": {
+      "SetExperimentalFeatures": {
+        "parameters": { "experimentalFeatures": "{ [string]: boolean }" }
+      }
+    },
+    "DigitsRigDescription": {
+      "Index1": { "type": "(Motor6D | AnimationConstraint | Bone)?" }
+    },
+    "Dragger": {
+      "MouseDown": { "parameters": { "mousePart": "BasePart", "parts": "{ BasePart }" } }
+    },
+    "EulerRotationCurve": {
+      "GetAnglesAtTime": { "returns": ["{ number? }"] }
+    },
+    "FloatCurve": {
+      "GetKeyIndicesAtTime": { "returns": ["{ number }"] },
+      "GetKeys": { "returns": ["{ FloatCurveKey }"] },
+      "InsertKey": { "returns": ["{ boolean | number }"] },
+      "SetKeys": { "parameters": { "keys": "{ FloatCurveKey }" } }
+    },
+    "GenerationService": {
+      "GetModelGenerationStatus": {
+        "returns": [
+          "{ JobId: string, Status: \"Running\" | \"Completed\" | \"Failed\" | \"Canceled\", ModelId: any, IdempotencyKey: string?, Error: any, AssetId: any }"
+        ]
+      },
+      "GenerateMeshAsync": {
+        "parameters": { "inputs": "{ Prompt: string }", "options": "{ SuggestedSize: Vector3? }" },
+        "returns": ["any", "any"]
+      },
+      "GenerateModelAsync": { "returns": ["Model", "{ [string]: any }"] },
+      "GetGenerationDetailsAsync": { "parameters": { "input": "{ [string]: any }?" } },
+      "ListGenerationModelsAsync": {
+        "parameters": {
+          "query": "{ query: any, category: any, limit: any, cursor: any, tags: any }"
+        }
+      },
+      "SegmentMeshAsync": { "returns": ["Model", "{ UUID: any }"] },
+      "StartModelGenerationAsync": {
+        "parameters": {
+          "request": "{ ModelId: any, Input: any, IdempotencyKey: any, DisplayName: any }"
+        }
+      }
+    },
+    "ContentProvider": {
+      "PreloadAsync": {
+        "parameters": {
+          "callbackFunction": "((contentId: string, status: Enum.AssetFetchStatus) -> ())?"
+        }
+      }
+    },
+    "BillboardGui": {
+      "Adornee": { "type": "(BasePart | Attachment)?" },
+      "PlayerToHideFrom": { "type": "Player?" }
+    },
+    "SurfaceGuiBase": {
+      "Adornee": { "type": "BasePart?" }
+    },
+    "DataStore": {
+      "GetVersionAsync": { "returns": ["any", "DataStoreKeyInfo"] },
+      "GetVersionAtTimeAsync": { "returns": ["any", "DataStoreKeyInfo?"] }
+    },
+    "GroupService": {
+      "GetGroupInfoAsync": {
+        "returns": [
+          "{ Name: string, Id: number, Owner: { Name: string, Id: number }?, EmblemUrl: string, Description: string, Roles: { { Name: string, Rank: number } } }"
+        ]
+      },
+      "GetGroupsAsync": {
+        "returns": [
+          "{ { Name: string, Id: number, EmblemUrl: string, EmblemId: number, Rank: number, Role: string, IsPrimary: boolean, IsInClan: boolean } }"
+        ]
+      },
+      "GetRolesInGroupAsync": {
+        "returns": ["{ IsMember: boolean, Roles: { { Id: number, Name: string, Rank: number } } }"]
+      }
+    },
+    "GuiBase2d": {
+      "SelectionChanged": {
+        "parameters": { "previousSelection": "GuiObject?", "newSelection": "GuiObject?" }
+      }
+    },
+    "AdGui": {
+      "OnAdEvent": {
+        "parameters": { "eventInfo": "{ PlayerId: number, AdEventType: Enum.AdEventType }" }
+      }
+    },
+    "WireframeHandleAdornment": {
+      "AddLines": { "parameters": { "points": "{ Vector3 }" } },
+      "AddPath": { "parameters": { "points": "{ Vector3 }" } }
+    },
+    "GeometryService": {
+      "CalculateConstraintsToPreserve": {
+        "parameters": {
+          "destination": "{ BasePart }",
+          "options": "{ tolerance: number?, weldConstraintPreserve: Enum.WeldConstraintPreserve?, dropAttachmentsWithoutConstraints: boolean? }?"
+        },
+        "returns": [
+          "{ { Attachment: Attachment?, Constraint: Constraint?, AttachmentParent: BasePart?, ConstraintParent: BasePart?, WeldConstraint: WeldConstraint?, WeldConstraintParent: BasePart?, WeldConstraintPart0: BasePart?, WeldConstraintPart1: BasePart?, NoCollisionConstraint: NoCollisionConstraint?, NoCollisionConstraintParent: BasePart?, NoCollisionConstraintPart0: BasePart?, NoCollisionConstraintPart1: BasePart? } }"
+        ]
+      },
+      "GenerateFragmentSites": {
+        "parameters": { "options": "{ SiteSpacing: number?, Origin: Vector3?, Radius: number? }?" },
+        "returns": ["{ Vector3 | { Vector3 } }"]
+      },
+      "FragmentAsync": {
+        "parameters": {
+          "sites": "{ Vector3 | { Vector3 } }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity?, SplitApart: boolean? }?"
+        },
+        "returns": ["{ { Instance: MeshPart, Index: number } }"]
+      },
+      "IntersectAsync": {
+        "parameters": {
+          "part": "BasePart",
+          "parts": "{ BasePart }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity?, SplitApart: boolean? }?"
+        },
+        "returns": ["{ PartOperation | MeshPart }"]
+      },
+      "SplitApartAsync": {
+        "parameters": {
+          "parts": "{ PartOperation | MeshPart }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity?, UseOffCenterCoordinates: boolean? }?"
+        },
+        "returns": ["{ { Instance: PartOperation | MeshPart, Index: number } }"]
+      },
+      "SubtractAsync": {
+        "parameters": {
+          "part": "BasePart",
+          "parts": "{ BasePart }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity?, SplitApart: boolean? }?"
+        },
+        "returns": ["{ PartOperation | MeshPart }"]
+      },
+      "SweepPartAsync": {
+        "parameters": {
+          "cframes": "{ CFrame }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity? }?"
+        }
+      },
+      "UnionAsync": {
+        "parameters": {
+          "part": "BasePart",
+          "parts": "{ BasePart }",
+          "options": "{ CollisionFidelity: Enum.CollisionFidelity?, RenderFidelity: Enum.RenderFidelity?, FluidFidelity: Enum.FluidFidelity?, SplitApart: boolean? }?"
+        },
+        "returns": ["{ PartOperation | MeshPart }"]
+      }
+    },
+    "GlobalDataStore": {
+      "BatchGetAsync": {
+        "parameters": { "keys": "{ string }" },
+        "returns": ["{ [string]: { value: any } }"]
+      },
+      "GetAsync": { "returns": ["any", "DataStoreKeyInfo?"] },
+      "IncrementAsync": {
+        "parameters": { "userIds": "{ number }?" },
+        "returns": ["number", "DataStoreKeyInfo"]
+      },
+      "RemoveAsync": { "returns": ["any", "DataStoreKeyInfo?"] },
+      "SetAsync": { "parameters": { "userIds": "{ number }?" }, "returns": ["string"] },
+      "UpdateAsync": {
+        "parameters": {
+          "transformFunction": "((any, DataStoreKeyInfo) -> (any, { number }?, {}?))"
+        },
+        "returns": ["any", "DataStoreKeyInfo"]
+      }
+    },
+    "Path2D": {
+      "GetControlPoints": { "returns": ["{ Path2DControlPoint }"] },
+      "SetControlPoints": { "parameters": { "controlPoints": "{ Path2DControlPoint }" } }
+    },
+    "HttpService": {
+      "GetAsync": { "parameters": { "url": "string | Secret" } },
+      "PostAsync": { "parameters": { "url": "string | Secret" } },
+      "RequestAsync": {
+        "parameters": { "requestOptions": "HttpRequestOptions" },
+        "returns": ["HttpResponseData"]
+      }
+    },
+    "HapticEffect": {
+      "GetWaveformKeys": { "returns": ["{ FloatCurveKey }"] },
+      "SetWaveformKeys": { "parameters": { "keys": "{ FloatCurveKey }" } }
+    },
+    "HapticService": {
+      "GetMotor": { "returns": ["number?"] }
+    },
+    "HumanoidDescription": {
+      "EmotesChanged": { "parameters": { "newEmotes": "{ [string]: { number } }" } },
+      "EquippedEmotesChanged": {
+        "parameters": { "newEquippedEmotes": "{ { Slot: number, Name: string } }" }
+      },
+      "GetAccessories": { "returns": ["{ HumanoidDescriptionAccessory }"] },
+      "SetAccessories": { "parameters": { "accessories": "{ HumanoidDescriptionAccessory }" } },
+      "GetEmotes": { "returns": ["{ [string]: { number } }"] },
+      "SetEmotes": { "parameters": { "emotes": "{ [string]: { number } }" } },
+      "GetEquippedEmotes": { "returns": ["{ { Slot: number, Name: string } }"] },
+      "SetEquippedEmotes": {
+        "parameters": { "equippedEmotes": "{ string } | { { Slot: number, Name: string } }" }
+      }
+    },
+    "HumanoidRigDescription": {
+      "Chest": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "HeadBase": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftAnkle": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftClavicle": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftElbow": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftHip": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftKnee": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftShoulder": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftToeBase": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "LeftWrist": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "Neck": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightAnkle": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "Spine": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "Waist": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "GetJointFromName": { "returns": ["Instance?"] },
+      "GetJointNames": { "returns": ["{ string }"] },
+      "GetR15JointNames": { "returns": ["{ string }"] },
+      "GetR6JointNames": { "returns": ["{ string }"] },
+      "RightClavicle": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightElbow": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightHip": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightKnee": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightShoulder": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightToeBase": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "RightWrist": { "type": "(Motor6D | AnimationConstraint | Bone)?" },
+      "Root": { "type": "(Motor6D | AnimationConstraint | Bone)?" }
+    },
+    "IKControl": {
+      "ChainRoot": { "type": "(BasePart | Bone)?" },
+      "EndEffector": { "type": "(BasePart | Motor6D | Bone | Attachment)?" }
+    },
+    "InputBinding": {
+      "Fire": { "parameters": { "state": "boolean | number | Vector2 | Vector3" } }
+    },
+    "InsertService": {
+      "GetBaseSets": { "returns": ["{ { [string]: any } }"] },
+      "GetFreeDecals": { "returns": ["{ { [any]: any } }"] },
+      "GetFreeDecalsAsync": {
+        "returns": [
+          "{ { CurrentStartIndex: any, TotalCount: any, Results: { { Name: string, AssetId: any, AssetVersionId: any, CreatorName: string } } } }"
+        ]
+      },
+      "GetFreeModels": { "returns": ["{ { [any]: any } }"] },
+      "GetFreeModelsAsync": {
+        "returns": [
+          "{ { CurrentStartIndex: any, TotalCount: any, Results: { { Name: string, AssetId: any, AssetVersionId: any, CreatorName: string } } } }"
+        ]
+      },
+      "GetUserSets": {
+        "returns": [
+          "{ { Name: string, Description: string, ImageAssetId: string, CreatorName: string, AssetSetId: string, CategoryId: string, SetType: string } }"
+        ]
+      },
+      "LoadAsset": { "returns": ["Model"] },
+      "LoadAssetVersion": { "returns": ["Model"] }
+    },
+    "JointsService": {
+      "SetJoinAfterMoveInstance": { "parameters": { "joinInstance": "PVInstance" } },
+      "SetJoinAfterMoveTarget": { "parameters": { "joinTarget": "PVInstance" } }
+    },
+    "LogService": {
+      "GetLogHistory": {
+        "returns": [
+          "{ { message: string, messageType: Enum.MessageType, timestamp: number, context: { [string]: any }? } }"
+        ]
+      },
+      "GetLogHistoryAsync": {
+        "returns": ["{ { message: string, messageType: Enum.MessageType, timestamp: number } }"]
+      },
+      "MessageOut": { "parameters": { "context": "{ [string]: any }?" } }
+    },
+    "MakeupDescription": {
+      "GetAppliedInstance": { "returns": ["Decal"] }
+    },
+    "MatchmakingService": {
+      "GetServerAttribute": { "returns": ["any", "string?"] },
+      "InitializeServerAttributesForStudio": { "returns": ["boolean", "string?"] },
+      "SetServerAttribute": { "returns": ["boolean", "string?"] }
+    },
+    "MaterialService": {
+      "GetMaterialVariant": { "returns": ["MaterialVariant?"] }
+    },
+    "NetworkClient": {
+      "ConnectionAccepted": { "parameters": { "replicator": "ClientReplicator" } }
+    },
+    "NetworkReplicator": {
+      "GetPlayer": { "returns": ["Player?"] }
+    },
+    "MessagingService": {
+      "SubscribeAsync": {
+        "parameters": { "callback": "(message: { Data: any, Sent: number }) -> ()" }
+      }
+    },
+    "Mouse": {
+      "Target": { "type": "BasePart?" }
+    },
+    "MarkerCurve": {
+      "GetMarkers": { "returns": ["{ { [string]: any } }"] },
+      "InsertMarkerAtTime": { "returns": ["{ boolean | number }"] }
+    },
+    "MemoryStoreHashMap": {
+      "UpdateAsync": { "parameters": { "transformFunction": "(oldValue: any) -> any" } }
+    },
+    "MemoryStoreQueue": {
+      "ReadAsync": { "returns": ["{ any }", "string"] }
+    },
+    "MemoryStoreSortedMap": {
+      "GetAsync": { "returns": ["any", "(number | string)?"] },
+      "GetRangeAsync": {
+        "parameters": {
+          "exclusiveLowerBound": "{ key: string?, sortKey: any }?",
+          "exclusiveUpperBound": "{ key: string?, sortKey: any }?"
+        }
+      },
+      "SetAsync": { "parameters": { "sortKey": "(number | string)?" } },
+      "UpdateAsync": {
+        "parameters": {
+          "transformFunction": "(oldValue: any, oldSortKey: (number | string)?) -> (any, (number | string)?)"
+        },
+        "returns": ["any", "(number | string)?"]
+      }
+    },
+    "FlagStand": {
+      "FlagCaptured": { "parameters": { "player": "Player" } }
+    },
+    "SkateboardPlatform": {
+      "Equipped": {
+        "parameters": { "humanoid": "Humanoid", "skateboardController": "SkateboardController" }
+      },
+      "Unequipped": { "parameters": { "humanoid": "Humanoid" } },
+      "Controller": { "type": "SkateboardController?" },
+      "ControllingHumanoid": { "type": "Humanoid?" }
+    },
+    "PartOperation": {
+      "SubstituteGeometry": { "parameters": { "source": "PartOperation" } }
+    },
+    "Pages": {
+      "GetCurrentPage": { "returns": ["{ { [any]: any } }"] }
+    },
+    "Path": {
+      "GetPointCoordinates": { "returns": ["{ Vector3 }"] },
+      "GetWaypoints": { "returns": ["{ PathWaypoint }"] }
+    },
+    "PhysicsService": {
+      "GetCollisionGroupId": { "returns": ["number?"] },
+      "GetCollisionGroups": { "returns": ["{ { id: number, mask: number, name: string } }"] },
+      "GetRegisteredCollisionGroups": { "returns": ["{ { mask: number, name: string } }"] }
+    },
+    "PlaceSettings": {
+      "GetActiveRollouts": { "returns": ["{ string }"] }
+    },
+    "RemoteCommandService": {
+      "GetExecutingPlayer": { "returns": ["Player?"] }
+    },
+    "PluginDebugService": {
+      "SavePluginAsync": { "returns": ["string", "string"] }
+    },
+    "PointsService": {
+      "AwardPoints": { "returns": ["number", "number", "number", "number"] }
+    },
+    "ServiceProvider": {
+      "FindService": { "returns": ["Instance?"] }
+    },
+    "DataModel": {
+      "lighting": { "type": "Lighting" }
+    },
+    "RotationCurve": {
+      "GetKeyIndicesAtTime": { "returns": ["{ number }"] },
+      "GetKeys": { "returns": ["{ RotationCurveKey }"] },
+      "InsertKey": { "returns": ["{ boolean | number }"] },
+      "SetKeys": { "parameters": { "keys": "{ RotationCurveKey }" } }
+    },
+    "RunService": {
+      "Misprediction": {
+        "parameters": {
+          "instances": "{ { Instance: Instance, Properties: { [string]: { Predicted: any, Authoritative: any } }?, Attributes: { [string]: { Predicted: any, Authoritative: any } }? } }",
+          "stats": "{ ResimulationTime: number }"
+        }
+      }
+    },
+    "ScriptContext": {
+      "GetCoverageStats": {
+        "returns": [
+          "{ { Script: Instance, GetHits: () -> ({ number }, { { Name: string, Line: number, Hits: number } }) } }"
+        ]
+      }
+    },
+    "FluidForceSensor": {
+      "EvaluateAsync": { "returns": ["Vector3", "Vector3", "Vector3"] }
+    },
+    "StyleSheet": {
+      "SetDerives": { "parameters": { "derives": "{ StyleSheet }" } }
+    },
+    "Stats": {
+      "GetMemoryUsageMbAllCategories": { "returns": ["{ number }"] },
+      "GetMemoryCategoryNames": { "returns": ["{ string }"] }
+    },
+    "StudioService": {
+      "ActiveScript": { "type": "LuaSourceContainer?" },
+      "GizmoRaycast": {
+        "returns": [
+          "RaycastResult<Attachment | Constraint | NoCollisionConstraint | WeldConstraint>?"
+        ]
+      }
+    },
+    "StyleBase": {
+      "SetStyleRules": { "parameters": { "rules": "{ StyleRule }" } }
+    },
+    "StyleRule": {
+      "GetDefaultPropertyTransition": { "returns": ["(TweenInfo | string)?"] },
+      "GetPropertyTransitions": { "returns": ["{ [string]: TweenInfo | string }"] },
+      "SetDefaultPropertyTransition": {
+        "parameters": { "transitionParams": "(TweenInfo | string)?" }
+      },
+      "SetPropertyTransition": { "parameters": { "transitionParams": "(TweenInfo | string)?" } },
+      "SetPropertyTransitions": {
+        "parameters": { "properties": "{ [string]: (TweenInfo | string)? }" }
+      }
+    },
+    "CompressorSoundEffect": {
+      "SideChain": { "type": "(Sound | SoundGroup)?" }
+    },
+    "TestService": {
+      "ListTests": { "returns": ["{ TestCase }"] },
+      "RegisterSuite": {
+        "parameters": { "options": "{ Tags: { string }?, TimeoutSec: number? }?" }
+      },
+      "RegisterTest": {
+        "parameters": {
+          "callback": "(TestCase, TestExecutionContext) -> ...any",
+          "options": "{ Tags: { string }?, TimeoutSec: number? }?"
+        }
+      },
+      "RunTestsAsync": {
+        "parameters": {
+          "filter": "{ TestId: string?, Suite: string?, NamePattern: string?, IncludeTags: { string }? }?"
+        }
+      }
+    },
+    "TextChannel": {
+      "AddUserAsync": { "returns": ["TextSource?", "boolean"] },
+      "OnIncomingMessage": { "returns": ["TextChatMessageProperties?"] },
+      "DirectChatRequester": { "type": "Player?" }
+    },
+    "TextFilterTranslatedResult": {
+      "GetTranslationForLocale": { "returns": ["TextFilterResult?"] },
+      "GetTranslations": { "returns": ["{ [string]: TextFilterResult }"] }
+    },
+    "TextGenerator": {
+      "GenerateTextAsync": {
+        "parameters": {
+          "request": "{ UserPrompt: string?, ContextToken: string?, MaxTokens: number?, JsonSchema: string? }"
+        },
+        "returns": ["{ GeneratedText: string, ContextToken: string, Model: string }"]
+      }
+    },
+    "TextChatService": {
+      "CanUsersDirectChatAsync": {
+        "parameters": { "userIds": "{ number | User }" },
+        "returns": ["{ User }"]
+      },
+      "GetChatGroupsAsync": {
+        "parameters": { "players": "{ Player }" },
+        "returns": ["{ { string } }"]
+      },
+      "OnBubbleAdded": {
+        "parameters": { "adornee": "Instance?" },
+        "returns": ["BubbleChatMessageProperties?"]
+      },
+      "OnChatWindowAdded": { "returns": ["ChatWindowMessageProperties?"] },
+      "OnIncomingMessage": { "returns": ["TextChatMessageProperties?"] },
+      "CanUsersChatAsync": {
+        "parameters": { "userIdFrom": "number | User", "userIdTo": "number | User" }
+      }
+    },
+    "Translator": {
+      "FormatByKey": { "parameters": { "args": "({ any } | { [string]: any })?" } }
+    },
+    "VoiceChatService": {
+      "GetChatGroupsAsync": {
+        "parameters": { "players": "{ Player }" },
+        "returns": ["{ { string } }"]
+      }
+    },
+    "UIDragDetector": {
+      "AddConstraintFunction": {
+        "parameters": {
+          "function": "(position: UDim2, rotation: number) -> (UDim2, number, ...(Enum.UIDragDetectorDragRelativity | Enum.UIDragDetectorDragSpace)?)"
+        }
+      },
+      "SetDragStyleFunction": {
+        "parameters": {
+          "function": "(inputPosition: Vector2) -> ...(UDim2 | number | Enum.UIDragDetectorDragRelativity | Enum.UIDragDetectorDragSpace)?"
+        }
+      }
+    },
+    "UIGridStyleLayout": {
+      "SetCustomSortFunction": {
+        "parameters": { "function": "((a: Instance, b: Instance) -> boolean)?" }
+      }
+    },
+    "UIPageLayout": {
+      "JumpTo": { "parameters": { "page": "GuiObject" } },
+      "PageEnter": { "parameters": { "page": "GuiObject" } },
+      "PageLeave": { "parameters": { "page": "GuiObject" } },
+      "Stopped": { "parameters": { "currentPage": "GuiObject?" } },
+      "CurrentPage": { "type": "GuiObject?" }
+    },
+    "ValueCurve": {
+      "GetKeyIndicesAtTime": { "returns": ["{ number }"] },
+      "GetKeys": { "returns": ["{ ValueCurveKey }"] },
+      "InsertKey": { "returns": ["{ boolean | number }"] },
+      "SetKeys": { "parameters": { "keys": "{ ValueCurveKey }" } }
+    },
+    "TestFailure": {
+      "GetSource": { "returns": ["Instance?"] }
+    },
+    "TestResult": {
+      "GetFailures": { "returns": ["{ TestFailure }"] },
+      "GetTestTags": { "returns": ["{ string }"] }
+    },
+    "TestRunResult": {
+      "GetTests": { "returns": ["{ TestResult }"] }
+    },
+    "TestSuite": {
+      "GetTestTags": { "returns": ["{ string }"] },
+      "RegisterTest": {
+        "parameters": {
+          "callback": "(TestCase, TestExecutionContext) -> ...any",
+          "options": "{ Tags: { string }?, TimeoutSec: number? }?"
+        }
+      }
+    },
+    "Vector3Curve": {
+      "GetValueAtTime": { "returns": ["{ number? }"] }
+    },
+    "Logger": {
+      "MessageOut": { "parameters": { "context": "{ [string]: any }?" } }
+    },
+    "MLSession": {
+      "ForwardAsync": {
+        "parameters": { "data": "{ [string]: { any } }" },
+        "returns": ["{ [string]: { any } }"]
+      }
+    },
+    "TestCase": {
+      "Check": { "parameters": { "message": "(string | number)?" } },
+      "GetTestTags": { "returns": ["{ string }"] }
+    },
+    "AnimationConstraint": {
+      "Part0": { "type": "BasePart?" },
+      "Part1": { "type": "BasePart?" }
+    },
+    "InputAction": {
+      "PreferredBinding": { "type": "InputBinding?" }
+    },
+    "MaterialVariant": {
+      "CustomPhysicalProperties": { "type": "PhysicalProperties?" }
+    },
+    "Tween": {
+      "Instance": { "type": "Instance?" }
+    },
+    "CFrame": {
+      "GetComponents": {
+        "returns": [
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number"
+        ]
+      },
+      "components": {
+        "returns": [
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number",
+          "number"
+        ]
+      }
+    },
+    "Font": {
+      "Family": { "type": "string" }
+    },
+    "Object": {
+      "GetPropertyChangedSignal": { "returns": ["RBXScriptSignal<>"] }
+    },
+    "TeleportOptions": {
+      "GetTeleportData": { "returns": ["TeleportData?"] },
+      "SetTeleportData": { "parameters": { "teleportData": "TeleportData" } }
+    },
+    "UserService": {
+      "GetUserInfosByUserIdsAsync": {
+        "parameters": { "userIds": "{ number }" },
+        "returns": [
+          "{ { Id: number, Username: string, DisplayName: string, HasVerifiedBadge: boolean } }"
+        ]
+      }
+    },
+    "Studio": {
+      "Theme": { "type": "StudioTheme" }
+    },
+    "BasePlayerGui": {
+      "GetGuiObjectsAtPosition": { "returns": ["{ GuiObject }"] },
+      "GetGuiObjectsInCircle": { "returns": ["{ GuiObject }"] }
+    },
+    "OrderedDataStore": {
+      "GetSortedAsync": {
+        "parameters": { "pagesize": "number?", "minValue": "number?", "maxValue": "number?" }
+      }
+    },
+    "ObjectValue": {
+      "Changed": { "parameters": { "value": "Instance?" } }
+    },
+    "VideoSampler": {
+      "GetSamplesAtTimesAsync": { "returns": ["{ VideoSample? }"] }
+    },
+    "AudioEmitter": {
+      "GetAngleAttenuation": { "returns": ["{ [number]: number }"] },
+      "GetDistanceAttenuation": { "returns": ["{ [number]: number }"] },
+      "SetAngleAttenuation": { "parameters": { "curve": "{ [number]: number }?" } },
+      "SetDistanceAttenuation": { "parameters": { "curve": "{ [number]: number }?" } }
+    },
+    "AudioListener": {
+      "GetAngleAttenuation": { "returns": ["{ [number]: number }"] },
+      "GetDistanceAttenuation": { "returns": ["{ [number]: number }"] },
+      "SetAngleAttenuation": { "parameters": { "curve": "{ [number]: number }?" } },
+      "SetDistanceAttenuation": { "parameters": { "curve": "{ [number]: number }?" } }
+    },
+    "ColorSequence": {
+      "Keypoints": { "type": "{ ColorSequenceKeypoint }" }
+    },
+    "NumberSequence": {
+      "Keypoints": { "type": "{ NumberSequenceKeypoint }" }
+    },
+    "RaycastParams": {
+      "FilterDescendantsInstances": { "type": "{ Instance }" },
+      "AddToFilter": { "parameters": { "instances": "Instance | { Instance }" } }
+    },
+    "OverlapParams": {
+      "FilterDescendantsInstances": { "type": "{ Instance }" },
+      "AddToFilter": { "parameters": { "instances": "Instance | { Instance }" } }
+    },
+    "FloatCurveKey": {
+      "RightTangent": { "type": "number?" },
+      "LeftTangent": { "type": "number?" }
+    },
+    "RotationCurveKey": {
+      "RightTangent": { "type": "number?" },
+      "LeftTangent": { "type": "number?" }
+    },
+    "ValueCurveKey": {
+      "RightTangent": { "type": "number?" },
+      "LeftTangent": { "type": "number?" }
     }
   }
 }
