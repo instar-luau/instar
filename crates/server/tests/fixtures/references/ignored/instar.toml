@@ -1,0 +1,4 @@
+roblox = true
+
+[check]
+exclude = ["library"]

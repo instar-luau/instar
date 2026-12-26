@@ -239,10 +239,18 @@ fn is_named(file: &File, member: &Member, name: &str) -> bool {
 
 pub(crate) fn importers(snapshot: &Snapshot, path: &Path) -> Result<HashSet<PathBuf>> {
     let project = &snapshot.project;
-    let mut files: HashSet<_> = project.select(&[], Purpose::Index)?.into_iter().collect();
+    let is_library = snapshot.is_library(path);
+
+    let purpose = if is_library {
+        Purpose::Check
+    } else {
+        Purpose::Index
+    };
+
+    let mut files: HashSet<_> = project.select(&[], purpose)?.into_iter().collect();
     files.extend(snapshot.documents.keys().cloned());
 
-    if snapshot.is_library(path) {
+    if is_library {
         files.insert(path.to_owned());
 
         return Ok(files);
