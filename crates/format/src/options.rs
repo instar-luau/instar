@@ -118,6 +118,17 @@ pub struct Options {
     pub blank_lines: BlankLines,
 }
 
+impl Options {
+    /// Returns the text of one level of indentation.
+    #[must_use]
+    pub fn indent(&self) -> String {
+        match self.indentation {
+            Indentation::Tabs => "\t".to_owned(),
+            Indentation::Spaces => " ".repeat(self.indent_width.get()),
+        }
+    }
+}
+
 impl Default for Options {
     fn default() -> Self {
         Self {

@@ -11,6 +11,6 @@ text: |
   	return tostring(force)
   end
 
-  Box.open($0)
+  Box.open(${1:force})$0
 
 

@@ -313,6 +313,9 @@ pub(crate) mod native {
         /// Whether to write parentheses after it.
         pub parentheses: Parentheses,
 
+        /// Names of the arguments that a call needs, or nothing if any of them has no name.
+        pub parameters: Vec<String>,
+
         /// How well it suits the code around it.
         pub fit: Fit,
 

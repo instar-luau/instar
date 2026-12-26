@@ -1,5 +1,5 @@
 5: Property
-  move Property parentheses Inside: (self: any, by: number): () input.luau:61..65 [function]
+  move Property parentheses Inside (self, by): (self: any, by: number): () input.luau:61..65 [function]
   x Property: number input.luau:43..44
   y Property: string input.luau:50..51
 6: Property

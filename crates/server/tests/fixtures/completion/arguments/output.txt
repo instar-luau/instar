@@ -1,0 +1,19 @@
+== 14:7
+open -> "open(${1:name}, ${2:force})$0" function open(name: string, force: number, quiet: boolean?): string
+...
+
+== 15:8
+close -> "close(${1:delay})$0" function close(delay: number): ()
+
+== 16:8
+close -> "close(${1:delay})$0" function close(delay: number): ()
+...
+
+== 17:8
+none -> "none()$0" function none(): ()
+...
+
+== 18:8
+maybe -> "maybe($0)" function maybe(quiet: boolean?): ()
+...
+

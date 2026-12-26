@@ -6,7 +6,8 @@ use gen_lsp_types::{
     Position, TextEdit, Uri,
 };
 
-use instar_syntax::{Edit, File, is_name, quoted};
+use instar_format::Options;
+use instar_syntax::{BindingKind, Edit, File, is_name, quoted};
 use instar_types::{Context, Cursor, Description, Fit, Parentheses, Suggestion, SuggestionKind};
 use serde::{Deserialize, Serialize};
 
@@ -144,6 +145,8 @@ pub(crate) fn complete(
     let is_value = matches!(found.context, Context::Expression | Context::Statement);
     let has_imports = snapshot.settings.imports != settings::Imports::Off && (is_type || is_value);
 
+    let settings = snapshot.project.settings(&path)?;
+
     let suggestions = found
         .entries
         .iter()
@@ -160,6 +163,7 @@ pub(crate) fn complete(
             found.context,
             literal.as_ref(),
             is_local,
+            &settings.format,
         );
 
         let is_lazy = |property| is_deferred(&snapshot.client, property);
@@ -178,8 +182,6 @@ pub(crate) fn complete(
             .filter(|suggestion| !is_type || suggestion.kind == SuggestionKind::Type)
             .map(|suggestion| suggestion.label.as_str())
             .collect();
-
-        let settings = snapshot.project.settings(&path)?;
 
         if let Some(imports) = Imports::new(&place, &settings.format)? {
             items.extend(imports.complete(is_type, &known)?);
@@ -242,6 +244,7 @@ fn item(
     context: Context,
     literal: Option<&Literal>,
     is_local: bool,
+    options: &Options,
 ) -> CompletionItem {
     let snapshot = place.snapshot;
     let text = place.file.text();
@@ -274,20 +277,25 @@ fn item(
         }
     }
 
-    let is_snippet = has_snippets && suggestion.parentheses != Parentheses::None;
+    let callback = (has_snippets && suggestion.kind == SuggestionKind::Generated)
+        .then(|| callback(&insertion, options))
+        .flatten();
 
-    if is_snippet {
-        for character in ['\\', '$', '}'] {
-            insertion = insertion.replace(character, &format!("\\{character}"));
-        }
+    let is_snippet =
+        has_snippets && suggestion.parentheses != Parentheses::None || callback.is_some();
+
+    if let Some(callback) = callback {
+        insertion = callback;
+    } else if is_snippet {
+        insertion = escape(&insertion);
     }
 
-    insertion.push_str(match suggestion.parentheses {
-        Parentheses::After if is_snippet => "()$0",
-        Parentheses::Inside if is_snippet => "($0)",
-        Parentheses::After | Parentheses::Inside => "()",
-        _ => "",
-    });
+    match suggestion.parentheses {
+        Parentheses::After if is_snippet => insertion.push_str("()$0"),
+        Parentheses::Inside if is_snippet => insertion.push_str(&call(&suggestion.parameters)),
+        Parentheses::After | Parentheses::Inside => insertion.push_str("()"),
+        _ => {}
+    }
 
     if suggestion.needs_colon
         && let Some(dot) = text[..place.word.start]
@@ -325,6 +333,63 @@ fn item(
         additional_text_edits: (!additional.is_empty()).then_some(additional),
         ..CompletionItem::default()
     }
+}
+
+fn escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+
+    for character in text.chars() {
+        if matches!(character, '\\' | '$' | '}') {
+            escaped.push('\\');
+        }
+
+        escaped.push(character);
+    }
+
+    escaped
+}
+
+fn call(parameters: &[String]) -> String {
+    if parameters.is_empty() {
+        return "($0)".to_owned();
+    }
+
+    let stops: Vec<_> = parameters
+        .iter()
+        .enumerate()
+        .map(|(index, name)| format!("${{{}:{}}}", index + 1, escape(name)))
+        .collect();
+
+    format!("({})$0", stops.join(", "))
+}
+
+fn callback(function: &str, options: &Options) -> Option<String> {
+    const START: &str = "return ";
+
+    let header = function.strip_suffix("end")?.trim_end();
+    let file = File::new(format!("{START}{function}"));
+    let mut parts = Vec::new();
+    let mut position = 0;
+
+    let parameters = file
+        .names()
+        .bindings()
+        .filter(|(_, binding)| binding.kind == BindingKind::Parameter)
+        .filter_map(|(_, binding)| binding.name);
+
+    for (index, name) in parameters.enumerate() {
+        let range = file.node(name);
+        let (start, end) = (range.start - START.len(), range.end - START.len());
+
+        parts.push(escape(&header[position..start]));
+        parts.push(format!("${{{}:{}}}", index + 1, &header[start..end]));
+        position = end;
+    }
+
+    parts.push(escape(&header[position..]));
+    parts.push(format!("\n{}$0\nend", options.indent()));
+
+    Some(parts.concat())
 }
 
 fn rank(place: &Place<'_>, suggestion: &Suggestion, is_local: bool) -> String {

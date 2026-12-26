@@ -162,7 +162,7 @@
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Place the cursor between parentheses when completing a call."
+          "description": "Fill in arguments and callbacks when completing a call."
         },
         "instar.hints.types": {
           "type": "boolean",

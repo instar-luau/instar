@@ -1,0 +1,3 @@
+method = "textDocument/completion"
+limit = 1
+capabilities = { textDocument = { completion = { completionItem = { snippetSupport = true } } } }

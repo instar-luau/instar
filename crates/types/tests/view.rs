@@ -197,6 +197,10 @@ fn suggest(input: &Path) -> Result<()> {
 
             if entry.parentheses != Parentheses::None {
                 write!(output, " parentheses {:?}", entry.parentheses)?;
+
+                if !entry.parameters.is_empty() {
+                    write!(output, " ({})", entry.parameters.join(", "))?;
+                }
             }
 
             if entry.fit != Fit::None {

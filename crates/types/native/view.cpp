@@ -179,6 +179,33 @@ namespace instar {
             return Parentheses::None;
         }
 
+        rust::Vec<rust::String> parameters(Luau::TypeId type, bool has_receiver) {
+            const auto *function = Luau::get<Luau::FunctionType>(Luau::follow(type));
+            rust::Vec<rust::String> names;
+
+            if (!function) {
+                return names;
+            }
+
+            auto types = Luau::flatten(function->argTypes).first;
+
+            while (!types.empty() && Luau::isOptional(types.back())) {
+                types.pop_back();
+            }
+
+            for (std::size_t index = has_receiver ? 1 : 0; index < types.size(); ++index) {
+                const auto name = index < function->argNames.size() ? function->argNames[index] : std::nullopt;
+
+                if (!name) {
+                    return {};
+                }
+
+                names.push_back(rust::String::lossy(name->name));
+            }
+
+            return names;
+        }
+
         const Luau::AstLocal *find_local(const Luau::ScopePtr &scope, const std::string &name) {
             const auto found = scope ? scope->linearSearchForBindingPair(name, true) : std::nullopt;
 
@@ -470,6 +497,8 @@ namespace instar {
                     kind(entry),
                     rust::String::lossy(entry.insertText.value_or("")),
                     parentheses(entry),
+                    candidates.size() == 1 ? parameters(candidates.front(), is_method || entry.replaceDotWithColon)
+                                           : rust::Vec<rust::String>(),
                     entry.typeCorrect == Luau::TypeCorrectKind::Correct                 ? Fit::Value
                     : entry.typeCorrect == Luau::TypeCorrectKind::CorrectFunctionResult ? Fit::Result
                                                                                         : Fit::None,

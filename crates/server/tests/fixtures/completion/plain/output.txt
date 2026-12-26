@@ -1,0 +1,7 @@
+== 4:9
+function -> "function"
+...
+
+== 5:7
+connect -> "connect()" function connect(callback: (part: string) -> ()): ()
+
