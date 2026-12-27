@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.6.0](https://github.com/instar-luau/instar/compare/v0.5.0...v0.6.0) - 2026-12-27
+
+### Added
+
+- [**breaking**] remove `--associate` and the open configuration command
+- **types:** report code that runs on the wrong side of the game
+- **completion:** fill in arguments and callbacks
+- **actions:** extract and inline variables
+- **actions:** import missing names
+
+### Fixed
+
+- report the same errors and warnings as Luau
+- recognize imports and reassigned names the same way everywhere
+- **types:** follow the types that Roblox documents
+- **project:** keep results of old file versions out of edited projects
+- **completion:** suggest the right names while code is unfinished
+
+### Other
+
+- define each rule once and remove unused code
+- **references:** skip unchecked files when finding Roblox members
+- **types:** find files by the same paths on Windows
+
 ## [0.5.0](https://github.com/instar-luau/instar/compare/v0.4.0...v0.5.0) - 2026-12-25
 
 ### Added
