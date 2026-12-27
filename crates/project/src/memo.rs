@@ -69,6 +69,11 @@ impl<Key: Clone + Eq + Hash, Value: Clone> Memo<Key, Value> {
             return Arc::clone(self);
         }
 
+        Arc::new(self.copied(is_kept))
+    }
+
+    /// Unlike [`Self::retained`], this never shares values that either one computes later.
+    pub(crate) fn copied(&self, is_kept: impl Fn(&Key, &Value) -> bool) -> Self {
         let kept = Self::default();
 
         for entry in &self.0 {
@@ -77,7 +82,7 @@ impl<Key: Clone + Eq + Hash, Value: Clone> Memo<Key, Value> {
             }
         }
 
-        Arc::new(kept)
+        kept
     }
 }
 

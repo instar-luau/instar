@@ -159,6 +159,28 @@ fn open_files_hide_the_disk() -> Result {
 }
 
 #[test]
+fn late_results_stay_out_of_edited_projects() -> Result {
+    let folder = Folder::new(&[
+        ("main.luau", "return { old = require(\"./old\") }\n"),
+        ("old.luau", "return 1\n"),
+        ("new.luau", "return 1\n"),
+    ])?;
+
+    let main = folder.root.join("main.luau");
+    let before = folder.open()?;
+
+    let edited = File::new("return { new = require(\"./new\") }\n");
+    let after = before.edit(&main, Some(edited))?;
+
+    assert_eq!(imports(&before, &main)?, found("old.luau"));
+    assert_eq!(before.exports(&main)?.members[0].name, "old");
+    assert_eq!(imports(&after, &main)?, found("new.luau"));
+    assert_eq!(after.exports(&main)?.members[0].name, "new");
+
+    Ok(())
+}
+
+#[test]
 fn invalid_settings_keep_their_last_valid_contents() -> Result {
     let folder = Folder::new(&[
         ("main.luau", "return 1\n"),

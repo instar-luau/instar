@@ -529,9 +529,9 @@ impl Project {
             disk,
             levels,
             trees,
-            references: self.references.retained(|path, _| is_kept(path)),
-            expressions: self.expressions.retained(|path, _| is_kept(path)),
-            exports: self.exports.retained(|path, _| is_kept(path)),
+            references: Arc::new(self.references.copied(|path, _| is_kept(path))),
+            expressions: Arc::new(self.expressions.copied(|path, _| is_kept(path))),
+            exports: Arc::new(self.exports.copied(|path, _| is_kept(path))),
             importable: if has_same_settings {
                 Arc::clone(&self.importable)
             } else {
