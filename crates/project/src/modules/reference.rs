@@ -1,6 +1,6 @@
 use std::{ops::Range, str};
 
-use instar_syntax::{Access, BindingIndex, BindingKind, File, Names, Target, string};
+use instar_syntax::{Access, BindingIndex, BindingKind, File, Names, Target, is_require, string};
 
 use vermis::{
     token::TokenKind,
@@ -63,7 +63,7 @@ pub(crate) fn references(file: &File) -> Vec<Reference> {
                     .map_or(usize::MAX, NodeIndex::get);
             }
 
-            NodeKind::Call { callee, arguments } if is_global(tree, names, callee, "require") => {
+            NodeKind::Call { arguments, .. } if is_require(file, node) => {
                 if let Some(argument) = arguments_of(tree, arguments).first() {
                     references.push(Reference {
                         range: file.node(*argument),
@@ -80,10 +80,6 @@ pub(crate) fn references(file: &File) -> Vec<Reference> {
     references.reverse();
 
     references
-}
-
-pub(crate) fn is_global(tree: &Tree<'_>, names: &Names, node: NodeIndex, name: &str) -> bool {
-    tree.text(node) == name.as_bytes() && matches!(names.target(node), Some(Target::Global(_)))
 }
 
 pub(crate) fn arguments_of(tree: &Tree<'_>, node: NodeIndex) -> Vec<NodeIndex> {

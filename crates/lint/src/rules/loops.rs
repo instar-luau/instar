@@ -1,4 +1,4 @@
-use instar_syntax::{arithmetic, unwrap};
+use instar_syntax::{Target, arithmetic, unwrap};
 
 use vermis::tree::{NodeIndex, NodeKind};
 
@@ -203,7 +203,8 @@ fn is_copy(context: &Context<'_>, node: NodeIndex) -> Option<bool> {
         _ => node,
     };
 
-    let copied = context.names.binding(context.binding(receiver)?).value?;
+    let source = context.binding(receiver)?;
+    let copied = context.names.binding(source).value?;
 
     let is_empty =
         matches!(context.kind(copied), NodeKind::Table { fields, .. } if fields.is_empty());
@@ -214,6 +215,6 @@ fn is_copy(context: &Context<'_>, node: NodeIndex) -> Option<bool> {
             && context.arguments(arguments).len() == 1
             && context.is_same_name(name(key.node), index)
             && context.is_same_name(name(value.node), assigned)
-            && !context.usage(context.binding(receiver)?).is_reassigned(),
+            && !context.names.is_changed(Target::Binding(source)),
     )
 }

@@ -3,7 +3,10 @@ use std::ops::Range;
 use instar_syntax::{Binding, Edit, File, Names, Target, unwrap};
 use vermis::tree::{NodeIndex, NodeKind, Tree};
 
-use super::{Finding, Rule};
+use super::{
+    Finding, Rule,
+    context::{is_import, replaced},
+};
 
 /// Change that resolves a finding.
 #[derive(Clone, Debug)]
@@ -181,13 +184,12 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
 
     match tree.list(values) {
         [] => Some((title, Edit::removal(file, range))),
-        [value] if is_pure(tree, value.node) => Some((title, Edit::removal(file, range))),
+
+        [value] if is_pure(tree, value.node) || is_import(file, &replaced(file), value.node) => {
+            Some((title, Edit::removal(file, range)))
+        }
 
         [value] => match tree.node(value.node).kind() {
-            NodeKind::Call { callee, .. } if tree.text(callee) == b"require" => {
-                Some((title, Edit::removal(file, range)))
-            }
-
             NodeKind::Call { .. } | NodeKind::MethodCall { .. }
                 if !tree.text(value.node).starts_with(b"(") =>
             {

@@ -5,6 +5,8 @@ use vermis::{
     tree::{NodeIndex, NodeKind, Tree},
 };
 
+use crate::{File, Target};
+
 /// Returns the expression inside any parentheses, type assertions, and instantiations.
 #[must_use]
 pub fn unwrap(tree: &Tree<'_>, mut node: NodeIndex) -> NodeIndex {
@@ -22,6 +24,26 @@ pub(crate) fn is_closure(tree: &Tree<'_>, node: NodeIndex) -> bool {
     matches!(
         tree.node(unwrap(tree, node)).kind(),
         NodeKind::Function { .. }
+    )
+}
+
+/// Returns whether a node calls the global `require`.
+///
+/// Like Luau, this does not count calls with parentheses around `require`.
+#[must_use]
+pub fn is_require(file: &File, node: NodeIndex) -> bool {
+    calls_require(file.tree(), node, |callee| file.names().target(callee))
+}
+
+pub(crate) fn calls_require(
+    tree: &Tree<'_>,
+    node: NodeIndex,
+    target: impl FnOnce(NodeIndex) -> Option<Target>,
+) -> bool {
+    matches!(
+        tree.node(node).kind(),
+        NodeKind::Call { callee, .. }
+            if tree.text(callee) == b"require" && matches!(target(callee), Some(Target::Global(_)))
     )
 }
 

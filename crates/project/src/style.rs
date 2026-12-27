@@ -1,10 +1,10 @@
 use std::cmp::Ordering;
 
-use instar_syntax::{File, unwrap};
+use instar_syntax::{File, is_require, unwrap};
 use vermis::tree::{NodeIndex, NodeKind};
 
 use super::{
-    modules::{arguments_of, is_global},
+    modules::arguments_of,
     settings::{Binding, Require},
 };
 
@@ -42,9 +42,7 @@ impl Tally {
                 let value = unwrap(tree, value.node);
 
                 match tree.node(value).kind() {
-                    NodeKind::Call { callee, arguments }
-                        if is_global(tree, file.names(), callee, "require") =>
-                    {
+                    NodeKind::Call { arguments, .. } if is_require(file, value) => {
                         *count += 1;
 
                         let is_string = |node: &NodeIndex| {

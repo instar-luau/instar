@@ -25,7 +25,7 @@ pub use self::{
     directive::{Region, Tool, regions},
     edit::Edit,
     export::{Export, ExportedType, Exports, exports},
-    expression::{arithmetic, number, truth, unwrap},
+    expression::{arithmetic, is_require, number, truth, unwrap},
     file::{Error, File, Mode},
     highlight::{Highlight, HighlightKind, highlights},
     literal::{is_name, quoted, string},

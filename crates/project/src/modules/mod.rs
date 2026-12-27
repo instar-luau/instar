@@ -9,7 +9,7 @@ mod runtime;
 mod usage;
 
 pub(crate) use self::{
-    reference::{Reference, Step, arguments_of, is_global, references},
+    reference::{Reference, Step, arguments_of, references},
     relocation::Relocator,
     usage::usages,
 };

@@ -6,7 +6,7 @@ use vermis::{
 };
 
 use super::position::{around, checked, is_immediate, is_last_value, statement};
-use crate::{Access, Binding, BindingKind, Edit, File, Target, Use, ancestry};
+use crate::{Binding, BindingKind, Edit, File, Target, Use, ancestry};
 
 /// Replaces a variable with its value and removes the declaration.
 ///
@@ -40,7 +40,7 @@ pub fn inline_variable(file: &File, offset: usize) -> Option<(&str, Vec<Edit>)> 
 
     if !is_removable
         || used.is_empty()
-        || is_changed(file, target)
+        || names.is_changed(target)
         || !has_same_names(file, binding, used)
         || !is_constant(file, value) && !is_next(file, binding.declaration, used)
     {
@@ -104,13 +104,6 @@ fn uses<'file>(file: &'file File, range: &Range<usize>) -> Vec<&'file Use> {
         .collect()
 }
 
-fn is_changed(file: &File, target: Target) -> bool {
-    file.names()
-        .uses(target)
-        .iter()
-        .any(|usage| matches!(usage.access, Access::Write | Access::Update))
-}
-
 fn name<'file>(file: &'file File, binding: &Binding) -> &'file str {
     binding
         .name
@@ -119,12 +112,12 @@ fn name<'file>(file: &'file File, binding: &Binding) -> &'file str {
 
 fn is_constant(file: &File, value: NodeIndex) -> bool {
     let tree = file.tree();
+    let names = file.names();
 
     let is_plain = |node: NodeIndex| match tree.node(node).kind() {
-        NodeKind::Name { .. } => file
-            .names()
+        NodeKind::Name { .. } => names
             .target(node)
-            .is_none_or(|target| !is_changed(file, target)),
+            .is_none_or(|target| !names.is_changed(target)),
 
         NodeKind::Function { .. }
         | NodeKind::Table { .. }

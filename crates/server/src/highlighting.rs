@@ -1,6 +1,6 @@
 use std::{collections::HashMap, ops::Range, path::Path};
 
-use instar_syntax::{Access, File, GlobalIndex, HighlightKind, Space, Target, highlights, unwrap};
+use instar_syntax::{File, GlobalIndex, HighlightKind, Space, Target, highlights, unwrap};
 use vermis::tree::{NodeIndex, NodeKind};
 
 use super::{Result, Snapshot};
@@ -73,7 +73,7 @@ fn notes(snapshot: &Snapshot, path: &Path, file: &File) -> Result<HashMap<usize,
         .chain(names.globals().map(|(index, _)| Target::Global(index)));
 
     for usage in targets.flat_map(|target| names.uses(target)) {
-        if matches!(usage.access, Access::Write | Access::Update) {
+        if usage.access.is_change() {
             notes.entry(start(usage.node)).or_default().is_change = true;
         }
     }

@@ -7,6 +7,8 @@ use super::{
     Space, Target, Use,
 };
 
+use crate::expression::calls_require;
+
 type Table<'tree, Value> = HashMap<&'tree [u8], Value>;
 
 #[derive(Default)]
@@ -754,12 +756,11 @@ impl<'tree> Collector<'tree> {
             return false;
         };
 
-        let NodeKind::Call { callee, arguments } = self.tree.node(value).kind() else {
+        let NodeKind::Call { arguments, .. } = self.tree.node(value).kind() else {
             return false;
         };
 
-        self.tree.text(callee) == b"require"
-            && matches!(self.targets[callee.get()], Some(Target::Global(_)))
+        calls_require(self.tree, value, |callee| self.targets[callee.get()])
             && matches!(self.tree.node(arguments).kind(), NodeKind::Arguments { values, .. }
                 if values.len() == 1)
     }

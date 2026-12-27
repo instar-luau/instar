@@ -94,7 +94,7 @@ fn check_use(
         _ => {}
     }
 
-    if !matches!(used.access, Access::Write | Access::Update) || context.is_declaration(used.node) {
+    if !used.access.is_change() || context.is_declaration(used.node) {
         return;
     }
 

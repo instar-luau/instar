@@ -1,6 +1,6 @@
 use std::{cmp::Ordering, collections::HashSet, ops::Range};
 
-use instar_syntax::{Access, File, Target, string, unwrap};
+use instar_syntax::{File, Target, string, unwrap};
 
 use vermis::{
     token::{Token, TokenKind},
@@ -343,15 +343,10 @@ impl<'file> Imports<'file> {
         let names = self.file.names();
         let node = unwrap(self.file.tree(), node);
 
-        let target = names
-            .target(node)
-            .filter(|target| matches!(target, Target::Global(_)))?;
-
         names
-            .uses(target)
-            .iter()
-            .all(|usage| usage.access != Access::Write)
-            .then(|| &self.file.text()[self.file.node(node)])
+            .target(node)
+            .filter(|target| matches!(target, Target::Global(_)) && !names.is_changed(*target))
+            .map(|_| &self.file.text()[self.file.node(node)])
     }
 
     fn value(&self, node: NodeIndex) -> NodeIndex {
@@ -359,10 +354,7 @@ impl<'file> Imports<'file> {
         let mut node = unwrap(self.file.tree(), node);
 
         while let Some(target @ Target::Binding(index)) = names.target(node)
-            && names
-                .uses(target)
-                .iter()
-                .all(|usage| !matches!(usage.access, Access::Write | Access::Update))
+            && !names.is_changed(target)
             && let Some(value) = names.binding(index).value
         {
             node = unwrap(self.file.tree(), value);

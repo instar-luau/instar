@@ -4,7 +4,9 @@ use std::{
     ops::Range,
 };
 
-use instar_syntax::{Access, BindingIndex, File, GlobalIndex, Mode, Names, Target, unwrap};
+use instar_syntax::{
+    Access, BindingIndex, File, GlobalIndex, Mode, Names, Target, is_require, unwrap,
+};
 
 use vermis::{
     token::{Symbol, TokenKind},
@@ -31,10 +33,6 @@ impl Usage {
 
     pub(crate) fn is_written(self) -> bool {
         self.contains(Access::Write)
-    }
-
-    pub(crate) fn is_reassigned(self) -> bool {
-        self.is_written() || self.contains(Access::Update)
     }
 
     pub(crate) fn is_used(self) -> bool {
@@ -178,6 +176,10 @@ impl<'file> Context<'file> {
         }
     }
 
+    pub(crate) fn is_import(&self, value: NodeIndex) -> bool {
+        is_import(self.file, &self.replaced, value)
+    }
+
     pub(crate) fn member(&self, node: NodeIndex) -> Option<(&'file [u8], &'file [u8])> {
         match self.kind(unwrap(self.tree, node)) {
             NodeKind::Field { receiver, name, .. } => {
@@ -192,7 +194,7 @@ impl<'file> Context<'file> {
         let mut node = unwrap(self.tree, node);
 
         while let Some(index) = self.binding(node)
-            && !self.usage(index).is_reassigned()
+            && !self.names.is_changed(Target::Binding(index))
             && let Some(value) = self.names.binding(index).value
         {
             node = unwrap(self.tree, value);
@@ -369,18 +371,23 @@ impl<'file> Context<'file> {
     }
 }
 
-fn replaced(file: &File) -> Vec<bool> {
+pub(crate) fn is_import(file: &File, replaced: &[bool], value: NodeIndex) -> bool {
+    let NodeKind::Call { callee, .. } = file.tree().node(value).kind() else {
+        return false;
+    };
+
+    is_require(file, value)
+        && matches!(file.names().target(callee), Some(Target::Global(index))
+            if !replaced[index.get()])
+}
+
+pub(crate) fn replaced(file: &File) -> Vec<bool> {
     let tree = file.tree();
     let names = file.names();
 
     let mut replaced: Vec<_> = names
         .globals()
-        .map(|(index, _)| {
-            names
-                .uses(Target::Global(index))
-                .iter()
-                .any(|used| matches!(used.access, Access::Write | Access::Update))
-        })
+        .map(|(index, _)| names.is_changed(Target::Global(index)))
         .collect();
 
     let environment = names

@@ -1,9 +1,9 @@
-local function compute()
-	return 1
-end
-
 local function main()
-	local $result = compute()
+	local function require(name: string): string
+		return name
+	end
+
+	local $part = require("part")
 end
 
 main()

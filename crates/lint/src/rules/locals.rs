@@ -65,7 +65,7 @@ fn unused(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, nam
         BindingKind::Function => "Function",
         BindingKind::Class => "Class",
         BindingKind::Variable if !is_statement(context, binding) => return,
-        _ if is_import(context, binding) => "Import",
+        _ if binding.value.is_some_and(|value| context.is_import(value)) => "Import",
         _ => "Variable",
     };
 
@@ -78,12 +78,6 @@ fn unused(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, nam
             format!("{category} `{text}` is never used."),
         );
     }
-}
-
-pub(crate) fn is_import(context: &Context<'_>, binding: &Binding) -> bool {
-    binding.value.is_some_and(
-        |value| matches!(context.kind(value), NodeKind::Call { callee, .. } if context.global(callee) == Some(b"require")),
-    )
 }
 
 pub(crate) fn is_statement(context: &Context<'_>, binding: &Binding) -> bool {
@@ -251,7 +245,7 @@ fn constants(context: &mut Context<'_>, index: BindingIndex, binding: &Binding, 
     }
 
     let is_kept = |index: BindingIndex, value: Option<NodeIndex>| {
-        context.usage(index).is_reassigned()
+        context.names.is_changed(Target::Binding(index))
             || context.is_mutated(index)
                 && value.is_some_and(|value| {
                     context.tree.node(unwrap(context.tree, value)).tag() == Tag::Table

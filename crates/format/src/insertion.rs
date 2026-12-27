@@ -1,6 +1,6 @@
 use std::{cmp::Ordering, collections::HashSet, ops::Range};
 
-use instar_syntax::{Access, Edit, Error, File, Names, Scope, Space, Target, Tool, regions};
+use instar_syntax::{Edit, Error, File, Scope, Space, Target, Tool, regions};
 
 use vermis::{
     token::{Token, TokenKind},
@@ -120,7 +120,9 @@ impl<'file> Insertion<'file> {
                     return None;
                 };
 
-                (!is_changed(self.file.names(), self.file.names().target(name)?))
+                let names = self.file.names();
+
+                (!names.is_changed(names.target(name)?))
                     .then(|| (text(self.file, name), self.file.node(path.node)))
             })
     }
@@ -415,13 +417,6 @@ fn text(file: &File, node: NodeIndex) -> &str {
     &file.text()[file.node(node)]
 }
 
-fn is_changed(names: &Names, target: Target) -> bool {
-    names
-        .uses(target)
-        .iter()
-        .any(|usage| matches!(usage.access, Access::Write | Access::Update))
-}
-
 fn is_dependent(file: &File, statement: NodeIndex, declaration: NodeIndex) -> bool {
     let names = file.names();
     let statement = file.node(statement);
@@ -466,7 +461,7 @@ fn names(file: &File, offset: usize) -> (HashSet<(Space, &str)>, HashSet<&str>) 
 
         used.insert(name);
 
-        if is_changed(names, Target::Global(index)) {
+        if names.is_changed(Target::Global(index)) {
             taken.insert((global.space, name));
         }
     }

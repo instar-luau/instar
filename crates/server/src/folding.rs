@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use gen_lsp_types::{FoldingRange, FoldingRangeKind, FoldingRangeParams};
-use instar_syntax::{File, Target, unwrap};
+use instar_syntax::{File, is_require, unwrap};
 
 use vermis::{
     token::{Token, TokenKind},
@@ -141,12 +141,7 @@ fn is_import(file: &File, statement: NodeIndex) -> bool {
             value = unwrap(tree, receiver);
         }
 
-        matches!(
-            tree.node(value).kind(),
-            NodeKind::Call { callee, .. }
-                if tree.text(callee) == b"require"
-                    && matches!(file.names().target(callee), Some(Target::Global(_)))
-        )
+        is_require(file, value)
     })
 }
 

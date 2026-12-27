@@ -3,7 +3,7 @@ use std::{collections::HashSet, ops::Range};
 use vermis::tree::{NodeIndex, NodeKind, Tag, Tree};
 
 use super::position::{around, checked, is_immediate, is_last_value, statement};
-use crate::{Edit, File, Target, is_name, unwrap};
+use crate::{Edit, File, is_name, is_require, unwrap};
 
 /// Edits that move an expression to a variable.
 #[derive(Clone, Debug)]
@@ -120,7 +120,7 @@ fn is_fixed(file: &File, nodes: &[NodeIndex]) -> bool {
         .last()
         .is_some_and(|parent| match tree.node(*parent).kind() {
             NodeKind::Local { .. } | NodeKind::Constant { .. } => {
-                is_import(file, unwrap(tree, *node))
+                is_require(file, unwrap(tree, *node))
             }
 
             NodeKind::Index { key, .. } | NodeKind::TableField { key: Some(key), .. } => {
@@ -130,18 +130,7 @@ fn is_fixed(file: &File, nodes: &[NodeIndex]) -> bool {
             _ => false,
         });
 
-    is_needed || around.iter().any(|node| is_import(file, *node))
-}
-
-fn is_import(file: &File, node: NodeIndex) -> bool {
-    let tree = file.tree();
-
-    matches!(
-        tree.node(node).kind(),
-        NodeKind::Call { callee, .. }
-            if tree.text(callee) == b"require"
-                && matches!(file.names().target(callee), Some(Target::Global(_)))
-    )
+    is_needed || around.iter().any(|node| is_require(file, *node))
 }
 
 fn is_expression(tree: &Tree<'_>, node: NodeIndex) -> bool {

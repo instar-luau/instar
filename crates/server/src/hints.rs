@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use gen_lsp_types::{InlayHint, InlayHintKind, InlayHintParams, Label, Tooltip, Uri};
-use instar_syntax::{File, Target, ancestry, unwrap};
+use instar_syntax::{File, Target, ancestry, is_require, unwrap};
 use instar_types::{Hint, HintKind};
 use serde::{Deserialize, Serialize};
 use vermis::tree::{NodeIndex, NodeKind};
@@ -132,12 +132,7 @@ fn value(file: &File, hint: &Hint) -> Option<NodeIndex> {
 fn is_import(file: &File, hint: &Hint) -> bool {
     let tree = file.tree();
 
-    value(file, hint).is_some_and(|value| {
-        matches!(
-            tree.node(unwrap(tree, value)).kind(),
-            NodeKind::Call { callee, .. } if tree.text(callee) == b"require"
-        )
-    })
+    value(file, hint).is_some_and(|value| is_require(file, unwrap(tree, value)))
 }
 
 fn is_obvious(file: &File, hint: &Hint) -> bool {

@@ -5,7 +5,7 @@ use vermis::tree::{NodeIndex, NodeKind};
 use super::{
     BindingKind, File, Space, Target,
     field::{fields, is_function},
-    unwrap,
+    is_require, unwrap,
 };
 
 /// What other modules can use of a file, as far as that shows without types.
@@ -166,7 +166,10 @@ impl Members<'_> {
                 let first = tree.list(values).first().map(|entry| entry.node);
 
                 match (tree.text(unwrap(tree, callee)), first) {
-                    (b"require", Some(path)) => self.exports.source = Some(self.file.node(path)),
+                    (_, Some(path)) if is_require(self.file, value) => {
+                        self.exports.source = Some(self.file.node(path));
+                    }
+
                     (b"table.freeze", Some(table)) => self.collect(table),
 
                     (b"setmetatable", Some(table)) => {

@@ -35,7 +35,7 @@ impl Usage {
             path: path.to_owned(),
             start: range.start,
             end: range.end,
-            is_change: matches!(access, Access::Write | Access::Update),
+            is_change: access.is_change(),
             is_declaration: declared
                 .is_some_and(|declared| declared.path == path && declared.range == range),
         }
