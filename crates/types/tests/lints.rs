@@ -10,7 +10,7 @@ use std::{
     path::Path,
 };
 
-use instar_fixtures::{Record, expect, records};
+use instar_fixtures::{Record, expect, folder, records};
 use instar_lint::{Rule, Symbols, check, typed};
 use instar_project::{Launch, Project, Purpose};
 use instar_syntax::File;
@@ -34,8 +34,7 @@ fn is_released(record: &Record) -> bool {
 
 #[test]
 fn warnings_match() -> Result<(), Box<dyn Error>> {
-    let folder = tempfile::tempdir()?;
-    let root = folder.path().canonicalize()?;
+    let (_folder, root) = folder()?;
     fs::write(root.join("instar.toml"), SETTINGS)?;
 
     let records: HashMap<_, _> = records()?

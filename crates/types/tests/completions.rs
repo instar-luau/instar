@@ -4,7 +4,7 @@ mod roblox;
 
 use std::{error::Error, fmt::Write as _, fs, path::Path, sync::LazyLock};
 
-use instar_fixtures::expect;
+use instar_fixtures::{expect, folder};
 use instar_project::{Launch, Project, Purpose};
 use instar_syntax::File;
 
@@ -212,8 +212,7 @@ fn clean(text: &str) -> (String, Vec<(char, usize)>) {
 
 #[test]
 fn suggestions_match() -> Result<(), Box<dyn Error>> {
-    let folder = tempfile::tempdir()?;
-    let root = folder.path().canonicalize()?;
+    let (_folder, root) = folder()?;
     fs::write(root.join("instar.toml"), SETTINGS)?;
 
     let mut found_cases = Vec::new();
