@@ -68,8 +68,6 @@ namespace instar {
     }
 
     rust::String signature(Luau::TypeId type) {
-        Luau::ToStringOptions options;
-
-        return rust::String::lossy(Luau::toStringDetailed(type, options).name);
+        return rust::String::lossy(Luau::toString(type));
     }
 }

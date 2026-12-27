@@ -12,11 +12,7 @@ use super::{
 };
 
 pub(crate) fn hover(snapshot: &Snapshot, parameters: &HoverParams) -> Result<Option<Hover>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
-
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
     let markup = Markup::negotiate(&snapshot.client, "/textDocument/hover/contentFormat");
 
     Ok(

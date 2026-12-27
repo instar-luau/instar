@@ -41,6 +41,17 @@ pub enum Binding {
     Const,
 }
 
+impl Binding {
+    /// Returns the keyword as code writes it.
+    #[must_use]
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Local => "local",
+            Self::Const => "const",
+        }
+    }
+}
+
 /// How an import refers to a module.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Require {

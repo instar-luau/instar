@@ -11,10 +11,8 @@ use crate::{Origin, Problem};
 /// Runs a `.config.luau` file and returns the table that it returns.
 pub type Evaluate = fn(name: &str, text: &str) -> Result<Value, String>;
 
-const FIELDS: [(&str, &str); 6] = [
+const FIELDS: [(&str, &str); 4] = [
     ("languagemode", "languageMode"),
-    ("lint", "lint"),
-    ("linterrors", "lintErrors"),
     ("typeerrors", "typeErrors"),
     ("globals", "globals"),
     ("aliases", "aliases"),

@@ -9,8 +9,7 @@ pub(crate) fn selection(
     snapshot: &Snapshot,
     parameters: &SelectionRangeParams,
 ) -> Result<Option<Vec<SelectionRange>>> {
-    let path = snapshot.path(&parameters.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (_, file) = snapshot.open(&parameters.text_document.uri)?;
 
     let selections = parameters.positions.iter().map(|position| {
         let whole = SelectionRange {

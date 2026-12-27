@@ -1,10 +1,10 @@
-use std::{ops::Range, path::Path, sync::Arc};
+use std::{collections::BTreeSet, ops::Range, path::Path, sync::Arc};
 
 use gen_lsp_types::{Code, Diagnostic, DiagnosticSeverity, DiagnosticTag, Message};
 use instar_assets::Names;
-use instar_lint::{Rule, Severity, check, typed};
-use instar_project::{Origin, Problem, Purpose, Settings};
-use instar_syntax::{Change, Error, File};
+use instar_lint::{Report, Rule, Severity, check, typed};
+use instar_project::{Origin, Problem, Project, Settings};
+use instar_syntax::{Change, Error};
 use instar_types::{Finding, Kind};
 use line_index::LineIndex;
 
@@ -71,32 +71,67 @@ fn mistake(code: &str, error: &Error) -> Diagnostic {
     diagnostic(DiagnosticSeverity::Error, code, &error.message)
 }
 
-pub(crate) fn lint(
-    file: &File,
-    settings: &Settings,
-    names: &Names,
-    encoding: Encoding,
-) -> Vec<Diagnostic> {
-    let reporter = Reporter {
-        text: file.text(),
-        lines: file.lines(),
-        encoding,
-    };
+/// What the linter found in a file, and what it depended on.
+pub(crate) struct Linted {
+    text: Arc<str>,
+    settings: Arc<Settings>,
+    findings: Vec<instar_lint::Finding>,
 
-    if file.errors().len() > 0 {
-        return file
+    pub(crate) names: Arc<Names>,
+    pub(crate) diagnostics: Vec<Diagnostic>,
+}
+
+impl Linted {
+    /// Lints a file, or returns nothing if the known result still applies.
+    pub(crate) fn new(
+        snapshot: &Snapshot,
+        path: &Path,
+        known: Option<&Self>,
+    ) -> Result<Option<Self>> {
+        let project = &snapshot.project;
+        let text = project.text(path)?;
+        let settings = project.settings(path)?;
+        let names = snapshot.library.names(project, path)?;
+
+        if known.is_some_and(|known| {
+            Arc::ptr_eq(&known.text, &text)
+                && Arc::ptr_eq(&known.settings, &settings)
+                && Arc::ptr_eq(&known.names, &names)
+        }) {
+            return Ok(None);
+        }
+
+        let file = project.file(path)?;
+
+        let reporter = Reporter {
+            text: file.text(),
+            lines: file.lines(),
+            encoding: snapshot.client.encoding,
+        };
+
+        let mut findings = Vec::new();
+
+        let mut diagnostics: Vec<_> = file
             .errors()
             .map(|error| reporter.place(&error.range, mistake(SYNTAX, &error)))
             .collect();
-    }
 
-    match check(file, &settings.lint, &names.symbols) {
-        Ok(findings) => findings
-            .iter()
-            .filter_map(|finding| Some(reporter.place(&finding.range, warning(settings, finding)?)))
-            .collect(),
+        match check(&file, &settings.lint, &names.symbols) {
+            Ok(found) => findings = found,
+            Err(error) => diagnostics.push(reporter.place(&error.range, mistake("lint", &error))),
+        }
 
-        Err(error) => vec![reporter.place(&error.range, mistake("lint", &error))],
+        diagnostics.extend(findings.iter().filter_map(|finding| {
+            Some(reporter.place(&finding.range, warning(&settings, finding)?))
+        }));
+
+        Ok(Some(Self {
+            text,
+            settings,
+            findings,
+            names,
+            diagnostics,
+        }))
     }
 }
 
@@ -107,47 +142,49 @@ pub(crate) struct Checked {
 }
 
 impl Checked {
-    pub(crate) fn new(snapshot: &Snapshot, path: &Path, findings: Vec<Finding>) -> Result<Self> {
-        let project = &snapshot.project;
-        let mut found = Vec::with_capacity(findings.len());
-        let mut reports = Vec::new();
+    /// Combines errors with the warnings that the linter did not find itself.
+    ///
+    /// Without a linted file, the warnings do not apply.
+    pub(crate) fn new(
+        project: &Project,
+        path: &Path,
+        findings: &[Finding],
+        warnings: BTreeSet<Report>,
+        linted: Option<&Linted>,
+    ) -> Result<Self> {
+        let mut found: Vec<_> = findings
+            .iter()
+            .map(|finding| {
+                let error = diagnostic(DiagnosticSeverity::Error, SYNTAX, &finding.message);
 
-        for finding in findings {
-            let range = finding.range();
+                let error = match finding.kind {
+                    Kind::Syntax => error,
 
-            let error = |code: &str| diagnostic(DiagnosticSeverity::Error, code, &finding.message);
-
-            match finding.kind {
-                Kind::Syntax => found.push((range, error(SYNTAX))),
-
-                Kind::Luau(code) => found.push((
-                    range,
-                    Diagnostic {
+                    Kind::Luau(code) => Diagnostic {
                         code: Some(Code::Int(code)),
                         source: Some("luau".to_owned()),
-                        ..error(SYNTAX)
+                        ..error
                     },
-                )),
+                };
 
-                Kind::Lint(rule) => reports.push((rule, range, finding.message)),
-            }
-        }
+                (finding.range(), error)
+            })
+            .collect();
 
-        if !reports.is_empty() && project.is_selected(path, Purpose::Lint)? {
-            let settings = project.settings(path)?;
-            let names = snapshot.library.names(project, path)?;
+        if let Some(linted) = linted.filter(|_| !warnings.is_empty()) {
+            let settings = &linted.settings;
 
             let warnings = typed(
                 &project.file(path)?,
                 &settings.lint,
-                &names.symbols,
-                reports,
+                &linted.findings,
+                warnings,
             )
             .unwrap_or_default();
 
             found.extend(
                 warnings.iter().filter_map(|finding| {
-                    Some((finding.range.clone(), warning(&settings, finding)?))
+                    Some((finding.range.clone(), warning(settings, finding)?))
                 }),
             );
         }

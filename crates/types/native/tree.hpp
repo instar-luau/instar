@@ -33,8 +33,6 @@ namespace instar {
         static std::vector<std::string> names(const Luau::ExternType &origin, Relation relation);
 
     private:
-        friend struct Node;
-
         Luau::TypeId type(const Node &node);
         Luau::TypeId reference(const Node &node);
         Luau::TypeId make(const Node &node);

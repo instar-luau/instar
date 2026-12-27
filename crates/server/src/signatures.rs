@@ -18,8 +18,7 @@ pub(crate) fn signatures(
     parameters: &SignatureHelpParams,
 ) -> Result<Option<SignatureHelp>> {
     let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&place.text_document.uri)?;
     let offset = snapshot.offset(&file, place.position);
     let found = find(snapshot, &path, offset)?;
 

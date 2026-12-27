@@ -6,7 +6,7 @@ use instar_project::{Origin, Project, Purpose};
 use instar_types::{Checker, Monitor};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
-use super::{Report, check::check, worker::Worker};
+use super::{Report, check::check, format::format, lint::lint, worker::Worker};
 
 use crate::{
     arguments::{Operation, is_stdin},
@@ -32,7 +32,7 @@ impl<'arguments> Runner<'arguments> {
             },
 
             inputs: inputs.filter(|input| !is_stdin(input)).cloned().collect(),
-            checker: matches!(operation, Operation::Check(_)).then(|| Checker::new(false)),
+            checker: None,
         }
     }
 
@@ -64,8 +64,11 @@ impl<'arguments> Runner<'arguments> {
             terminal.file(action, project.root(), file);
         }
 
-        let (mut findings, changes) = match self.checker.as_mut() {
-            Some(checker) => {
+        let worker = &self.worker;
+
+        let (mut findings, changes) = match worker.operation {
+            Operation::Check(_) => {
+                let checker = self.checker.get_or_insert_with(|| Checker::new(false));
                 let monitor = Monitor::default();
 
                 let _progress = {
@@ -74,15 +77,21 @@ impl<'arguments> Runner<'arguments> {
                     Progress::new(terminal, action, "modules", move || monitor.progress())
                 };
 
-                let findings = check(checker, project, &self.worker.library, &files, &monitor)?;
+                let findings = check(checker, project, &worker.library, &files, &monitor)?;
 
                 (findings, Vec::new())
             }
 
-            None => self.worker.process(project, terminal, action, &files),
+            Operation::Format(_) => {
+                worker.process(terminal, action, &files, |path| format(project, path))
+            }
+
+            Operation::Lint(options) => worker.process(terminal, action, &files, |path| {
+                lint(project, &worker.library, path, options)
+            }),
         };
 
-        let is_checking = self.checker.is_some();
+        let is_checking = matches!(worker.operation, Operation::Check(_));
 
         let problems = project
             .problems()

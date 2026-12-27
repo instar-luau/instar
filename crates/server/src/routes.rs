@@ -9,7 +9,6 @@ use gen_lsp_types::{
     SemanticTokensDeltaRequest, SemanticTokensRangeRequest, SemanticTokensRequest,
     SignatureHelpRequest, TypeDefinitionRequest, TypeHierarchyPrepareRequest,
     TypeHierarchySubtypesRequest, TypeHierarchySupertypesRequest, WillRenameFilesRequest,
-    WorkspaceSymbolRequest,
 };
 
 use serde::Deserialize as _;
@@ -136,7 +135,6 @@ pub(crate) fn find(method: &str) -> Option<Route> {
 
         "typeHierarchy/subtypes" => route::<TypeHierarchySubtypesRequest>(true, classes::subtypes),
 
-        "workspace/symbol" => route::<WorkspaceSymbolRequest>(false, |_, _| Ok(None)),
         _ => return None,
     })
 }

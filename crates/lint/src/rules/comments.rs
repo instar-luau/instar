@@ -1,4 +1,4 @@
-use vermis::tree::{NodeKind, Tag};
+use vermis::tree::NodeKind;
 
 use crate::{Rule, context::Context, suppression, symbols::attribute};
 
@@ -62,8 +62,7 @@ pub(crate) fn check(context: &mut Context<'_>) {
 
 fn native_attributes(context: &mut Context<'_>) {
     for node in context.tree.nodes() {
-        if context.tree.node(node).tag() == Tag::Function
-            && let NodeKind::Function { attributes, .. } = context.kind(node)
+        if let NodeKind::Function { attributes, .. } = context.kind(node)
             && let Some((attribute, _)) = attribute(context.tree, attributes, b"native")
         {
             context.report(

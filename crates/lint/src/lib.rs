@@ -21,5 +21,5 @@ pub use self::{
     rule::{Group, Rule},
     suppression::suppress,
     symbols::{Deprecation, Symbols},
-    typed::typed,
+    typed::{Report, typed},
 };

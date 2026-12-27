@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let destination = luau
         .define("LUAU_BUILD_CLI", "OFF")
         .define("LUAU_BUILD_TESTS", "OFF")
-        .build_target("instar")
+        .build_target("Luau.Analysis")
         .build();
 
     let mut bridge = cxx_build::bridge("src/bridge.rs");

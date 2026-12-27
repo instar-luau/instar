@@ -9,6 +9,8 @@ use crate::{Rule, context::Context};
 
 pub(crate) const AND: TokenKind = TokenKind::Keyword(Keyword::And);
 pub(crate) const OR: TokenKind = TokenKind::Keyword(Keyword::Or);
+pub(crate) const NOT: TokenKind = TokenKind::Keyword(Keyword::Not);
+pub(crate) const LENGTH: TokenKind = TokenKind::Symbol(Symbol::Length);
 
 const PRIMITIVES: &[&[u8]] = &[
     b"boolean",
@@ -106,9 +108,7 @@ fn comparison(
     operator: TokenKind,
     right: NodeIndex,
 ) {
-    let not = TokenKind::Keyword(Keyword::Not);
-
-    if has_operator(context, left, not) && !has_operator(context, right, not) {
+    if has_operator(context, left, NOT) && !has_operator(context, right, NOT) {
         context.report(
             Rule::ComparisonPrecedence,
             node,

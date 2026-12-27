@@ -248,63 +248,27 @@ fn exclusions(project: &Project, path: &Path, is_directory: bool) -> Result<Vec<
         Purpose::Import,
     ];
 
-    let disk = project.disk();
-    let levels = project.levels();
-
-    let mut steps: Vec<_> = path
-        .ancestors()
-        .take_while(|step| step.starts_with(disk.root()) && *step != disk.root())
-        .collect();
-
-    if !path.starts_with(disk.root()) {
-        steps.push(path);
-    }
-
-    let mut shared: Option<(String, Cause)> = None;
-    let mut special: [Option<Option<(String, Cause)>>; 4] = [None, None, None, None];
-
-    for step in steps.into_iter().rev() {
-        let is_directory = is_directory || step != path;
-        let parent = step.parent().unwrap_or(step);
-        let selections = levels.selections(disk, parent)?;
-
-        if let Some(verdict) = selections.shared(step, is_directory) {
-            shared = reason(verdict);
-        } else if shared.is_none() && path.starts_with(disk.root()) {
-            let folder = levels.ignores().folder(disk, parent)?;
-
-            shared = levels
-                .ignores()
-                .decide(disk, folder.as_deref(), step, is_directory)
-                .and_then(reason);
-        }
-
-        for (purpose, special) in PURPOSES.into_iter().zip(&mut special) {
-            if let Some(verdict) = selections.special(purpose, step, is_directory) {
-                *special = Some(reason(verdict));
-            }
-        }
-    }
+    let status = project
+        .levels()
+        .explained(project.disk(), path, is_directory, reason)?;
 
     let mut exclusions: Vec<Exclusion> = Vec::new();
 
-    for (purpose, special) in PURPOSES.into_iter().zip(special) {
-        let inherited = shared.clone().filter(|_| purpose != Purpose::Import);
-
-        let Some((pattern, cause)) = special.unwrap_or(inherited) else {
+    for purpose in PURPOSES {
+        let Some((pattern, cause)) = status.reason(purpose) else {
             continue;
         };
 
         match exclusions
             .iter_mut()
-            .find(|other| other.pattern == pattern && other.cause == cause)
+            .find(|other| other.pattern == *pattern && other.cause == *cause)
         {
             Some(other) => other.purposes.push(purpose),
 
             None => exclusions.push(Exclusion {
                 purposes: vec![purpose],
-                pattern,
-                cause,
+                pattern: pattern.clone(),
+                cause: cause.clone(),
             }),
         }
     }
@@ -312,12 +276,10 @@ fn exclusions(project: &Project, path: &Path, is_directory: bool) -> Result<Vec<
     Ok(exclusions)
 }
 
-fn reason(verdict: Verdict<'_>) -> Option<(String, Cause)> {
-    verdict.is_ignored.then(|| {
-        let cause = verdict
-            .file
-            .map_or(Cause::Launch, |file| Cause::File(file.to_owned()));
+fn reason(verdict: Verdict<'_>) -> (String, Cause) {
+    let cause = verdict
+        .file
+        .map_or(Cause::Launch, |file| Cause::File(file.to_owned()));
 
-        (verdict.pattern.to_owned(), cause)
-    })
+    (verdict.pattern.to_owned(), cause)
 }

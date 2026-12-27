@@ -5,7 +5,7 @@ use line_index::LineIndex;
 
 use miette::{
     SpanContents,
-    highlighters::{BlankHighlighterState, Highlighter, HighlighterState},
+    highlighters::{Highlighter, HighlighterState},
 };
 
 use owo_colors::{Style, Styled};
@@ -72,21 +72,17 @@ impl Highlighting {
     }
 }
 
-pub(crate) struct Painter(pub(crate) Option<Arc<Source>>);
+pub(crate) struct Painter(pub(crate) Arc<Source>);
 
 impl Highlighter for Painter {
     fn start_highlighter_state<'painter>(
         &'painter self,
         contents: &dyn SpanContents<'_>,
     ) -> Box<dyn HighlighterState + 'painter> {
-        match &self.0 {
-            Some(source) => Box::new(Lines {
-                highlighting: source.highlighting(),
-                line: contents.line(),
-            }),
-
-            None => Box::new(BlankHighlighterState),
-        }
+        Box::new(Lines {
+            highlighting: self.0.highlighting(),
+            line: contents.line(),
+        })
     }
 }
 

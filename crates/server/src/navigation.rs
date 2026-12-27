@@ -25,9 +25,7 @@ fn find(
     capability: &str,
     search: Search,
 ) -> Result<Found> {
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(place)?;
     let found = search(snapshot, &path, &file, offset)?;
 
     if snapshot.client.supports(capability) {
@@ -224,10 +222,7 @@ pub(crate) fn highlights(
     snapshot: &Snapshot,
     parameters: &DocumentHighlightParams,
 ) -> Result<Option<Vec<DocumentHighlight>>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
 
     let Some(subject) = subject::find(snapshot, &path, &file, offset)? else {
         return Ok(None);
@@ -254,10 +249,7 @@ pub(crate) fn references(
     snapshot: &Snapshot,
     parameters: &ReferenceParams,
 ) -> Result<Option<Vec<Location>>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
 
     let Some(subject) = subject::find(snapshot, &path, &file, offset)? else {
         return Ok(None);

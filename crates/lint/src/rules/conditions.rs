@@ -3,11 +3,11 @@ use std::cmp::Reverse;
 use instar_syntax::{truth, unwrap};
 
 use vermis::{
-    token::{Keyword, Symbol, TokenKind},
+    token::TokenKind,
     tree::{NodeIndex, NodeKind, Tag},
 };
 
-use super::operators::{AND, OR, has_operator};
+use super::operators::{AND, LENGTH, NOT, OR, has_operator};
 use crate::{Rule, context::Context};
 
 const DISTANCE: usize = 5;
@@ -39,18 +39,14 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
     }
 
     let tested = match context.kind(value) {
-        NodeKind::Unary { operator, operand }
-            if context.token(operator) == TokenKind::Keyword(Keyword::Not) =>
-        {
+        NodeKind::Unary { operator, operand } if context.token(operator) == NOT => {
             unwrap(context.tree, operand)
         }
 
         _ => value,
     };
 
-    if matches!(context.kind(tested), NodeKind::Unary { operator, .. }
-        if context.token(operator) == TokenKind::Symbol(Symbol::Length))
-    {
+    if has_operator(context, tested, LENGTH) {
         context.report(
             Rule::LengthAsCondition,
             condition,

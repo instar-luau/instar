@@ -68,23 +68,6 @@ impl Selections {
         selections
     }
 
-    pub(crate) fn shared(&self, path: &Path, is_directory: bool) -> Option<Verdict<'_>> {
-        decide(&self.shared, path, is_directory)
-    }
-
-    pub(crate) fn special(
-        &self,
-        purpose: Purpose,
-        path: &Path,
-        is_directory: bool,
-    ) -> Option<Verdict<'_>> {
-        decide(
-            self.purposes.get(purpose as usize)?.as_slice(),
-            path,
-            is_directory,
-        )
-    }
-
     pub(crate) fn has_exceptions(&self) -> bool {
         self.purposes
             .iter()
@@ -93,29 +76,30 @@ impl Selections {
             .any(|exclusion| exclusion.patterns.num_whitelists() > 0)
     }
 
-    pub(crate) fn status(
-        &self,
-        outer: Status,
+    pub(crate) fn status<'rules, Reason>(
+        &'rules self,
+        mut status: Status<Reason>,
         path: &Path,
         is_directory: bool,
-        ignored: impl FnOnce() -> Option<bool>,
-    ) -> Status {
-        let own = self
-            .shared(path, is_directory)
-            .map(|verdict| verdict.is_ignored);
+        ignored: impl FnOnce() -> Option<Verdict<'rules>>,
+        reason: impl Fn(Verdict<'_>) -> Reason,
+    ) -> Status<Reason> {
+        let own = decide(&self.shared, path, is_directory);
+        let verdict = own.or_else(ignored);
 
-        let decision = own.or_else(ignored);
-        let mut status = outer;
-        status.is_kept = decision == Some(false);
+        status.is_kept = verdict.is_some_and(|verdict| !verdict.is_ignored);
 
-        status.is_ignored = match own {
-            Some(is_ignored) => is_ignored,
-            None => outer.is_ignored || decision == Some(true),
-        };
+        if own.is_some() || status.shared.is_none() {
+            status.shared = verdict.filter(|verdict| verdict.is_ignored).map(&reason);
+        }
 
-        for (choice, exclusions) in status.choices.iter_mut().zip(&self.purposes) {
+        for (decision, exclusions) in status.special.iter_mut().zip(&self.purposes) {
             if let Some(verdict) = decide(exclusions, path, is_directory) {
-                *choice = Some(verdict.is_ignored);
+                *decision = if verdict.is_ignored {
+                    Decision::Excluded(reason(verdict))
+                } else {
+                    Decision::Included
+                };
             }
         }
 
@@ -139,23 +123,58 @@ fn decide<'rules>(
     })
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Status {
-    pub(crate) is_ignored: bool,
-    pub(crate) is_kept: bool,
-    choices: [Option<bool>; 4],
+#[derive(Clone, Copy, Debug)]
+enum Decision<Reason> {
+    Inherited,
+    Included,
+    Excluded(Reason),
 }
 
-impl Status {
-    pub(crate) fn allows(self, purpose: Purpose) -> bool {
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Status<Reason = ()> {
+    pub(crate) is_kept: bool,
+    shared: Option<Reason>,
+    special: [Decision<Reason>; 4],
+}
+
+impl<Reason> Default for Status<Reason> {
+    fn default() -> Self {
+        Self {
+            is_kept: false,
+            shared: None,
+            special: [const { Decision::Inherited }; 4],
+        }
+    }
+}
+
+impl<Reason> Status<Reason> {
+    pub(crate) fn is_ignored(&self) -> bool {
+        self.shared.is_some()
+    }
+
+    pub(crate) fn allows(&self, purpose: Purpose) -> bool {
+        self.reason(purpose).is_none()
+    }
+
+    pub(crate) fn reason(&self, purpose: Purpose) -> Option<&Reason> {
+        let shared = self.shared.as_ref();
+
         match purpose {
             Purpose::Check | Purpose::Format | Purpose::Lint => {
-                !self.choices[purpose as usize].unwrap_or(self.is_ignored)
+                match &self.special[purpose as usize] {
+                    Decision::Inherited => shared,
+                    Decision::Included => None,
+                    Decision::Excluded(reason) => Some(reason),
+                }
             }
 
-            Purpose::Import => self.choices[purpose as usize] != Some(true),
-            Purpose::Index => !self.is_ignored || self.allows(Purpose::Import),
-            Purpose::Own => !self.is_ignored,
+            Purpose::Import => match &self.special[purpose as usize] {
+                Decision::Inherited | Decision::Included => None,
+                Decision::Excluded(reason) => Some(reason),
+            },
+
+            Purpose::Index => shared.filter(|_| !self.allows(Purpose::Import)),
+            Purpose::Own => shared,
         }
     }
 }

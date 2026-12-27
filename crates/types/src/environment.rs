@@ -53,13 +53,7 @@ pub trait Assets: Classes + Sync {
 /// Prefix of the symbols that custom declarations define.
 pub const CUSTOM: &str = "@project";
 
-#[derive(Eq, PartialEq)]
-struct Declaration {
-    path: PathBuf,
-    text: Arc<str>,
-}
-
-#[derive(Clone)]
+#[derive(Clone, Eq, PartialEq)]
 pub(crate) struct Library {
     pub(crate) path: PathBuf,
     pub(crate) text: Arc<str>,
@@ -68,7 +62,7 @@ pub(crate) struct Library {
 pub(crate) struct Environment {
     security: Security,
     roblox: Option<Arc<Roblox>>,
-    declarations: Vec<Declaration>,
+    declarations: Vec<Library>,
 }
 
 impl PartialEq for Environment {
@@ -96,7 +90,7 @@ impl Environment {
             .definitions
             .iter()
             .map(|path| {
-                Ok(Declaration {
+                Ok(Library {
                     path: path.clone(),
                     text: project.contents(path)?,
                 })
@@ -124,14 +118,10 @@ impl Environment {
             Some(Ok((format!("@roblox/{name}"), library)))
         });
 
-        let custom = self.declarations.iter().map(|declaration| {
-            let library = Library {
-                path: declaration.path.clone(),
-                text: Arc::clone(&declaration.text),
-            };
-
-            Ok((text(&declaration.path)?, library))
-        });
+        let custom = self
+            .declarations
+            .iter()
+            .map(|library| Ok((text(&library.path)?, library.clone())));
 
         roblox.into_iter().chain(custom).collect()
     }
@@ -141,10 +131,6 @@ impl Environment {
             .iter()
             .find(|declaration| declaration.path == path)
             .map(|declaration| Arc::clone(&declaration.text))
-    }
-
-    fn classes(&self) -> &[Class] {
-        self.roblox.as_deref().map_or(&[], |roblox| &roblox.classes)
     }
 
     pub(crate) fn declare(
@@ -165,9 +151,7 @@ impl Environment {
             is_roblox: roblox.is_some(),
             roblox: roblox.map_or("", |roblox| &roblox.declarations),
             enumerations: roblox.map_or(&[], |roblox| &roblox.enumerations),
-
-            classes: self.classes(),
-
+            classes: roblox.map_or(&[], |roblox| &roblox.classes),
             deprecations: roblox.map_or(&[], |roblox| &roblox.deprecations),
             restrictions: roblox.map_or(&[], |roblox| &roblox.restrictions),
             palette: roblox.map_or(&[], |roblox| &roblox.palette),
@@ -195,10 +179,14 @@ pub fn services(project: &Project, path: &Path, assets: &dyn Assets) -> Result<V
         return Ok(Vec::new());
     }
 
-    let environment = Environment::read(project, &*project.settings(path)?, true, assets)?;
+    let settings = project.settings(path)?;
 
-    Ok(environment
-        .classes()
+    let roblox = assets
+        .roblox(settings.environment.security)
+        .map_err(Error::Roblox)?;
+
+    Ok(roblox
+        .classes
         .iter()
         .filter(|class| class.is_service)
         .map(|class| class.name.clone())

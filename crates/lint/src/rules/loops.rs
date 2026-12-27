@@ -1,11 +1,12 @@
 use instar_syntax::{arithmetic, unwrap};
 
-use vermis::{
-    token::{Symbol, TokenKind},
-    tree::{NodeIndex, NodeKind},
+use vermis::tree::{NodeIndex, NodeKind};
+
+use super::{
+    assignments::appended,
+    operators::{LENGTH, has_operator},
 };
 
-use super::assignments::appended;
 use crate::{Rule, context::Context};
 
 const MATHEMATICS: &[&[u8]] = &[
@@ -127,10 +128,7 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
 }
 
 fn range(context: &mut Context<'_>, start: NodeIndex, end: NodeIndex) {
-    let is_length = |node| {
-        matches!(context.kind(node), NodeKind::Unary { operator, .. }
-            if context.token(operator) == TokenKind::Symbol(Symbol::Length))
-    };
+    let is_length = |node| has_operator(context, node, LENGTH);
 
     let first = instar_syntax::number(context.tree, start);
     let last = instar_syntax::number(context.tree, end);

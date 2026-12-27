@@ -17,7 +17,7 @@ pub(crate) fn dependency(
     let mut outermost = None;
 
     for directory in module.ancestors().skip(1) {
-        if !directory.starts_with(disk.root()) || !levels.folder(disk, directory)?.is_ignored {
+        if !directory.starts_with(disk.root()) || !levels.folder(disk, directory)?.is_ignored() {
             break;
         }
 

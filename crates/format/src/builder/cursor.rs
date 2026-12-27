@@ -171,11 +171,7 @@ impl<'file> Builder<'file> {
         match gap {
             Gap::Tight => {}
 
-            Gap::Soft(..) | Gap::Line(_) if is_inline => {
-                if self.next() > 0 {
-                    self.document.space();
-                }
-            }
+            Gap::Soft(..) | Gap::Line(_) if is_inline => self.document.space(),
 
             Gap::Space => self.document.space(),
             Gap::Soft(_, is_spaced) => self.document.soft(is_spaced),

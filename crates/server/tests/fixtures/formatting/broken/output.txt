@@ -1,2 +1,0 @@
-error: Could not format this file. Expected name.
-

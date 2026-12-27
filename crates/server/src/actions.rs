@@ -6,46 +6,62 @@ use gen_lsp_types::{
 };
 
 use instar_format::organize;
-use instar_lint::{Finding, Rule, check, fix, repair, suppress, typed};
-use instar_project::{Binding, Purpose};
+use instar_lint::{Finding, Report, Rule, check, fix, repair, suppress, typed};
+use instar_project::Purpose;
 use instar_syntax::{Edit, File, extract_variable, inline_variable};
 
 use super::{Error, Result, Snapshot, imports, signatures};
 
-pub(crate) const KINDS: [&str; 6] = [
-    QUICK_FIX,
-    EXTRACT,
-    INLINE,
-    FIX_ALL,
-    ADD_MISSING_IMPORTS,
-    ORGANIZE_IMPORTS,
-];
-
 const QUICK_FIX: &str = "quickfix";
 const EXTRACT: &str = "refactor.extract";
 const INLINE: &str = "refactor.inline";
-const FIX_ALL: &str = "source.fixAll";
-const ADD_MISSING_IMPORTS: &str = "source.addMissingImports";
-const ORGANIZE_IMPORTS: &str = "source.organizeImports";
 
-pub(crate) const COMMANDS: [&str; 3] = [
-    FIX_ALL_COMMAND,
-    ADD_MISSING_IMPORTS_COMMAND,
-    ORGANIZE_IMPORTS_COMMAND,
+struct Source {
+    kind: &'static str,
+    command: &'static str,
+    title: &'static str,
+    rewrite: fn(&Snapshot, &Path, &File) -> Result<Vec<Edit>>,
+}
+
+const SOURCES: [Source; 3] = [
+    Source {
+        kind: "source.fixAll",
+        command: "instar.fixAll",
+        title: "Apply safe fixes",
+        rewrite: repaired,
+    },
+    Source {
+        kind: "source.addMissingImports",
+        command: "instar.addMissingImports",
+        title: "Add missing imports",
+        rewrite: completed,
+    },
+    Source {
+        kind: "source.organizeImports",
+        command: "instar.organizeImports",
+        title: "Organize imports",
+        rewrite: organized,
+    },
 ];
 
-const FIX_ALL_COMMAND: &str = "instar.fixAll";
-const ADD_MISSING_IMPORTS_COMMAND: &str = "instar.addMissingImports";
-const ORGANIZE_IMPORTS_COMMAND: &str = "instar.organizeImports";
-
 const UNKNOWN_SYMBOL: i32 = 1001;
+
+pub(crate) fn kinds() -> Vec<&'static str> {
+    [QUICK_FIX, EXTRACT, INLINE]
+        .into_iter()
+        .chain(SOURCES.map(|source| source.kind))
+        .collect()
+}
+
+pub(crate) fn commands() -> [&'static str; SOURCES.len()] {
+    SOURCES.map(|source| source.command)
+}
 
 pub(crate) fn actions(
     snapshot: &Snapshot,
     parameters: &CodeActionParams,
 ) -> Result<Option<Vec<CodeActionResponse>>> {
-    let path = snapshot.path(&parameters.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.text_document.uri)?;
     let only = parameters.context.only.as_deref();
 
     let is_wanted = |kind: &str| {
@@ -88,27 +104,17 @@ pub(crate) fn actions(
         });
     }
 
-    let all = [
-        (FIX_ALL, "Apply safe fixes", repaired as Rewrite),
-        (
-            ADD_MISSING_IMPORTS,
-            "Add missing imports",
-            completed as Rewrite,
-        ),
-        (ORGANIZE_IMPORTS, "Organize imports", organized as Rewrite),
-    ];
-
-    for (kind, title, rewrite) in all {
-        if !is_wanted(kind) {
+    for source in SOURCES {
+        if !is_wanted(source.kind) {
             continue;
         }
 
-        let edits = rewrite(snapshot, &path, &file).unwrap_or_default();
+        let edits = (source.rewrite)(snapshot, &path, &file).unwrap_or_default();
 
         if !edits.is_empty() {
             actions.push(CodeAction {
-                title: title.to_owned(),
-                kind: Some(CodeActionKind::from(kind.to_owned())),
+                title: source.title.to_owned(),
+                kind: Some(CodeActionKind::from(source.kind.to_owned())),
                 edit: Some(snapshot.changes(BTreeMap::from([(path.clone(), edits)]))?),
                 ..CodeAction::default()
             });
@@ -122,8 +128,6 @@ pub(crate) fn actions(
             .collect(),
     ))
 }
-
-type Rewrite = fn(&Snapshot, &Path, &File) -> Result<Vec<Edit>>;
 
 fn repaired(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Edit>> {
     if !snapshot.project.is_selected(path, Purpose::Lint)? {
@@ -211,10 +215,7 @@ fn extracted(
     file: &File,
     range: &Range<usize>,
 ) -> Result<Option<Vec<Edit>>> {
-    let keyword = match snapshot.project.style(path)?.binding {
-        Binding::Local => "local",
-        Binding::Const => "const",
-    };
+    let keyword = snapshot.project.style(path)?.binding.keyword();
 
     let Some(extraction) = extract_variable(file, range, keyword) else {
         return Ok(None);
@@ -276,20 +277,18 @@ fn fixes(
         };
 
         let rule = Rule::named(name).ok().filter(|rule| rule.needs_types())?;
+        let Range { start, end } = snapshot.bytes(file, diagnostic.range);
 
-        Some((
+        Some(Report {
+            start,
+            end,
             rule,
-            snapshot.bytes(file, diagnostic.range),
-            message.clone(),
-        ))
+            message: message.clone(),
+        })
     });
 
-    let typed = typed(file, &settings.lint, &names.symbols, reports).unwrap_or_default();
-
-    let findings = check(file, &settings.lint, &names.symbols)
-        .unwrap_or_default()
-        .into_iter()
-        .chain(typed);
+    let mut findings = check(file, &settings.lint, &names.symbols).unwrap_or_default();
+    findings.extend(typed(file, &settings.lint, &findings, reports).unwrap_or_default());
 
     for finding in findings {
         let diagnostics: Vec<_> = known
@@ -353,14 +352,10 @@ pub(crate) fn command(
     snapshot: &Snapshot,
     parameters: &ExecuteCommandParams,
 ) -> Result<Option<WorkspaceEdit>> {
-    let rewrite: Rewrite = match parameters.command.as_str() {
-        FIX_ALL_COMMAND => repaired,
-        ADD_MISSING_IMPORTS_COMMAND => completed,
-        ORGANIZE_IMPORTS_COMMAND => organized,
+    let name = &parameters.command;
 
-        name => {
-            return Err(Error::Invalid(format!("There is no command `{name}`.")));
-        }
+    let Some(source) = SOURCES.into_iter().find(|source| source.command == name) else {
+        return Err(Error::Invalid(format!("There is no command `{name}`.")));
     };
 
     let Some([argument]) = parameters.arguments.as_deref() else {
@@ -370,9 +365,8 @@ pub(crate) fn command(
     };
 
     let uri: Uri = serde_json::from_value(argument.clone())?;
-    let path = snapshot.path(&uri)?;
-    let file = snapshot.project.file(&path)?;
-    let edits = rewrite(snapshot, &path, &file)?;
+    let (path, file) = snapshot.open(&uri)?;
+    let edits = (source.rewrite)(snapshot, &path, &file)?;
 
     if edits.is_empty() {
         return Ok(None);

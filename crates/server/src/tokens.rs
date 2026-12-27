@@ -157,8 +157,7 @@ pub(crate) fn range(
     snapshot: &Snapshot,
     parameters: &SemanticTokensRangeParams,
 ) -> Result<Option<SemanticTokens>> {
-    let path = snapshot.path(&parameters.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.text_document.uri)?;
     let range = snapshot.bytes(&file, parameters.range);
 
     Ok(Some(SemanticTokens {

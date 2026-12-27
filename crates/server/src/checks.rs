@@ -2,22 +2,20 @@ use std::{
     any::Any,
     collections::{BTreeMap, BTreeSet, HashMap},
     panic::{AssertUnwindSafe, catch_unwind},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
     thread,
 };
 
 use crossbeam_channel::{Receiver, Sender};
-use gen_lsp_types::Diagnostic;
-use instar_assets::Names;
-use instar_project::{Problem, Purpose, Settings};
-use instar_types::{Checker, Finding, Monitor, View};
+use instar_project::{Problem, Purpose};
+use instar_types::{Checker, View};
 use line_index::LineIndex;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use super::{
     Client, Error, Event, Result, STACK_SIZE, Snapshot,
-    diagnostics::{Checked, Reporter, lint},
+    diagnostics::{Checked, Linted, Reporter},
     imports,
     publisher::{Diagnostics, Report},
     settings::Diagnostics as Scope,
@@ -26,7 +24,6 @@ use super::{
 pub(crate) struct Job {
     pub(crate) snapshot: Snapshot,
     pub(crate) revision: u64,
-    pub(crate) monitor: Monitor,
 
     pub(crate) is_whole: bool,
     pub(crate) extra: BTreeSet<PathBuf>,
@@ -83,13 +80,6 @@ pub(crate) fn start(
         .stack_size(STACK_SIZE)
         .spawn(move || checks.run(&jobs))
         .expect("could not start a thread");
-}
-
-struct Linted {
-    text: Arc<str>,
-    settings: Arc<Settings>,
-    names: Arc<Names>,
-    diagnostics: Vec<Diagnostic>,
 }
 
 struct Checks {
@@ -156,8 +146,9 @@ impl Checks {
                 view,
             }));
 
-            if let Err(error) = imports::prepare(&job.snapshot) {
-                self.fail(&error);
+            match imports::prepare(&job.snapshot) {
+                Ok(()) | Err(Error::Cancelled) => {}
+                Err(error) => self.fail(&error),
             }
         }
     }
@@ -179,7 +170,7 @@ impl Checks {
 
         self.found.retain(|path, _| checked.contains(path));
 
-        if job.monitor.is_cancelled() {
+        if snapshot.monitor.is_cancelled() {
             return Ok(None);
         }
 
@@ -193,7 +184,7 @@ impl Checks {
 
         let outcome = self
             .checker
-            .check(project, &snapshot.library, &paths, &job.monitor)?;
+            .check(project, &snapshot.library, &paths, &snapshot.monitor)?;
 
         if outcome.is_cancelled {
             return Ok(None);
@@ -203,25 +194,31 @@ impl Checks {
             tracing::warn!("{}", Error::failed(error));
         }
 
-        let mut findings: BTreeMap<PathBuf, Vec<Finding>> = BTreeMap::new();
+        let mut found: BTreeMap<PathBuf, (Vec<_>, BTreeSet<_>)> = BTreeMap::new();
 
         for finding in outcome.findings {
-            if job.extra.contains(&finding.path) && !checked.contains(&finding.path)
-                || !project.is_selected(&finding.path, Purpose::Check)?
-            {
-                continue;
-            }
-
-            findings
+            found
                 .entry(finding.path.clone())
                 .or_default()
+                .0
                 .push(finding);
+        }
+
+        for (path, warnings) in outcome.warnings {
+            found.entry(path).or_default().1 = warnings;
         }
 
         self.found.clear();
 
-        for (path, findings) in findings {
-            let checked = Checked::new(snapshot, &path, findings)?;
+        for (path, (findings, warnings)) in found {
+            if job.extra.contains(&path) && !checked.contains(&path)
+                || !project.is_selected(&path, Purpose::Check)?
+            {
+                continue;
+            }
+
+            let linted = self.linted.get(&path);
+            let checked = Checked::new(project, &path, &findings, warnings, linted)?;
             self.found.insert(path, checked);
         }
 
@@ -242,7 +239,7 @@ impl Checks {
 
         let results: Vec<_> = paths
             .par_iter()
-            .map(|path| (*path, lint_again(snapshot, path, known.get(*path))))
+            .map(|path| (*path, Linted::new(snapshot, path, known.get(*path))))
             .collect();
 
         for (path, result) in results {
@@ -325,30 +322,6 @@ impl Checks {
 
         Ok(())
     }
-}
-
-fn lint_again(snapshot: &Snapshot, path: &Path, known: Option<&Linted>) -> Result<Option<Linted>> {
-    let project = &snapshot.project;
-    let text = project.text(path)?;
-    let settings = project.settings(path)?;
-    let names = snapshot.library.names(project, path)?;
-
-    if known.is_some_and(|known| {
-        Arc::ptr_eq(&known.text, &text)
-            && Arc::ptr_eq(&known.settings, &settings)
-            && Arc::ptr_eq(&known.names, &names)
-    }) {
-        return Ok(None);
-    }
-
-    let file = project.file(path)?;
-
-    Ok(Some(Linted {
-        diagnostics: lint(&file, &settings, &names, snapshot.client.encoding),
-        text,
-        settings,
-        names,
-    }))
 }
 
 pub(crate) fn reason(panic: &(dyn Any + Send)) -> String {

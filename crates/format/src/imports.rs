@@ -377,12 +377,9 @@ impl<'file> Imports<'file> {
         match tree.node(node).kind() {
             NodeKind::MethodCall {
                 receiver,
-                method,
                 arguments,
                 ..
-            } if self.global(receiver) == Some("game") && tree.text(method) == b"GetService" => {
-                self.string(self.argument(arguments)?)
-            }
+            } if self.global(receiver) == Some("game") => self.string(self.argument(arguments)?),
 
             _ => None,
         }

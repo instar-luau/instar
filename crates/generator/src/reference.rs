@@ -7,7 +7,6 @@ use super::{
     annotations::Annotations,
     api::{Access, Class, Kind, Member, Parameter, Signature},
     articles::Article,
-    corrections::Corrections,
     dump::Dump,
 };
 
@@ -29,7 +28,6 @@ pub(crate) struct Declared<'text> {
 }
 
 struct Reader<'text> {
-    corrections: &'text Corrections,
     annotations: &'text Annotations<'text>,
 }
 
@@ -43,10 +41,7 @@ impl Reference {
     ) -> Result<Self, Error> {
         let corrections = annotations.corrections;
 
-        let reader = Reader {
-            corrections,
-            annotations,
-        };
+        let reader = Reader { annotations };
 
         let is_builtin = |name: &str| {
             builtins
@@ -120,7 +115,7 @@ impl Reference {
 impl Reader<'_> {
     fn class(&self, article: &Article, mut members: Vec<Member>) -> Class {
         for member in &mut members {
-            self.corrections.apply(&article.name, member);
+            self.annotations.corrections.apply(&article.name, member);
         }
 
         Class {
@@ -223,8 +218,8 @@ impl Reader<'_> {
     }
 
     fn library(&self, article: &Article, builtins: &[Builtin]) -> Result<Vec<Member>, Error> {
-        let is_included =
-            |member: &&Article| !self.corrections.exclusions.globals.contains(&member.name);
+        let excluded = &self.annotations.corrections.exclusions.globals;
+        let is_included = |member: &&Article| !excluded.contains(&member.name);
 
         let mut members = article
             .properties
@@ -312,22 +307,10 @@ impl Reader<'_> {
     fn member(article: &Article, kind: Kind) -> Member {
         let has_tag = |name: &str| article.tags.iter().any(|tag| tag == name);
 
-        let access = if has_tag("NotScriptable") {
-            Access {
-                read: None,
-                write: None,
-            }
-        } else {
-            Access {
-                read: Access::EVERYONE.read.filter(|_| !has_tag("WriteOnly")),
-                write: Access::EVERYONE.write.filter(|_| !has_tag("ReadOnly")),
-            }
-        };
-
         Member {
             name: article.member_name().to_owned(),
             kind,
-            access,
+            access: Access::EVERYONE.tagged(has_tag),
             is_deprecated: has_tag("Deprecated"),
         }
     }

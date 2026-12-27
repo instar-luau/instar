@@ -1,5 +1,4 @@
 use std::{
-    env,
     fmt::Write as _,
     io::{self, Write as _},
     path::Path,
@@ -11,16 +10,13 @@ use instar_project::{Cause, Explanation, Launch, Origin, Project, Purpose};
 use instar_types::evaluate;
 
 use super::{
-    arguments::Settings,
+    arguments::{Settings, folder},
     finding::Finding,
     output::{self, Terminal, relative},
 };
 
 pub(crate) fn run(options: &Settings, terminal: &Terminal) -> Result<u8> {
-    let root = match &options.root {
-        Some(root) => root.clone(),
-        None => env::current_dir().wrap_err("Could not find the current folder.")?,
-    };
+    let root = folder(options.root.as_deref())?;
 
     let launch = Launch {
         files: options.configuration.clone(),

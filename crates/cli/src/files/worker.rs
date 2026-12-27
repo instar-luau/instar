@@ -1,5 +1,5 @@
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
@@ -8,10 +8,9 @@ use std::{
 
 use eyre::Result;
 use instar_assets::Library;
-use instar_project::Project;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
-use super::{Change, format::format, lint::lint};
+use super::Change;
 
 use crate::{
     arguments::Operation,
@@ -31,10 +30,10 @@ pub(crate) struct Worker<'arguments> {
 impl Worker<'_> {
     pub(crate) fn process(
         &self,
-        project: &Project,
         terminal: &Terminal,
         action: &'static str,
         files: &[PathBuf],
+        run: impl Fn(&Path) -> Result<(Vec<Finding>, Option<Change>)> + Sync,
     ) -> (Vec<Finding>, Vec<Change>) {
         let completed = Arc::new(AtomicUsize::new(0));
 
@@ -50,7 +49,9 @@ impl Worker<'_> {
         let results: Vec<_> = files
             .par_iter()
             .map(|path| {
-                let result = self.file(project, path);
+                let result = run(path)
+                    .and_then(|(findings, change)| Ok((findings, self.publish(path, change)?)));
+
                 completed.fetch_add(1, Ordering::Relaxed);
 
                 result.unwrap_or_else(|error| (vec![Finding::failure(error.as_ref())], None))
@@ -68,16 +69,7 @@ impl Worker<'_> {
         (findings, changes)
     }
 
-    fn file(&self, project: &Project, path: &PathBuf) -> Result<(Vec<Finding>, Option<Change>)> {
-        let (findings, change) = match self.operation {
-            Operation::Lint(options) => lint(project, &self.library, path, options)?,
-
-            Operation::Check(_) | Operation::Format(_) => match format(project, path)? {
-                Ok(change) => (Vec::new(), Some(change)),
-                Err(findings) => (findings, None),
-            },
-        };
-
+    fn publish(&self, path: &PathBuf, change: Option<Change>) -> Result<Option<Change>> {
         let is_stdin = self.stdin.as_ref() == Some(path);
         let change = change.filter(|change| is_stdin || change.is_effective());
 
@@ -94,6 +86,6 @@ impl Worker<'_> {
             })?;
         }
 
-        Ok((findings, change))
+        Ok(change)
     }
 }

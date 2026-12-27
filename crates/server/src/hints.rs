@@ -26,8 +26,7 @@ pub(crate) fn hints(
     parameters: &InlayHintParams,
 ) -> Result<Option<Vec<InlayHint>>> {
     let uri = &parameters.text_document.uri;
-    let path = snapshot.path(uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(uri)?;
     let range = snapshot.bytes(&file, parameters.range);
 
     let Some(view) = &snapshot.view else {

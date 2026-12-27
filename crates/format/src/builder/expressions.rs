@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use vermis::{
     token::{Keyword, Symbol, TokenKind},
     tree::{ListEntry, NodeIndex, NodeKind, Tag, Tree},
@@ -27,7 +29,7 @@ impl Builder<'_> {
         self.flatten(index, |tree, node| {
             operation(tree, node)
                 .filter(|(_, operator, _)| Some(self::family(*operator)) == family)
-                .map(|(left, _, right)| (left, right))
+                .map(|(left, _, right)| (Some(left), right))
         });
 
         let end = self.operands.len();
@@ -36,32 +38,37 @@ impl Builder<'_> {
             builder.node(builder.operands[start]);
 
             builder.indent(Nesting::Continuation, |builder| {
-                let mut is_broken = false;
-
-                for position in start + 1..end {
-                    is_broken |= builder.gap(Gap::Soft(Place::Between, true));
-                    builder.token();
-                    is_broken |= builder.space();
-                    builder.node(builder.operands[position]);
-                }
-
-                is_broken
+                builder.operators(start + 1..end)
             })
         });
 
         self.operands.truncate(start);
     }
 
+    pub(crate) fn operators(&mut self, operands: Range<usize>) -> bool {
+        let mut is_broken = false;
+
+        for position in operands {
+            is_broken |= self.gap(Gap::Soft(Place::Between, true));
+            self.token();
+            is_broken |= self.space();
+            self.node(self.operands[position]);
+        }
+
+        is_broken
+    }
+
     pub(crate) fn flatten(
         &mut self,
         index: NodeIndex,
-        split: impl Fn(&Tree<'_>, NodeIndex) -> Option<(NodeIndex, NodeIndex)>,
+        split: impl Fn(&Tree<'_>, NodeIndex) -> Option<(Option<NodeIndex>, NodeIndex)>,
     ) {
         let mut pending = vec![index];
 
         while let Some(node) = pending.pop() {
             if let Some((left, right)) = split(self.tree, node) {
-                pending.extend([right, left]);
+                pending.push(right);
+                pending.extend(left);
             } else {
                 self.operands.push(node);
             }
@@ -76,18 +83,12 @@ impl Builder<'_> {
                 .filter(|(_, operator, _)| {
                     matches!(operator, TokenKind::Keyword(Keyword::And | Keyword::Or))
                 })
-                .map(|(left, _, right)| (left, right))
+                .map(|(left, _, right)| (Some(left), right))
         });
 
+        let end = self.operands.len();
         self.node(self.operands[start]);
-
-        for position in start + 1..self.operands.len() {
-            self.gap(Gap::Soft(Place::Between, true));
-            self.token();
-            self.space();
-            self.node(self.operands[position]);
-        }
-
+        self.operators(start + 1..end);
         self.operands.truncate(start);
     }
 

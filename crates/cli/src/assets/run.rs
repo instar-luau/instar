@@ -1,11 +1,11 @@
-use std::{env, time::Instant};
+use std::time::Instant;
 
 use eyre::{Result, WrapErr as _};
 
 use super::{generation::generate, refresh::refresh};
 
 use crate::{
-    arguments::Assets,
+    arguments::{Assets, folder},
     output::{Terminal, plural},
 };
 
@@ -16,10 +16,7 @@ pub(crate) fn run(options: &Assets, terminal: &Terminal) -> Result<()> {
 
     let started = Instant::now();
 
-    let root = match &options.root {
-        Some(root) => root.clone(),
-        None => env::current_dir().wrap_err("Could not find the current folder.")?,
-    };
+    let root = folder(options.root.as_deref())?;
 
     let root = dunce::canonicalize(&root)
         .wrap_err_with(|| format!("Could not find `{}`.", root.display()))?;
@@ -27,8 +24,12 @@ pub(crate) fn run(options: &Assets, terminal: &Terminal) -> Result<()> {
     if let Some(output) = &options.output {
         let (files, changed) = generate(terminal, &root, &root.join(output), &options.targets)?;
         let object = plural(files, "file", "files");
-        let changed = plural(changed, "changed", "changed");
-        terminal.finished("Generated", format_args!("{object} ({changed})"), started);
+
+        terminal.finished(
+            "Generated",
+            format_args!("{object} ({changed} changed)"),
+            started,
+        );
     }
 
     Ok(())

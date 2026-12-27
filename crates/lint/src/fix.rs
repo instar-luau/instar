@@ -156,10 +156,11 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
     let title = format!("Remove `{text}`");
 
     let (bindings, values) = match tree.node(binding.declaration).kind() {
-        NodeKind::Function { name: Some(_), .. } | NodeKind::Class { .. }
-            if binding
-                .name
-                .is_some_and(|name| is_own_name(tree, binding.declaration, name)) =>
+        NodeKind::Function {
+            name: Some(name), ..
+        }
+        | NodeKind::Class { name, .. }
+            if binding.name == Some(name) =>
         {
             return Some((title, Edit::removal(file, range)));
         }
@@ -203,14 +204,6 @@ fn deletion(file: &File, binding: &Binding, text: &str) -> Option<(String, Edit)
         },
 
         _ => None,
-    }
-}
-
-fn is_own_name(tree: &Tree<'_>, declaration: NodeIndex, expected: NodeIndex) -> bool {
-    match tree.node(declaration).kind() {
-        NodeKind::Function { name, .. } => name == Some(expected),
-        NodeKind::Class { name, .. } => name == expected,
-        _ => false,
     }
 }
 

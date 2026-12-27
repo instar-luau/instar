@@ -115,20 +115,17 @@ impl Declarations<'_> {
         }
 
         for (name, _) in replacements {
-            if !replaced.insert(name)
-                || self
-                    .inherited(class, name)
-                    .is_some_and(|member| !member.access.is_any(privilege))
-            {
+            if !replaced.insert(name) {
                 continue;
             }
 
             let modifier = self
                 .inherited(class, name)
-                .and_then(|member| modifier(member, privilege))
-                .unwrap_or_default();
+                .map_or(Some(""), |member| modifier(member, privilege));
 
-            replace(&mut output, name, modifier);
+            if let Some(modifier) = modifier {
+                replace(&mut output, name, modifier);
+            }
         }
 
         output + "end\n\n"

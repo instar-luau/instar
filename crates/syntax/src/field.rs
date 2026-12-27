@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use vermis::tree::{NodeIndex, NodeKind};
 
-use super::{Access, BindingKind, File, Target, unwrap};
+use super::{Access, BindingKind, File, Target, expression::is_closure, unwrap};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Field {
@@ -10,23 +10,14 @@ pub(crate) struct Field {
     pub(crate) is_function: bool,
 }
 
-pub(crate) type Slot = (bool, usize);
-
-pub(crate) fn slot(target: Target) -> Slot {
-    match target {
-        Target::Binding(index) => (true, index.get()),
-        Target::Global(index) => (false, index.get()),
-    }
-}
-
-pub(crate) fn fields(file: &File) -> HashMap<(Slot, &[u8]), Field> {
+pub(crate) fn fields(file: &File) -> HashMap<(Target, &[u8]), Field> {
     let tree = file.tree();
     let names = file.names();
     let mut found = HashMap::new();
 
     let mut add = |table: Target, name: NodeIndex, is_function: bool| {
         found
-            .entry((slot(table), tree.text(name)))
+            .entry((table, tree.text(name)))
             .or_insert_with(|| Field {
                 start: file.node(name).start,
                 is_function,
@@ -110,12 +101,7 @@ pub(crate) fn is_function(file: &File, value: NodeIndex) -> bool {
             let binding = names.binding(index);
 
             let is_declared = binding.kind == BindingKind::Function
-                || binding.value.is_some_and(|value| {
-                    matches!(
-                        tree.node(unwrap(tree, value)).kind(),
-                        NodeKind::Function { .. }
-                    )
-                });
+                || binding.value.is_some_and(|value| is_closure(tree, value));
 
             is_declared
                 && names

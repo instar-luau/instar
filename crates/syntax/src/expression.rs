@@ -18,6 +18,13 @@ pub fn unwrap(tree: &Tree<'_>, mut node: NodeIndex) -> NodeIndex {
     node
 }
 
+pub(crate) fn is_closure(tree: &Tree<'_>, node: NodeIndex) -> bool {
+    matches!(
+        tree.node(unwrap(tree, node)).kind(),
+        NodeKind::Function { .. }
+    )
+}
+
 /// Returns the value of a number node.
 #[must_use]
 pub fn number(tree: &Tree<'_>, node: NodeIndex) -> Option<f64> {

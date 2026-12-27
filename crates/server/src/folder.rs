@@ -1,7 +1,7 @@
 use std::{
     collections::{BTreeSet, HashMap},
     path::{Path, PathBuf},
-    sync::{Arc, atomic::AtomicBool},
+    sync::Arc,
 };
 
 use crossbeam_channel::{Sender, unbounded};
@@ -48,7 +48,7 @@ pub(crate) struct Folder {
     watcher: Option<Watcher>,
     jobs: Sender<Job>,
     revision: u64,
-    running: Option<Monitor>,
+    monitor: Monitor,
     progress: Progress,
 }
 
@@ -100,13 +100,13 @@ impl Folder {
                 .ok(),
             jobs,
             revision: 0,
-            running: None,
+            monitor: Monitor::default(),
             progress: Progress::new(Arc::clone(client)),
         })
     }
 
     pub(crate) fn is_unknown(&self, path: &Path) -> bool {
-        self.running.is_some()
+        self.is_running()
             && self
                 .view
                 .as_ref()
@@ -118,7 +118,7 @@ impl Folder {
         client: &Arc<Client>,
         library: &Library,
         settings: &Arc<Settings>,
-        is_cancelled: &Arc<AtomicBool>,
+        monitor: &Monitor,
     ) -> Snapshot {
         Snapshot {
             project: self.project.clone(),
@@ -127,19 +127,15 @@ impl Folder {
             settings: Arc::clone(self.settings.as_ref().unwrap_or(settings)),
             client: Arc::clone(client),
             documents: Arc::clone(&self.documents),
-            is_cancelled: Arc::clone(is_cancelled),
-            is_current: self.running.is_none(),
+            monitor: monitor.clone(),
+            is_current: !self.is_running(),
             revision: self.finished,
         }
     }
 
     pub(crate) fn check(&mut self, snapshot: Snapshot) {
-        let monitor = Monitor::default();
-
-        if let Some(running) = self.running.replace(monitor.clone()) {
-            running.cancel();
-        }
-
+        self.monitor.cancel();
+        self.monitor = snapshot.monitor.clone();
         self.progress.start();
         self.revision += 1;
 
@@ -152,7 +148,6 @@ impl Folder {
         drop(self.jobs.send(Job {
             snapshot,
             revision: self.revision,
-            monitor,
             is_whole: self.is_whole,
             extra: self.extra.clone(),
         }));
@@ -166,7 +161,6 @@ impl Folder {
         let is_last = revision == self.revision;
 
         if is_last {
-            self.running = None;
             self.progress.stop();
             self.finished = revision;
         }
@@ -175,17 +169,17 @@ impl Folder {
     }
 
     pub(crate) fn update(&mut self) -> bool {
-        let Some(running) = &self.running else {
+        if !self.is_running() {
             return false;
-        };
+        }
 
-        self.progress.update(running);
+        self.progress.update(&self.monitor);
 
         self.progress.request()
     }
 
     pub(crate) fn is_running(&self) -> bool {
-        self.running.is_some()
+        self.revision != self.finished
     }
 
     pub(crate) fn show(&mut self, token: ProgressToken) {
@@ -195,17 +189,15 @@ impl Folder {
     }
 
     pub(crate) fn stop(&self, token: &ProgressToken) {
-        if let Some(running) = &self.running
-            && self.progress.has(token)
-        {
-            running.cancel();
+        if self.progress.has(token) {
+            self.monitor.cancel();
         }
     }
 
     pub(crate) fn postpone(&mut self, waiting: Waiting, revision: u64) -> Delay {
         let is_included = waiting.paths.is_subset(&self.extra);
 
-        if self.running.is_none() {
+        if !self.is_running() {
             if revision != self.finished {
                 return Delay::Retry(waiting);
             }
@@ -255,8 +247,6 @@ impl Folder {
 
 impl Drop for Folder {
     fn drop(&mut self) {
-        if let Some(running) = &self.running {
-            running.cancel();
-        }
+        self.monitor.cancel();
     }
 }

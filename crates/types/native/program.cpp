@@ -15,6 +15,7 @@
 
 #include <functional>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -64,10 +65,6 @@ namespace instar {
             default:
                 return Luau::Mode::Nonstrict;
             }
-        }
-
-        std::string key(rust::Str environment, rust::Str tree) {
-            return std::string(environment).append("/").append(std::string(tree));
         }
     }
 
@@ -189,28 +186,17 @@ namespace instar {
         return reports;
     }
 
-    void Program::plant(rust::Str environment, rust::Str tree, rust::Slice<const Instance> instances) {
+    std::shared_ptr<Tree> Program::plant(rust::Str environment, rust::Slice<const Instance> instances) const {
         const auto scope = frontend.getEnvironmentScope(std::string(environment));
 
-        trees.insert_or_assign(
-            key(environment, tree),
-            std::make_shared<Tree>(instances, *scope, *frontend.builtinTypes)
-        );
+        return std::make_shared<Tree>(instances, *scope, *frontend.builtinTypes);
     }
 
     void Program::insert(const Module &module, const std::shared_ptr<Source> &source) {
         const std::string name(module.name);
         const std::string label(module.label);
 
-        Entry entry{std::string(module.path),
-            label,
-            {},
-            {},
-            module.tree.empty() ? nullptr : trees.at(key(module.environment, module.tree)),
-            module.instance,
-            module.runtime,
-            {},
-            {}};
+        Entry entry{std::string(module.path), label, {}, {}, module.tree, module.instance, module.runtime, {}, {}};
 
         entry.configuration.mode = mode(module.mode);
         entry.configuration.typeErrors = module.has_type_errors;
@@ -379,20 +365,15 @@ namespace instar {
     }
 
     std::shared_ptr<View> Program::view() const {
-        std::vector<std::shared_ptr<Tree>> used;
-        used.reserve(trees.size());
+        std::unordered_set<std::shared_ptr<Tree>> trees;
 
-        for (const auto &[name, tree] : trees) {
-            used.push_back(tree);
+        for (const auto &[name, entry] : entries) {
+            if (entry.tree) {
+                trees.insert(entry.tree);
+            }
         }
 
-        return std::make_shared<View>(world, reflections, std::move(used));
-    }
-
-    void Program::prune() {
-        for (auto tree = trees.begin(); tree != trees.end();) {
-            tree = tree->second.use_count() == 1 ? trees.erase(tree) : std::next(tree);
-        }
+        return std::make_shared<View>(world, reflections, std::move(trees));
     }
 
     std::optional<Luau::SourceCode> Program::readSource(const Luau::ModuleName &) {

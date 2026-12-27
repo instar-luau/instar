@@ -9,6 +9,7 @@ use clap::{
     error::ErrorKind,
 };
 
+use eyre::WrapErr as _;
 use instar_lint::Rule;
 use serde_json::json;
 
@@ -232,6 +233,13 @@ impl Operation {
         }
 
         overrides
+    }
+}
+
+pub(crate) fn folder(root: Option<&Path>) -> eyre::Result<PathBuf> {
+    match root {
+        Some(root) => Ok(root.to_owned()),
+        None => env::current_dir().wrap_err("Could not find the current folder."),
     }
 }
 

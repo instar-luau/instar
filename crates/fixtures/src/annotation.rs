@@ -34,7 +34,7 @@ pub fn annotate(text: &str, notes: &[Note]) -> String {
             }
 
             let column = (range.start - start).min(content.len());
-            let limit = (range.end - start).min(content.len()).max(column);
+            let limit = (range.end - start).min(content.len());
 
             output.extend(
                 content[..column]

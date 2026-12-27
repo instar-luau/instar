@@ -1,11 +1,12 @@
 use instar_syntax::unwrap;
 
-use vermis::{
-    token::{Keyword, TokenKind},
-    tree::{ListEntry, NodeIndex, NodeKind},
+use vermis::tree::{ListEntry, NodeIndex, NodeKind};
+
+use super::{
+    flow,
+    operators::{NOT, has_operator},
 };
 
-use super::flow;
 use crate::{Rule, context::Context};
 
 pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
@@ -105,9 +106,7 @@ pub(crate) fn check(context: &mut Context<'_>, node: NodeIndex) {
         return;
     };
 
-    if matches!(context.kind(unwrap(context.tree, *condition)), NodeKind::Unary { operator, .. }
-        if context.token(operator) == TokenKind::Keyword(Keyword::Not))
-    {
+    if has_operator(context, unwrap(context.tree, *condition), NOT) {
         context.report(
             Rule::NegatedCondition,
             *condition,

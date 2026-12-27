@@ -32,7 +32,7 @@ namespace instar {
 
         rust::Vec<Report> declare(const Environment &environment);
 
-        void plant(rust::Str environment, rust::Str tree, rust::Slice<const Instance> instances);
+        std::shared_ptr<Tree> plant(rust::Str environment, rust::Slice<const Instance> instances) const;
         void insert(const Module &module, const std::shared_ptr<Source> &source);
         void remove(rust::Str name);
 
@@ -43,8 +43,6 @@ namespace instar {
         rust::Vec<Report> reports(rust::Slice<const rust::String> names);
 
         std::shared_ptr<View> view() const;
-
-        void prune();
 
     private:
         struct Entry {
@@ -73,7 +71,6 @@ namespace instar {
         Luau::Frontend &frontend;
         Reflections reflections;
         std::unordered_map<Luau::ModuleName, Entry> entries;
-        std::unordered_map<std::string, std::shared_ptr<Tree>> trees;
         Luau::Config fallback;
     };
 

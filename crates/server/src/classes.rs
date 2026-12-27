@@ -27,10 +27,7 @@ pub(crate) fn prepare(
     snapshot: &Snapshot,
     parameters: &TypeHierarchyPrepareParams,
 ) -> Result<Option<Vec<TypeHierarchyItem>>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
     let mut found = declarations(snapshot, &path, &file, offset)?;
 
     found.extend(
@@ -49,8 +46,7 @@ pub(crate) fn supertypes(
     snapshot: &Snapshot,
     parameters: &TypeHierarchySupertypesParams,
 ) -> Result<Option<Vec<TypeHierarchyItem>>> {
-    let path = snapshot.path(&parameters.item.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.item.uri)?;
     let selection = snapshot.bytes(&file, parameters.item.selection_range);
 
     let superclass = classes(&file)
@@ -71,8 +67,7 @@ pub(crate) fn subtypes(
     snapshot: &Snapshot,
     parameters: &TypeHierarchySubtypesParams,
 ) -> Result<Option<Vec<TypeHierarchyItem>>> {
-    let path = snapshot.path(&parameters.item.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.item.uri)?;
 
     let class = Declaration {
         range: snapshot.bytes(&file, parameters.item.selection_range),

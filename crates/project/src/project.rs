@@ -10,10 +10,10 @@ use rayon::iter::{IntoParallelIterator as _, ParallelIterator as _};
 use super::{
     Error, Problem,
     boundary::{boundary, dependency},
-    data::{convert, is_data},
+    data::convert,
     disk::Disk,
     explanation::{Explanation, explain},
-    instances::{Location, Trees},
+    instances::{Location, Trees, is_data},
     memo::Memo,
     modules::{
         Classes, Import, Module, Navigator, Reference, Relocation, Relocator, Routes, Step, Usage,
@@ -446,12 +446,11 @@ impl Project {
         classes: &(dyn Classes + Sync),
     ) -> Result<Relocation, Error> {
         let disk = self.disk.moved(moves);
-        let is_kept = |path: &PathBuf| *disk.place(path) == **path;
 
         let after = Self {
             levels: Arc::new(self.levels.reload(&disk)?),
             trees: Arc::new(self.trees.reload()),
-            references: self.references.retained(|path, _| is_kept(path)),
+            references: Arc::default(),
             expressions: Arc::default(),
             exports: Arc::default(),
             importable: Arc::default(),

@@ -23,10 +23,7 @@ pub(crate) fn prepare(
     snapshot: &Snapshot,
     parameters: &CallHierarchyPrepareParams,
 ) -> Result<Option<Vec<CallHierarchyItem>>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
     let symbols = outline(&file);
 
     if let Some(symbol) = enclosing(&symbols, &(offset..offset), CALLABLE)
@@ -52,8 +49,7 @@ pub(crate) fn incoming(
     snapshot: &Snapshot,
     parameters: &CallHierarchyIncomingCallsParams,
 ) -> Result<Option<Vec<CallHierarchyIncomingCall>>> {
-    let path = snapshot.path(&parameters.item.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.item.uri)?;
     let selection = snapshot.bytes(&file, parameters.item.selection_range);
     let symbols = outline(&file);
 
@@ -110,8 +106,7 @@ pub(crate) fn outgoing(
     snapshot: &Snapshot,
     parameters: &CallHierarchyOutgoingCallsParams,
 ) -> Result<Option<Vec<CallHierarchyOutgoingCall>>> {
-    let path = snapshot.path(&parameters.item.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.item.uri)?;
     let selection = snapshot.bytes(&file, parameters.item.selection_range);
     let symbols = outline(&file);
 

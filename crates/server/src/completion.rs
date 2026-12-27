@@ -118,8 +118,7 @@ pub(crate) fn complete(
 ) -> Result<Option<CompletionResponse>> {
     let position = &parameters.text_document_position_params;
     let uri = &position.text_document.uri;
-    let path = snapshot.path(uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(uri)?;
     let place = Place::new(snapshot, &path, &file, position.position);
     let literal = Literal::at(&file, place.offset);
 
@@ -234,8 +233,7 @@ pub(crate) fn resolve(snapshot: &Snapshot, item: &CompletionItem) -> Result<Comp
     };
 
     let record: Record = serde_json::from_value(data)?;
-    let path = snapshot.path(&record.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&record.uri)?;
     let place = Place::new(snapshot, &path, &file, record.position);
 
     match &record.import {

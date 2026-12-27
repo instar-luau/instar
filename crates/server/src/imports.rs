@@ -12,8 +12,8 @@ use gen_lsp_types::{
 
 use instar_assets::Names;
 use instar_format::{Insertion, Options};
-use instar_project::{Binding, Importable, Module, Purpose, Require, Routes, Style};
-use instar_syntax::{Access, Edit, Export, Exports, File, Space, Target, is_name, quoted};
+use instar_project::{Importable, Module, Purpose, Require, Routes, Style};
+use instar_syntax::{Edit, Export, Exports, File, Space, Target, is_name, quoted};
 use instar_types::services;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 use serde::{Deserialize, Serialize};
@@ -336,10 +336,7 @@ impl<'file> Imports<'file> {
         let expression = &origin.expression;
         let name = import.name();
 
-        let keyword = match self.style.binding {
-            Binding::Local => "local",
-            Binding::Const => "const",
-        };
+        let keyword = self.style.binding.keyword();
 
         let (path, start, end) = match import {
             Import::Service(_) | Import::Module(_) => {
@@ -527,12 +524,7 @@ pub(crate) fn missing(snapshot: &Snapshot, path: &Path, file: &File) -> Result<V
                 Space::Type => known.symbols.has_type(name),
             };
 
-            let is_declared = names
-                .uses(Target::Global(*index))
-                .iter()
-                .any(|usage| matches!(usage.access, Access::Write | Access::Update));
-
-            !is_known && !is_declared
+            !is_known && !names.is_changed(Target::Global(*index))
         })
         .flat_map(|(index, global)| {
             names
@@ -575,13 +567,11 @@ pub(crate) fn completed(snapshot: &Snapshot, path: &Path, file: &File) -> Result
         let Some(next) = missing(&snapshot, path, &file)?
             .into_iter()
             .find(|missing| {
-                !skipped.contains(&(missing.space, file.text()[missing.range.clone()].to_owned()))
+                skipped.insert((missing.space, file.text()[missing.range.clone()].to_owned()))
             })
         else {
             return Ok(file);
         };
-
-        skipped.insert((next.space, file.text()[next.range.clone()].to_owned()));
 
         let edits = match repairs(&snapshot, path, &file, &next)?.as_slice() {
             [first, second, ..] if first.rank == second.rank => continue,
@@ -706,18 +696,23 @@ pub(crate) fn prepare(snapshot: &Snapshot) -> Result<()> {
         return Ok(());
     }
 
+    snapshot.proceed()?;
+
     let modules = snapshot.project.importable()?;
 
     if imports == settings::Imports::All {
-        modules
-            .par_iter()
-            .take_any_while(|_| snapshot.proceed().is_ok())
-            .for_each(|module| {
-                if let Err(error) = snapshot.project.exports(&module.path) {
-                    tracing::debug!("{}", Error::failed(&error));
-                }
-            });
+        modules.par_iter().try_for_each(|module| {
+            snapshot.proceed()?;
+
+            if let Err(error) = snapshot.project.exports(&module.path) {
+                tracing::debug!("{}", Error::failed(&error));
+            }
+
+            Ok::<_, Error>(())
+        })?;
     }
+
+    snapshot.proceed()?;
 
     if let Some(path) = snapshot.documents.keys().next() {
         snapshot.project.style(path)?;

@@ -153,38 +153,6 @@ impl Graph {
         self.units.get(position)?.as_ref()
     }
 
-    pub(crate) fn chains(&self, files: &Files) -> Vec<usize> {
-        let mut chains = vec![None; self.units.len()];
-
-        for position in 0..self.units.len() {
-            self.chain(position, files, &mut chains);
-        }
-
-        chains.into_iter().map(Option::unwrap_or_default).collect()
-    }
-
-    fn chain(&self, position: usize, files: &Files, chains: &mut [Option<usize>]) -> usize {
-        if let Some(chain) = chains[position] {
-            return chain;
-        }
-
-        chains[position] = Some(0);
-
-        let chain = self.unit(position).map_or(0, |unit| {
-            let imported = unit.imports.iter().filter_map(|(_, target)| *target);
-
-            files[&unit.module.path].text.len()
-                + imported
-                    .map(|target| self.chain(target, files, chains))
-                    .max()
-                    .unwrap_or(0)
-        });
-
-        chains[position] = Some(chain);
-
-        chain
-    }
-
     fn read(
         &mut self,
         project: &Project,

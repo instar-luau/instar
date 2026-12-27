@@ -5,7 +5,7 @@ use std::{
 };
 
 use cxx::{SharedPtr, UniquePtr};
-use instar_project::{Module, Project, Runtime, Settings, Tree, text};
+use instar_project::{Location, Module, Project, Runtime, Settings, Tree, text};
 use instar_syntax::Mode;
 use rayon::ThreadPool;
 
@@ -27,6 +27,7 @@ struct Declared {
 
 struct Planted {
     tree: Arc<Tree>,
+    native: SharedPtr<native::Tree>,
     version: usize,
 }
 
@@ -132,7 +133,7 @@ impl Session {
                 .collect();
 
             let place = unit.module.location.as_ref().map(|location| {
-                let planted = &self.trees[&(environment, location.tree.path().to_owned())];
+                let planted = self.planted(environment, location);
 
                 (planted.version, location.instance)
             });
@@ -166,7 +167,6 @@ impl Session {
         }
 
         self.records = records;
-        self.program.pin_mut().prune();
 
         Ok(groups
             .iter()
@@ -204,9 +204,10 @@ impl Session {
 
             if known.is_none() {
                 let reports = environment.declare(&mut self.program, &position.to_string())?;
+                let (problems, _) = findings(reports, |path| environment.text(path));
 
                 self.environments.push(Declared {
-                    problems: findings(reports, |path| environment.text(path)),
+                    problems,
                     environment,
                     is_used: true,
                 });
@@ -259,9 +260,7 @@ impl Session {
                 })
                 .collect();
 
-            self.program
-                .pin_mut()
-                .plant(&environment.to_string(), &text(path)?, &instances)?;
+            let native = self.program.plant(&environment.to_string(), &instances)?;
 
             self.versions += 1;
 
@@ -269,12 +268,17 @@ impl Session {
                 key,
                 Planted {
                     tree: Arc::clone(tree),
+                    native,
                     version: self.versions,
                 },
             );
         }
 
         Ok(())
+    }
+
+    fn planted(&self, environment: usize, location: &Location) -> &Planted {
+        &self.trees[&(environment, location.tree.path().to_owned())]
     }
 
     fn insert(
@@ -287,11 +291,9 @@ impl Session {
     ) -> Result<(), Error> {
         let Module { path, location } = &unit.module;
 
-        let tree = location
-            .as_ref()
-            .map(|location| text(location.tree.path()))
-            .transpose()?
-            .unwrap_or_default();
+        let tree = location.as_ref().map_or_else(SharedPtr::null, |location| {
+            self.planted(record.environment, location).native.clone()
+        });
 
         self.program.pin_mut().insert(
             &native::Module {
@@ -299,7 +301,7 @@ impl Session {
                 path: &text(path)?,
                 label: &text(path.strip_prefix(project.root()).unwrap_or(path))?,
                 environment: &record.environment.to_string(),
-                tree: &tree,
+                tree,
 
                 instance: location.as_ref().map_or(0, |location| location.instance),
 

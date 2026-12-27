@@ -3,7 +3,7 @@ use vermis::{
     tree::{NodeIndex, NodeKind},
 };
 
-use super::cursor::{Builder, Gap, Place};
+use super::cursor::Builder;
 use crate::document::{Layout, Nesting};
 
 impl Builder<'_> {
@@ -17,7 +17,14 @@ impl Builder<'_> {
 
     pub(crate) fn union(&mut self, index: NodeIndex) {
         let start = self.operands.len();
-        self.flatten_types(index);
+
+        self.flatten(index, |tree, node| match tree.node(node).kind() {
+            NodeKind::TypeUnion { left, right, .. }
+            | NodeKind::TypeIntersection { left, right, .. } => Some((left, right)),
+
+            _ => None,
+        });
+
         let end = self.operands.len();
 
         self.hug(|builder| {
@@ -29,24 +36,11 @@ impl Builder<'_> {
             builder.node(builder.operands[start]);
 
             builder.indent(Nesting::Continuation, |builder| {
-                builder.alternatives(start + 1, end)
+                builder.operators(start + 1..end)
             })
         });
 
         self.operands.truncate(start);
-    }
-
-    fn alternatives(&mut self, start: usize, end: usize) -> bool {
-        let mut is_broken = false;
-
-        for position in start..end {
-            is_broken |= self.gap(Gap::Soft(Place::Between, true));
-            self.token();
-            is_broken |= self.space();
-            self.node(self.operands[position]);
-        }
-
-        is_broken
     }
 
     fn has_leading_operator(&self, mut index: NodeIndex) -> bool {
@@ -61,22 +55,6 @@ impl Builder<'_> {
                 }
 
                 _ => return false,
-            }
-        }
-    }
-
-    fn flatten_types(&mut self, index: NodeIndex) {
-        let mut pending = vec![index];
-
-        while let Some(node) = pending.pop() {
-            match self.tree.node(node).kind() {
-                NodeKind::TypeUnion { left, right, .. }
-                | NodeKind::TypeIntersection { left, right, .. } => {
-                    pending.push(right);
-                    pending.extend(left);
-                }
-
-                _ => self.operands.push(node),
             }
         }
     }

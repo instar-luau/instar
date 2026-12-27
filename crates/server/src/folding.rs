@@ -2,28 +2,19 @@ use std::ops::Range;
 
 use gen_lsp_types::{FoldingRange, FoldingRangeKind, FoldingRangeParams};
 use instar_syntax::{File, Target, unwrap};
-use serde_json::Value;
 
 use vermis::{
     token::{Token, TokenKind},
     tree::{NodeIndex, NodeKind},
 };
 
-use super::{Client, Result, Snapshot};
+use super::{Result, Snapshot};
 
 pub(crate) fn folding(
     snapshot: &Snapshot,
     parameters: &FoldingRangeParams,
 ) -> Result<Option<Vec<FoldingRange>>> {
-    let path = snapshot.path(&parameters.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let client = &snapshot.client;
-    let folds_lines = client.supports("/textDocument/foldingRange/lineFoldingOnly");
-
-    let limit = client
-        .capability("/textDocument/foldingRange/rangeLimit")
-        .and_then(Value::as_u64)
-        .map_or(usize::MAX, |limit| limit as usize);
+    let (_, file) = snapshot.open(&parameters.text_document.uri)?;
 
     let mut ranges: Vec<_> = folds(&file)
         .into_iter()
@@ -35,27 +26,16 @@ pub(crate) fn folding(
             (range.start.line < end).then(|| FoldingRange {
                 start_line: range.start.line,
                 end_line: end,
-                end_character: (!folds_lines && !is_line_end).then_some(range.end.character),
-                kind: knows(client, &kind).then_some(kind),
+                end_character: (!is_line_end).then_some(range.end.character),
+                kind: Some(kind),
                 ..FoldingRange::default()
             })
         })
         .collect();
 
     ranges.dedup();
-    ranges.truncate(limit);
 
     Ok(Some(ranges))
-}
-
-fn knows(client: &Client, kind: &FoldingRangeKind) -> bool {
-    let pointer = "/textDocument/foldingRange/foldingRangeKind/valueSet";
-
-    client.capability(pointer).is_none()
-        || serde_json::to_value(kind)
-            .ok()
-            .and_then(|kind| Some(client.accepts(pointer, kind.as_str()?)))
-            .unwrap_or(false)
 }
 
 fn folds(file: &File) -> Vec<(Range<usize>, FoldingRangeKind)> {

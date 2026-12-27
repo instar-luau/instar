@@ -125,7 +125,7 @@ pub struct Scope {
 }
 
 /// What a name refers to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Target {
     /// Name declared in the file.
     Binding(BindingIndex),
@@ -148,6 +148,14 @@ pub enum Access {
 
     /// Uses only the type.
     Inspect,
+}
+
+impl Access {
+    /// Returns whether the name has another value afterwards.
+    #[must_use]
+    pub fn is_change(self) -> bool {
+        matches!(self, Self::Write | Self::Update)
+    }
 }
 
 /// Name that refers to a declaration.
@@ -243,12 +251,6 @@ impl Names {
             .map(|(index, global)| (GlobalIndex::new(index), global))
     }
 
-    /// Returns an undeclared name.
-    #[must_use]
-    pub fn global(&self, index: GlobalIndex) -> &Global {
-        &self.globals[index.get()]
-    }
-
     /// Returns a scope.
     #[must_use]
     pub fn scope(&self, index: ScopeIndex) -> &Scope {
@@ -264,6 +266,14 @@ impl Names {
             start: self.starts[slot] as usize,
             end: self.starts[slot + 1] as usize,
         }]
+    }
+
+    /// Returns whether anything replaces the value of a name after its declaration.
+    #[must_use]
+    pub fn is_changed(&self, target: Target) -> bool {
+        self.uses(target)
+            .iter()
+            .any(|usage| usage.access.is_change())
     }
 
     /// Returns what a name node declares or refers to.

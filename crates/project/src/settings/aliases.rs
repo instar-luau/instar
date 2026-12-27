@@ -1,11 +1,8 @@
 use std::{
-    borrow::Cow,
     collections::BTreeMap,
     env, fmt,
     path::{Path, PathBuf},
 };
-
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 
 use serde::{
     Deserialize, Deserializer,
@@ -30,7 +27,7 @@ impl Aliases {
         let resolved: Vec<_> = self
             .names()
             .filter_map(|name| {
-                let folder = self.folder(name, directory, folders, self.0.len())?;
+                let folder = self.folder(name, folders, self.0.len())?;
 
                 Some((name.to_owned(), join(directory, &folder)))
             })
@@ -42,7 +39,6 @@ impl Aliases {
     fn folder(
         &self,
         name: &str,
-        directory: &Path,
         inherited: &BTreeMap<String, PathBuf>,
         depth: usize,
     ) -> Option<PathBuf> {
@@ -53,7 +49,7 @@ impl Aliases {
         if let Some(value) = value.strip_prefix('@') {
             let (name, rest) = value.split_once('/').unwrap_or((value, ""));
             let depth = depth.checked_sub(1)?;
-            let folder = self.folder(&name.to_ascii_lowercase(), directory, inherited, depth)?;
+            let folder = self.folder(&name.to_ascii_lowercase(), inherited, depth)?;
 
             return Some(folder.join(rest));
         }
@@ -62,7 +58,7 @@ impl Aliases {
             return Some(env::home_dir()?.join(rest));
         }
 
-        Some(directory.join(value))
+        Some(PathBuf::from(value))
     }
 }
 
@@ -116,32 +112,5 @@ impl<'de> Deserialize<'de> for Name {
         } else {
             Err(Error::custom(format!("`{name}` cannot be an alias.")))
         }
-    }
-}
-
-impl JsonSchema for Aliases {
-    fn inline_schema() -> bool {
-        true
-    }
-
-    fn schema_name() -> Cow<'static, str> {
-        "Aliases".into()
-    }
-
-    fn json_schema(_: &mut SchemaGenerator) -> Schema {
-        json_schema!({
-            "type": "object",
-            "propertyNames": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9._-]+$",
-                "not": {
-                    "anyOf": [
-                        { "enum": [".", ".."] },
-                        { "pattern": "^[sS][eE][lL][fF]$" }
-                    ]
-                }
-            },
-            "additionalProperties": { "type": "string" }
-        })
     }
 }

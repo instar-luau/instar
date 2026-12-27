@@ -1,7 +1,4 @@
-use std::{
-    collections::{BTreeMap, HashMap, HashSet},
-    mem,
-};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use instar_assets::is_symbol;
 use instar_types::Builtin;
@@ -9,8 +6,6 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::{Error, Inputs, articles::Article, guides, markdown};
-
-const REFERENCE: &str = "https://create.roblox.com/docs/reference/engine";
 
 pub(crate) type Documents = BTreeMap<String, Document>;
 
@@ -39,7 +34,7 @@ pub(crate) struct Document {
     base: String,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 struct Parameter {
     name: String,
 
@@ -67,10 +62,9 @@ pub(crate) fn assemble(
         }
     }
 
-    let mut documents = rename(documents, &moves(builtins, declared));
     let mut combined = guides::read(&inputs.guides, builtins)?;
 
-    for (symbol, document) in mem::take(&mut documents) {
+    for (symbol, document) in rename(documents, &moves(builtins, declared)) {
         combined.entry(symbol).or_default().replace(document);
     }
 
@@ -83,19 +77,16 @@ pub(crate) fn assemble(
             });
     }
 
-    let missing: HashSet<_> = builtins
+    let missing: BTreeSet<_> = builtins
         .iter()
         .map(|builtin| builtin.documentation.as_str())
         .filter(|symbol| !symbol.is_empty() && !combined.contains_key(*symbol))
         .collect();
 
     if !missing.is_empty() {
-        let mut missing: Vec<_> = missing.into_iter().collect();
-        missing.sort_unstable();
-
         return Err(Error::Mismatch(format!(
             "Nothing documents {}.",
-            missing.join(", ")
+            Vec::from_iter(missing).join(", ")
         )));
     }
 
@@ -122,15 +113,12 @@ impl Document {
         }
 
         replace(&mut self.text, other.text);
+        replace(&mut self.parameters, other.parameters);
         replace(&mut self.overloads, other.overloads);
         replace(&mut self.returns, other.returns);
         replace(&mut self.sample, other.sample);
         replace(&mut self.link, other.link);
         replace(&mut self.base, other.base);
-
-        if !other.parameters.is_empty() {
-            self.parameters = other.parameters;
-        }
     }
 
     fn finish(&self, symbol: &str, documents: &Documents) -> Result<Self, Error> {
@@ -193,7 +181,7 @@ fn pages<'article>(
     };
 
     for (path, article) in articles {
-        let link = format!("{REFERENCE}/{}", path.trim_end_matches(".yaml"));
+        let link = format!("{}/{}", markdown::REFERENCE, path.trim_end_matches(".yaml"));
         let category = path.split('/').next().unwrap_or_default();
 
         let namespace = match category {

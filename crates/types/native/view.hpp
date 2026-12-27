@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -33,7 +34,7 @@ namespace instar {
 
     class View final : private Luau::FileResolver, private Luau::ConfigResolver {
     public:
-        View(std::shared_ptr<World> world, Reflections reflections, std::vector<std::shared_ptr<Tree>> trees);
+        View(std::shared_ptr<World> world, Reflections reflections, std::unordered_set<std::shared_ptr<Tree>> trees);
 
         Description describe(const Place &place, const std::shared_ptr<Source> &source) const;
 
@@ -75,7 +76,7 @@ namespace instar {
         std::shared_ptr<World> world;
         Reflections reflections;
 
-        std::vector<std::shared_ptr<Tree>> trees;
+        std::unordered_set<std::shared_ptr<Tree>> trees;
 
         Aliases aliases;
         Luau::Config configuration;

@@ -17,10 +17,7 @@ pub(crate) fn prepare(
     snapshot: &Snapshot,
     parameters: &PrepareRenameParams,
 ) -> Result<Option<PrepareRenameResult>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
 
     let Some(subject) = subject::find(snapshot, &path, &file, offset)? else {
         return Ok(None);
@@ -42,10 +39,7 @@ pub(crate) fn rename(
     snapshot: &Snapshot,
     parameters: &RenameParams,
 ) -> Result<Option<WorkspaceEdit>> {
-    let place = &parameters.text_document_position_params;
-    let path = snapshot.path(&place.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
-    let offset = snapshot.anchor(&file, place.position);
+    let (path, file, offset) = snapshot.locate(&parameters.text_document_position_params)?;
     let name = parameters.new_name.as_str();
     let subject = subject::find(snapshot, &path, &file, offset)?;
 
@@ -80,9 +74,7 @@ pub(crate) fn rename(
             Error::Refused(format!(
                 "Cannot rename `{}` in `{}`. {reason}",
                 subject.name,
-                path.strip_prefix(snapshot.project.root())
-                    .unwrap_or(&path)
-                    .display()
+                snapshot.relative(&path)
             ))
         };
 

@@ -2,22 +2,19 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, hash_map::Entry},
     ops::Range,
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Arc,
 };
 
 use gen_lsp_types::{
     DocumentChange, Edit as Replacement, Location, OptionalVersionedTextDocumentIdentifier,
-    Position, Range as Span, TextDocumentEdit, TextDocumentIdentifier, TextEdit, Uri,
-    WorkspaceEdit,
+    Position, Range as Span, TextDocumentEdit, TextDocumentIdentifier, TextDocumentPositionParams,
+    TextEdit, Uri, WorkspaceEdit,
 };
 
 use instar_assets::Library;
 use instar_project::Project;
 use instar_syntax::{Change, Edit, File, members, siblings};
-use instar_types::{Aspect, Declaration, Description, View};
+use instar_types::{Aspect, Declaration, Description, Monitor, View};
 use line_index::LineIndex;
 
 use super::{Client, Document, Error, Result, Settings, document};
@@ -34,7 +31,7 @@ pub(crate) struct Snapshot {
 
     pub(crate) documents: Arc<HashMap<PathBuf, Document>>,
 
-    pub(crate) is_cancelled: Arc<AtomicBool>,
+    pub(crate) monitor: Monitor,
     pub(crate) is_current: bool,
     pub(crate) revision: u64,
 }
@@ -42,6 +39,23 @@ pub(crate) struct Snapshot {
 impl Snapshot {
     pub(crate) fn path(&self, uri: &Uri) -> Result<PathBuf> {
         Ok(self.project.identify(&document::path(uri)?)?)
+    }
+
+    pub(crate) fn open(&self, uri: &Uri) -> Result<(PathBuf, File)> {
+        let path = self.path(uri)?;
+        let file = self.project.file(&path)?;
+
+        Ok((path, file))
+    }
+
+    pub(crate) fn locate(
+        &self,
+        place: &TextDocumentPositionParams,
+    ) -> Result<(PathBuf, File, usize)> {
+        let (path, file) = self.open(&place.text_document.uri)?;
+        let offset = self.anchor(&file, place.position);
+
+        Ok((path, file, offset))
     }
 
     pub(crate) fn uri(&self, path: &Path) -> Result<Uri> {
@@ -180,7 +194,7 @@ impl Snapshot {
     }
 
     pub(crate) fn proceed(&self) -> Result<()> {
-        if self.is_cancelled.load(Ordering::Relaxed) {
+        if self.monitor.is_cancelled() {
             Err(Error::Cancelled)
         } else {
             Ok(())

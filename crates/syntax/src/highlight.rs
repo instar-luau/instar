@@ -5,7 +5,7 @@ use vermis::{
     tree::{NodeIndex, NodeKind, TokenIndex, Tree},
 };
 
-use super::{BindingKind, File, Names, Target, unwrap};
+use super::{BindingKind, File, Names, Target, expression::is_closure, unwrap};
 
 /// What a piece of code stands for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -265,7 +265,7 @@ impl Highlighter<'_> {
                     self.mark(namespace, HighlightKind::Namespace);
                 }
 
-                if self.names.target(name).is_none() || !self.is_generic(name) {
+                if !self.is_generic(name) {
                     self.mark(name, HighlightKind::Type);
                 }
             }
@@ -303,12 +303,9 @@ impl Highlighter<'_> {
 
         let binding = *self.names.binding(index);
 
-        let is_function = binding.value.is_some_and(|value| {
-            matches!(
-                self.tree.node(unwrap(self.tree, value)).kind(),
-                NodeKind::Function { .. }
-            )
-        });
+        let is_function = binding
+            .value
+            .is_some_and(|value| is_closure(self.tree, value));
 
         let Some(highlight) = self.name(name) else {
             return;

@@ -7,8 +7,12 @@ use std::{
     sync::Arc,
 };
 
-use super::node::{Context, Node};
-use crate::{data::is_data, paths::is_source};
+use super::{
+    node::{Context, Node},
+    rules::is_data,
+};
+
+use crate::paths::is_source;
 
 /// Part of a Roblox place or model.
 #[derive(Clone, Debug, Eq, PartialEq)]

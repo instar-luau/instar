@@ -62,9 +62,7 @@ pub fn comments(file: &File, offset: usize) -> Option<String> {
         .map(|line| line.get(indentation..).unwrap_or_default().trim_end())
         .collect();
 
-    let text = lines.join("\n").trim().to_owned();
-
-    (!text.is_empty()).then_some(text)
+    Some(lines.join("\n").trim().to_owned())
 }
 
 fn declaration(symbols: &[Symbol], offset: usize) -> Option<usize> {

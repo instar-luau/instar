@@ -154,7 +154,6 @@ impl<'file> Context<'file> {
     pub(crate) fn statements(&self, node: NodeIndex) -> &'file [ListEntry] {
         match self.kind(node) {
             NodeKind::Block { statements } => self.list(statements),
-            NodeKind::Else { body, .. } => self.statements(body),
             _ => &[],
         }
     }

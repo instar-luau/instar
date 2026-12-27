@@ -56,12 +56,9 @@ namespace instar {
             return table ? table->name.value_or("") : "";
         }
 
-        std::string
-        documentation(const Luau::ScopePtr &scope, const std::string &name, const Luau::AstExpr *expression) {
+        std::string documentation(const Luau::ScopePtr &scope, const Luau::AstExpr *expression) {
             const auto *global = expression ? expression->as<Luau::AstExprGlobal>() : nullptr;
-
-            const auto found =
-                scope && global ? scope->lookupEx(Luau::Symbol(Luau::AstName(name.c_str()))) : std::nullopt;
+            const auto found = scope && global ? scope->lookupEx(Luau::Symbol(global->name)) : std::nullopt;
 
             return found ? found->first->documentationSymbol.value_or("") : "";
         }
@@ -180,13 +177,8 @@ namespace instar {
         }
 
         rust::Vec<rust::String> parameters(Luau::TypeId type, bool has_receiver) {
-            const auto *function = Luau::get<Luau::FunctionType>(Luau::follow(type));
+            const auto *function = Luau::get<Luau::FunctionType>(type);
             rust::Vec<rust::String> names;
-
-            if (!function) {
-                return names;
-            }
-
             auto types = Luau::flatten(function->argTypes).first;
 
             while (!types.empty() && Luau::isOptional(types.back())) {
@@ -337,7 +329,7 @@ namespace instar {
         };
     }
 
-    View::View(std::shared_ptr<World> shared, Reflections reflections, std::vector<std::shared_ptr<Tree>> trees)
+    View::View(std::shared_ptr<World> shared, Reflections reflections, std::unordered_set<std::shared_ptr<Tree>> trees)
         : world(std::move(shared)), reflections(std::move(reflections)), trees(std::move(trees)),
           frontend(Luau::SolverMode::New, this, this) {
         share_builtins(frontend, world->frontend.builtinTypes);
@@ -434,7 +426,7 @@ namespace instar {
         if (subject->receiver) {
             describe_member(result, find_member(subject->receiver, subject->name));
         } else {
-            result.documentation = documentation(scope, subject->name, subject->expression);
+            result.documentation = documentation(scope, subject->expression);
         }
 
         if (subject->is_alias) {
@@ -577,7 +569,7 @@ namespace instar {
         if (index) {
             describe_member(described, find_member(scene->type(index->expr), index->index.value));
         } else if (global) {
-            described.documentation = documentation(scope, global->name.value, global);
+            described.documentation = documentation(scope, global);
         }
 
         if (described.documentation.empty()) {

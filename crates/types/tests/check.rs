@@ -2,7 +2,7 @@
 
 mod roblox;
 
-use std::{fmt::Write as _, fs, path::Path};
+use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path};
 
 use datatest_stable::{Result, harness};
 use instar_fixtures::{Note, annotate, expect};
@@ -30,18 +30,34 @@ fn cases(input: &Path) -> Result<()> {
 
     let mut output = String::new();
 
-    for path in outcome
-        .findings
-        .chunk_by(|left, right| left.path == right.path)
-    {
-        let file = &path[0].path;
+    let mut files: BTreeMap<_, Vec<_>> = BTreeMap::new();
+
+    for finding in &outcome.findings {
+        files.entry(&finding.path).or_default().push((
+            finding.start,
+            finding.end,
+            &finding.message,
+        ));
+    }
+
+    for (path, warnings) in &outcome.warnings {
+        files.entry(path).or_default().extend(
+            warnings
+                .iter()
+                .map(|warning| (warning.start, warning.end, &warning.message)),
+        );
+    }
+
+    for (file, mut mistakes) in files {
+        mistakes.sort_by_key(|(start, end, _)| (*start, *end));
+
         let text = fs::read_to_string(file)?;
 
-        let notes: Vec<_> = path
-            .iter()
-            .map(|finding| Note {
-                range: finding.range(),
-                message: finding.message.replace('\n', " "),
+        let notes: Vec<_> = mistakes
+            .into_iter()
+            .map(|(start, end, message)| Note {
+                range: start..end,
+                message: message.replace('\n', " "),
             })
             .collect();
 

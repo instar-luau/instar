@@ -3,10 +3,7 @@ use std::{
     mem,
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -20,6 +17,7 @@ use gen_lsp_types::{
 use instar_assets::Library;
 use instar_project::is_source;
 use instar_syntax::File;
+use instar_types::Monitor;
 use instar_watcher::Change;
 use lsp_server::{ErrorCode, Message, Request, RequestId, Response};
 use rayon::{ThreadPool, ThreadPoolBuilder};
@@ -54,7 +52,7 @@ pub(crate) struct Server {
     events: Sender<Event>,
     receiver: Receiver<Event>,
 
-    pending: HashMap<RequestId, Arc<AtomicBool>>,
+    pending: HashMap<RequestId, Monitor>,
 
     callbacks: HashMap<RequestId, Callback>,
 
@@ -266,8 +264,12 @@ impl Server {
 
     pub(crate) fn check(&mut self, root: &Path) {
         if let Some(folder) = self.folders.get_mut(root) {
-            let snapshot =
-                folder.snapshot(&self.client, &self.library, &self.settings, &Arc::default());
+            let snapshot = folder.snapshot(
+                &self.client,
+                &self.library,
+                &self.settings,
+                &Monitor::default(),
+            );
 
             folder.check(snapshot);
 
@@ -324,7 +326,7 @@ impl Server {
             return;
         }
 
-        self.pending.insert(request.id.clone(), Arc::default());
+        self.pending.insert(request.id.clone(), Monitor::default());
 
         self.ask(Waiting {
             request,
@@ -339,9 +341,15 @@ impl Server {
             paths: known,
         }: Waiting,
     ) {
-        let Some(is_cancelled) = self.pending.get(&request.id) else {
+        let Some(monitor) = self.pending.get(&request.id) else {
             return;
         };
+
+        if request.method == "workspace/symbol" {
+            self.search(request, monitor);
+
+            return;
+        }
 
         let Some(route) = routes::find(&request.method) else {
             self.answer(Response::new_err(
@@ -352,12 +360,6 @@ impl Server {
 
             return;
         };
-
-        if request.method == "workspace/symbol" {
-            self.search(request);
-
-            return;
-        }
 
         let owner = address(&request.params).and_then(|uri| document::path(&uri).ok());
 
@@ -375,7 +377,7 @@ impl Server {
             return;
         };
 
-        let is_cancelled = Arc::clone(is_cancelled);
+        let monitor = monitor.clone();
 
         let Some(folder) = self.folders.get_mut(&root) else {
             return;
@@ -390,7 +392,7 @@ impl Server {
             return;
         }
 
-        let snapshot = folder.snapshot(&self.client, &self.library, &self.settings, &is_cancelled);
+        let snapshot = folder.snapshot(&self.client, &self.library, &self.settings, &monitor);
 
         let events = self.events.clone();
 
@@ -439,18 +441,12 @@ impl Server {
         }
     }
 
-    fn search(&self, request: Request) {
-        let Some(is_cancelled) = self.pending.get(&request.id) else {
-            return;
-        };
-
+    fn search(&self, request: Request, monitor: &Monitor) {
         let snapshots: Vec<_> = self
             .folders
             .values()
             .filter(|folder| folder.is_whole)
-            .map(|folder| {
-                folder.snapshot(&self.client, &self.library, &self.settings, is_cancelled)
-            })
+            .map(|folder| folder.snapshot(&self.client, &self.library, &self.settings, monitor))
             .collect();
 
         let events = self.events.clone();
@@ -502,8 +498,8 @@ impl Server {
     }
 
     pub(crate) fn cancel(&mut self, id: &RequestId) {
-        if let Some(is_cancelled) = self.pending.get(id) {
-            is_cancelled.store(true, Ordering::Relaxed);
+        if let Some(monitor) = self.pending.get(id) {
+            monitor.cancel();
             self.answer(refusal(id.clone(), &Error::Cancelled));
         }
     }
@@ -585,7 +581,7 @@ impl Server {
             return;
         };
 
-        let Some(root) = self
+        let Some(mut folder) = self
             .folders
             .iter()
             .find(|(root, folder)| {
@@ -596,11 +592,8 @@ impl Server {
                         .is_ok_and(|path| path == **root)
             })
             .map(|(root, _)| root.clone())
+            .and_then(|root| self.folders.remove(&root))
         else {
-            return;
-        };
-
-        let Some(mut folder) = self.folders.remove(&root) else {
             return;
         };
 

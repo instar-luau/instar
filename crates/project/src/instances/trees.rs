@@ -4,8 +4,6 @@ use std::{
     sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
-use foldhash::fast::RandomState;
-
 use super::{
     map,
     rojo::{PROJECTS, Rojo},
@@ -27,12 +25,12 @@ const MAP: &str = "sourcemap.json";
 
 struct Projects {
     paths: Vec<PathBuf>,
-    folders: HashMap<PathBuf, PathBuf, RandomState>,
+    folders: HashMap<PathBuf, PathBuf>,
 }
 
 impl Projects {
     fn new(paths: Vec<PathBuf>) -> Self {
-        let mut folders = HashMap::default();
+        let mut folders = HashMap::new();
         let is_default = |path: &&PathBuf| PROJECTS.iter().any(|name| path.ends_with(name));
 
         for path in paths.iter().filter(is_default).chain(&paths) {

@@ -1,4 +1,3 @@
-#[derive(Clone, Debug)]
 pub(crate) struct Class {
     pub(crate) name: String,
     pub(crate) superclass: Option<String>,
@@ -7,7 +6,6 @@ pub(crate) struct Class {
     pub(crate) is_creatable: bool,
 }
 
-#[derive(Clone, Debug)]
 pub(crate) struct Member {
     pub(crate) name: String,
     pub(crate) kind: Kind,
@@ -56,6 +54,15 @@ impl Access {
         read: Some(Privilege::None),
         write: Some(Privilege::None),
     };
+
+    pub(crate) fn tagged(self, has_tag: impl Fn(&str) -> bool) -> Self {
+        let is_hidden = has_tag("NotScriptable");
+
+        Self {
+            read: self.read.filter(|_| !is_hidden && !has_tag("WriteOnly")),
+            write: self.write.filter(|_| !is_hidden && !has_tag("ReadOnly")),
+        }
+    }
 
     pub(crate) fn can_read(self, privilege: Privilege) -> bool {
         self.read.is_some_and(|least| least <= privilege)

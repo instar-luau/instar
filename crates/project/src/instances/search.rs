@@ -30,7 +30,7 @@ fn below(disk: &Disk, levels: &Levels, directory: &Path) -> Result<Vec<PathBuf>,
             Kind::File if is_project(&path) => {
                 let status = levels.status(disk, &path, false)?;
 
-                if !status.is_ignored && !is_hidden(name, status) {
+                if !status.is_ignored() && !is_hidden(name, status) {
                     projects.push(path);
                 }
             }
@@ -38,7 +38,7 @@ fn below(disk: &Disk, levels: &Levels, directory: &Path) -> Result<Vec<PathBuf>,
             Kind::Directory if !levels.is_shallow() => {
                 let status = levels.folder(disk, &path)?;
 
-                if (!status.is_ignored || levels.has_exceptions(disk, &path)?)
+                if (!status.is_ignored() || levels.has_exceptions(disk, &path)?)
                     && !is_hidden(name, status)
                 {
                     directories.push(path);

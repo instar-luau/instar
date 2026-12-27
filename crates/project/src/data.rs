@@ -5,25 +5,6 @@ use jsonc_parser::ParseOptions;
 
 const LIMIT: i64 = 1 << 53;
 
-pub(crate) fn is_data(path: &Path) -> bool {
-    let Some((stem, extension)) = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .and_then(|name| name.rsplit_once('.'))
-    else {
-        return false;
-    };
-
-    match extension {
-        "json" | "jsonc" => ![".meta", ".model", ".project"]
-            .iter()
-            .any(|suffix| stem.ends_with(suffix)),
-
-        "toml" | "yaml" | "yml" => true,
-        _ => false,
-    }
-}
-
 pub(crate) fn convert(path: &Path, text: &str) -> Result<String, String> {
     let mut output = "return ".to_owned();
 

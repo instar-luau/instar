@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, BTreeSet, HashMap},
     ops::Range,
     path::{Path, PathBuf},
     sync::Arc,
@@ -21,9 +21,6 @@ pub enum Kind {
 
     /// Mistake that Luau gives this number.
     Luau(i32),
-
-    /// Code that breaks a lint rule, whether or not the linter finds it too.
-    Lint(Rule),
 }
 
 /// Mistake in code that Luau found.
@@ -53,11 +50,18 @@ impl Finding {
     }
 }
 
+pub(crate) type Warnings = BTreeMap<PathBuf, BTreeSet<instar_lint::Report>>;
+
 /// Result of a check.
 #[derive(Debug, Default)]
 pub struct Outcome {
     /// Mistakes in files, sorted by place.
     pub findings: Vec<Finding>,
+
+    /// Warnings by file, whether or not the linter finds them too.
+    ///
+    /// [`instar_lint::typed`] turns them into findings.
+    pub warnings: Warnings,
 
     /// Files that could not be read, and count as missing where code imports them.
     pub failures: Vec<instar_project::Error>,
@@ -69,8 +73,9 @@ pub struct Outcome {
 pub(crate) fn findings(
     reports: Vec<Report>,
     text: impl Fn(&Path) -> Option<Arc<str>>,
-) -> Vec<Finding> {
-    let mut found = Vec::with_capacity(reports.len());
+) -> (Vec<Finding>, Warnings) {
+    let mut found = Vec::new();
+    let mut warnings = Warnings::new();
     let mut indexes: HashMap<PathBuf, LineIndex> = HashMap::new();
     let mut broken: HashMap<PathBuf, bool> = HashMap::new();
 
@@ -100,20 +105,36 @@ pub(crate) fn findings(
                 .map_or_else(|| index.len().into(), usize::from)
         };
 
-        found.push(Finding {
-            start: offset(report.start_line, report.start_column),
-            end: offset(report.end_line, report.end_column),
-            kind: match Rule::from_luau(&report.lint) {
-                Some(rule) => Kind::Lint(rule),
-                None if report.code == SYNTAX_ERROR => Kind::Syntax,
-                None => Kind::Luau(report.code),
-            },
-            message: report.message,
-            path,
-        });
+        let start = offset(report.start_line, report.start_column);
+        let end = offset(report.end_line, report.end_column);
+        let message = report.message;
+
+        if let Some(rule) = Rule::from_luau(&report.lint) {
+            warnings
+                .entry(path)
+                .or_default()
+                .insert(instar_lint::Report {
+                    start,
+                    end,
+                    rule,
+                    message,
+                });
+        } else {
+            found.push(Finding {
+                path,
+                start,
+                end,
+                kind: if report.code == SYNTAX_ERROR {
+                    Kind::Syntax
+                } else {
+                    Kind::Luau(report.code)
+                },
+                message,
+            });
+        }
     }
 
-    found
+    (found, warnings)
 }
 
 fn syntax(path: &Path, text: Arc<str>) -> Vec<Finding> {

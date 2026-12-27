@@ -62,11 +62,7 @@ pub(crate) fn presentations(
         alpha,
     } = parameters.color;
 
-    let is_valid = [red, green, blue]
-        .iter()
-        .all(|value| (0.0..=1.0).contains(value));
-
-    if !is_valid || alpha < 1.0 || !snapshot.project.is_roblox(&path)? {
+    if alpha < 1.0 || !snapshot.project.is_roblox(&path)? {
         return Ok(Vec::new());
     }
 

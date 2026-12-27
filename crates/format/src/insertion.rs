@@ -152,10 +152,7 @@ impl<'file> Insertion<'file> {
             ..self.options.clone()
         };
 
-        let ending = match line_ending {
-            LineEnding::LineFeed => "\n",
-            LineEnding::CarriageReturnLineFeed => "\r\n",
-        };
+        let ending = line_ending.text();
 
         let mut merged = match (self.lines.first(), self.lines.last()) {
             (Some(first), Some(last)) => text[first.start..last.end].to_owned(),

@@ -2,7 +2,7 @@ use std::{cmp::Reverse, ops::Range};
 
 use instar_syntax::{Error, File, Region, Tool, regions};
 
-use super::{LineEnding, Options, builder::Builder, imports::Imports, printer::Printer};
+use super::{Options, builder::Builder, imports::Imports, printer::Printer};
 
 /// Lays out a whole file, keeping the code that comments exempt.
 ///
@@ -31,10 +31,7 @@ pub fn format(file: &File, options: &Options) -> Result<String, Error> {
         .any(|region| is_pair(region) && region.range.end == file.text().len());
 
     if !is_open && output.len() > file.start() && !output.ends_with('\n') {
-        output.push_str(match options.line_ending {
-            LineEnding::LineFeed => "\n",
-            LineEnding::CarriageReturnLineFeed => "\r\n",
-        });
+        output.push_str(options.line_ending.text());
     }
 
     Ok(output)

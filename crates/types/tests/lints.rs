@@ -63,27 +63,14 @@ fn warnings_match() -> Result<(), Box<dyn Error>> {
     let outcome =
         Checker::new(false).check(&project, &Reflection::new()?, &files, &Monitor::default())?;
 
-    let mut reports: HashMap<_, Vec<_>> = HashMap::new();
-    let mut invalid = HashSet::new();
+    let mut reports = outcome.warnings;
 
-    for finding in outcome.findings {
-        match finding.kind {
-            Kind::Syntax => {
-                invalid.insert(finding.path);
-            }
-
-            Kind::Lint(rule) => {
-                let range = finding.range();
-
-                reports
-                    .entry(finding.path)
-                    .or_default()
-                    .push((rule, range, finding.message));
-            }
-
-            Kind::Luau(_) => {}
-        }
-    }
+    let invalid: HashSet<_> = outcome
+        .findings
+        .into_iter()
+        .filter(|finding| finding.kind == Kind::Syntax)
+        .map(|finding| finding.path)
+        .collect();
 
     let symbols = Symbols::default();
     let mut differences = BTreeMap::<_, Vec<_>>::new();
@@ -111,7 +98,7 @@ fn warnings_match() -> Result<(), Box<dyn Error>> {
         };
 
         let reports = reports.remove(path).unwrap_or_default();
-        findings.extend(typed(&file, &settings.lint, &symbols, reports).unwrap_or_default());
+        findings.extend(typed(&file, &settings.lint, &findings, reports).unwrap_or_default());
 
         let actual: BTreeSet<_> = findings
             .iter()

@@ -3,7 +3,7 @@ use std::{iter, ops::Range};
 use vermis::{token::TokenKind, tree::Tree};
 
 use super::{
-    Indentation, LineEnding, Options,
+    Indentation, Options,
     document::{BREAK, Document, Layout, Nesting, Step, Targets, columns},
 };
 
@@ -542,11 +542,7 @@ impl<'file> Printer<'file> {
 
     fn end_line(&mut self) {
         if self.output.len() > self.start {
-            let ending = match self.options.line_ending {
-                LineEnding::LineFeed => "\n",
-                LineEnding::CarriageReturnLineFeed => "\r\n",
-            };
-
+            let ending = self.options.line_ending.text();
             self.output.push_str(ending);
 
             if self.gap == Gap::Blank {

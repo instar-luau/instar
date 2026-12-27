@@ -237,6 +237,10 @@ fn kind(path: &Path) -> Option<Kind> {
         .map(|(kind, _)| kind)
 }
 
+pub(crate) fn is_data(path: &Path) -> bool {
+    matches!(kind(path), Some(Kind::Json | Kind::Toml | Kind::Yaml))
+}
+
 pub(crate) fn is_project(path: &Path) -> bool {
     matches!(kind(path), Some(Kind::Project))
 }

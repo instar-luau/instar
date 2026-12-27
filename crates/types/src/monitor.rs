@@ -2,17 +2,17 @@ use cxx::SharedPtr;
 
 use super::bridge::native;
 
-/// Progress of a check, and the means to stop it from another thread.
+/// Progress of a check, and the means to stop it or other work from another thread.
 #[derive(Clone)]
 pub struct Monitor(pub(crate) SharedPtr<native::Monitor>);
 
 impl Monitor {
-    /// Makes the check stop soon.
+    /// Makes the work stop soon.
     pub fn cancel(&self) {
         self.0.cancel();
     }
 
-    /// Returns whether the check has to stop.
+    /// Returns whether the work has to stop.
     #[must_use]
     pub fn is_cancelled(&self) -> bool {
         self.0.is_cancelled()

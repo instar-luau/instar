@@ -152,7 +152,10 @@ pub(crate) mod native {
         label: &'text str,
 
         environment: &'text str,
-        tree: &'text str,
+
+        /// Instances around the module, or nothing if it is only a file.
+        tree: SharedPtr<Tree>,
+
         instance: usize,
         is_script: bool,
         runtime: Runtime,
@@ -409,6 +412,7 @@ pub(crate) mod native {
         type Program;
         type Queue;
         type Source;
+        type Tree;
         type View;
 
         fn builtins() -> Result<Vec<Builtin>>;
@@ -431,11 +435,10 @@ pub(crate) mod native {
         fn declare(self: Pin<&mut Program>, environment: &Environment<'_>) -> Result<Vec<Report>>;
 
         fn plant(
-            self: Pin<&mut Program>,
+            self: &Program,
             environment: &str,
-            tree: &str,
             instances: &[Instance<'_>],
-        ) -> Result<()>;
+        ) -> Result<SharedPtr<Tree>>;
 
         fn insert(
             self: Pin<&mut Program>,
@@ -455,7 +458,6 @@ pub(crate) mod native {
         fn is_outdated(self: &Program, name: &str) -> bool;
         fn reports(self: Pin<&mut Program>, names: &[String]) -> Result<Vec<Report>>;
         fn view(self: &Program) -> Result<SharedPtr<View>>;
-        fn prune(self: Pin<&mut Program>);
 
         fn describe(
             self: &View,
@@ -512,6 +514,12 @@ unsafe impl Send for native::Source {}
 
 // SAFETY: It does not change after it is made, and `shared_ptr` counts atomically.
 unsafe impl Sync for native::Source {}
+
+// SAFETY: Nothing in it belongs to the thread that made it.
+unsafe impl Send for native::Tree {}
+
+// SAFETY: It only adds types with its mutex locked, and `shared_ptr` counts atomically.
+unsafe impl Sync for native::Tree {}
 
 // SAFETY: Nothing in it belongs to the thread that made it.
 unsafe impl Send for native::View {}

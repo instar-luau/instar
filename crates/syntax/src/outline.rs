@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use vermis::tree::{NodeIndex, NodeKind};
 
-use super::{File, unwrap};
+use super::{File, expression::is_closure};
 
 /// What a symbol is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,15 +63,6 @@ struct Outline<'file> {
 }
 
 impl Outline<'_> {
-    fn is_function(&self, value: NodeIndex) -> bool {
-        let tree = self.file.tree();
-
-        matches!(
-            tree.node(unwrap(tree, value)).kind(),
-            NodeKind::Function { .. }
-        )
-    }
-
     fn add(
         &self,
         name: NodeIndex,
@@ -118,7 +109,7 @@ impl Outline<'_> {
 
                     let value = tree.list(values).get(index).map(|value| value.node);
 
-                    let kind = if value.is_some_and(|value| self.is_function(value)) {
+                    let kind = if value.is_some_and(|value| is_closure(tree, value)) {
                         SymbolKind::Function
                     } else if matches!(kind, NodeKind::Constant { .. }) {
                         SymbolKind::Constant
@@ -164,7 +155,7 @@ impl Outline<'_> {
                 value,
                 ..
             } => {
-                let kind = if self.is_function(value) {
+                let kind = if is_closure(tree, value) {
                     SymbolKind::Function
                 } else {
                     SymbolKind::Property

@@ -1,6 +1,2 @@
 * text=auto eol=lf
-crates/format/tests/fixtures/** -text
-crates/project/tests/fixtures/** -text
-crates/types/tests/fixtures/** -text
-crates/cli/tests/fixtures/** -text
-crates/server/tests/fixtures/** -text
+crates/*/tests/fixtures/** -text

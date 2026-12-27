@@ -1,0 +1,4 @@
+-
+  range: input.luau:1:22 "\"./part\""
+  target: ROOT/part.luau
+

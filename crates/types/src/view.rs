@@ -131,6 +131,7 @@ pub struct Cursor<'view> {
     module: Module,
     name: &'view str,
     file: File,
+    checked: Option<(&'view str, Change)>,
     offset: usize,
     code: OnceCell<Code>,
 }
@@ -211,6 +212,12 @@ impl View {
     ) -> Result<Vec<Cursor<'view>>, Error> {
         let file = project.file(path)?;
 
+        let checked = self
+            .0
+            .files
+            .get(path)
+            .map(|code| (&*code.text, Change::new(&code.text, file.text())));
+
         Ok(self
             .modules(project, path)?
             .into_iter()
@@ -219,6 +226,7 @@ impl View {
                 project,
                 classes,
                 file: file.clone(),
+                checked,
                 module,
                 name,
                 offset,
@@ -341,12 +349,6 @@ impl View {
 }
 
 impl Cursor<'_> {
-    /// Returns the file as it is now.
-    #[must_use]
-    pub fn file(&self) -> &File {
-        &self.file
-    }
-
     /// Describes the name or value at the position.
     ///
     /// # Errors
@@ -468,12 +470,7 @@ impl Cursor<'_> {
     }
 
     fn place<'code>(&'code self, code: &'code Code) -> native::Place<'code> {
-        let changed = self
-            .view
-            .files
-            .get(&self.module.path)
-            .map_or(0, |code| Change::new(&code.text, self.file.text()).start());
-
+        let changed = self.checked.map_or(0, |(_, change)| change.start());
         let position = position(self.file.lines(), self.offset);
 
         native::Place {
@@ -491,9 +488,9 @@ impl Cursor<'_> {
             return found;
         };
 
-        let is_moved = self.view.files.get(&self.module.path).is_some_and(|code| {
-            declaration.range.end > Change::new(&code.text, self.file.text()).start()
-        });
+        let is_moved = self
+            .checked
+            .is_some_and(|(_, change)| declaration.range.end > change.start());
 
         if declaration.path == self.module.path && is_moved {
             found.declaration.module.clear();
@@ -503,8 +500,7 @@ impl Cursor<'_> {
     }
 
     fn unchanged(&self) -> Option<(native::Place<'_>, Change, LineIndex)> {
-        let checked = &self.view.files.get(&self.module.path)?.text;
-        let change = Change::new(checked, self.file.text());
+        let (checked, change) = self.checked?;
         let lines = LineIndex::new(checked);
         let changed = point(&lines, change.start());
         let position = position(&lines, change.before(self.offset)?);

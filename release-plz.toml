@@ -1,6 +1,7 @@
 [workspace]
 git_only = true
 git_release_enable = false
+git_tag_enable = false
 git_tag_name = "v{{ version }}"
 changelog_update = false
 release_always = false
@@ -15,13 +16,14 @@ body = """
 ### {{ group | upper_first }}
 
 {% for commit in commits -%}
-- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}{%- if commit.links %} ({% for link in commit.links %}[{{link.text}}]({{link.href}}) {% endfor -%}){% endif %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}
 {% endfor -%}
 {% endfor %}
 """
 
 [[package]]
 name = "instar-cli"
+git_tag_enable = true
 changelog_update = true
 changelog_path = "CHANGELOG.md"
 changelog_include = [
@@ -35,43 +37,3 @@ changelog_include = [
   "instar-types",
   "instar-watcher",
 ]
-
-[[package]]
-name = "instar-assets"
-git_tag_enable = false
-
-[[package]]
-name = "instar-fixtures"
-git_tag_enable = false
-
-[[package]]
-name = "instar-format"
-git_tag_enable = false
-
-[[package]]
-name = "instar-generator"
-git_tag_enable = false
-
-[[package]]
-name = "instar-lint"
-git_tag_enable = false
-
-[[package]]
-name = "instar-project"
-git_tag_enable = false
-
-[[package]]
-name = "instar-server"
-git_tag_enable = false
-
-[[package]]
-name = "instar-syntax"
-git_tag_enable = false
-
-[[package]]
-name = "instar-types"
-git_tag_enable = false
-
-[[package]]
-name = "instar-watcher"
-git_tag_enable = false

@@ -11,18 +11,6 @@ pub(crate) struct Meaning {
     pub(crate) modifiers: Vec<&'static str>,
 }
 
-pub(crate) fn texts(file: &File) -> impl Iterator<Item = Range<usize>> {
-    highlights(file)
-        .into_iter()
-        .filter(|highlight| {
-            matches!(
-                highlight.kind,
-                HighlightKind::Comment | HighlightKind::String
-            )
-        })
-        .map(|highlight| highlight.range)
-}
-
 pub(crate) fn meanings(snapshot: &Snapshot, path: &Path, file: &File) -> Result<Vec<Meaning>> {
     let notes = notes(snapshot, path, file)?;
 

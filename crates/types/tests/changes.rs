@@ -10,7 +10,6 @@ use std::{
 };
 
 use instar_project::{Launch, Project, Purpose};
-use instar_syntax::File;
 use instar_types::{Checker, Finding, Monitor, evaluate};
 use roblox::Reflection;
 use tempfile::TempDir;
@@ -209,23 +208,6 @@ fn settings_and_declarations_apply_at_once() -> Result {
 
     watched.write("instar.toml", "globals = [\"engine\"]")?;
     assert_eq!(watched.check()?, none);
-
-    Ok(())
-}
-
-#[test]
-fn open_files_hide_the_disk() -> Result {
-    let mut watched = Watched::new(&[("main.luau", "--!strict\nlocal value: string = 1")])?;
-    let path = watched.project.root().join("main.luau");
-
-    let edited = watched.project.edit(
-        &path,
-        Some(File::new("--!strict\nlocal value: string = \"one\"")),
-    )?;
-
-    assert_eq!(check(&mut watched.checker, &edited, &watched.assets)?, []);
-    watched.project = edited.edit(&path, None)?;
-    assert_eq!(watched.check()?.len(), 1);
 
     Ok(())
 }

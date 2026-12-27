@@ -2,11 +2,7 @@ use std::collections::HashMap;
 
 use vermis::tree::{NodeIndex, NodeKind};
 
-use super::{
-    BindingKind, File, Target,
-    field::{fields, slot},
-    unwrap,
-};
+use super::{BindingKind, File, Target, field::fields, unwrap};
 
 /// Finds where the table of a method declares the members that the method uses through `self`.
 ///
@@ -45,7 +41,7 @@ pub fn siblings(file: &File) -> HashMap<usize, usize> {
             };
 
             let owner = *owners.get(&index.get())?;
-            let found = declared.get(&(slot(owner), tree.text(name)))?;
+            let found = declared.get(&(owner, tree.text(name)))?;
 
             Some((file.node(name).start, found.start))
         })

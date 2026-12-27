@@ -46,8 +46,6 @@ impl Progress {
 
 impl Drop for Progress {
     fn drop(&mut self) {
-        if !self.0.is_hidden() {
-            self.0.finish_and_clear();
-        }
+        self.0.finish_and_clear();
     }
 }

@@ -1,2 +1,0 @@
-method = "textDocument/formatting"
-parameters = { options = { tabSize = 4, insertSpaces = false } }

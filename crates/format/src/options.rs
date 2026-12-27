@@ -24,6 +24,15 @@ pub enum LineEnding {
     CarriageReturnLineFeed,
 }
 
+impl LineEnding {
+    pub(crate) fn text(self) -> &'static str {
+        match self {
+            Self::LineFeed => "\n",
+            Self::CarriageReturnLineFeed => "\r\n",
+        }
+    }
+}
+
 /// Delimiters of quoted strings.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Quotes {

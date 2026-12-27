@@ -4,7 +4,7 @@ use vermis::tree::{NodeIndex, NodeKind};
 
 use super::{
     BindingKind, File, Space, Target,
-    field::{fields, is_function, slot},
+    field::{fields, is_function},
     unwrap,
 };
 
@@ -193,7 +193,7 @@ impl Members<'_> {
         };
 
         for ((table, name), field) in fields(self.file) {
-            if table == slot(target) {
+            if table == target {
                 self.members.insert(
                     String::from_utf8_lossy(name).into_owned(),
                     field.is_function,

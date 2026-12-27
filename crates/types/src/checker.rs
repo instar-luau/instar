@@ -1,5 +1,4 @@
 use std::{
-    cmp::Reverse,
     collections::{HashMap, HashSet},
     mem,
     path::{Path, PathBuf},
@@ -12,7 +11,7 @@ use rayon::{ThreadPool, ThreadPoolBuilder};
 use super::{
     Error, Monitor,
     environment::{Assets, Library},
-    finding::{Finding, Outcome, findings},
+    finding::{Outcome, findings},
     flags::{Flags, hold},
     graph::{Files, Graph},
     groups::groups,
@@ -115,12 +114,9 @@ impl Checker {
             self.session = None;
         }
 
-        let findings = result?;
-
         Ok(Outcome {
-            is_cancelled: findings.is_none(),
-            findings: findings.unwrap_or_default(),
             failures: graph.failures,
+            ..result?
         })
     }
 
@@ -150,7 +146,7 @@ impl Checker {
         assets: &dyn Assets,
         graph: &Graph,
         monitor: &Monitor,
-    ) -> Result<Option<Vec<Finding>>, Error> {
+    ) -> Result<Outcome, Error> {
         let groups = groups(project, assets, graph)?;
 
         let session = match self.session.take() {
@@ -161,23 +157,22 @@ impl Checker {
         let session = self.session.insert(session);
         let modules = session.update(project, assets, graph, &self.files, &groups)?;
 
-        let chains = graph.chains(&self.files);
-
         let mut roots: Vec<_> = graph
             .roots
             .iter()
-            .filter_map(|root| Some((Reverse(chains[*root]), modules.get(root)?.clone())))
+            .filter_map(|root| modules.get(root).cloned())
             .collect();
 
         roots.sort_unstable();
-        roots.dedup_by(|left, right| left.1 == right.1);
-
-        let roots: Vec<_> = roots.into_iter().map(|(_, name)| name).collect();
+        roots.dedup();
 
         session.check(&self.pool, &roots, monitor)?;
 
         if monitor.is_cancelled() {
-            return Ok(None);
+            return Ok(Outcome {
+                is_cancelled: true,
+                ..Outcome::default()
+            });
         }
 
         if self.retains_types {
@@ -190,16 +185,19 @@ impl Checker {
                 .collect();
         }
 
-        let mut found = session.problems();
-
-        found.extend(findings(session.reports(&roots)?, |path: &Path| {
+        let (mut found, warnings) = findings(session.reports(&roots)?, |path: &Path| {
             Some(Arc::clone(&self.files.get(path)?.text))
-        }));
+        });
 
+        found.extend(session.problems());
         found.sort_unstable();
         found.dedup();
 
-        Ok(Some(found))
+        Ok(Outcome {
+            findings: found,
+            warnings,
+            ..Outcome::default()
+        })
     }
 
     fn set_flags(&mut self, project: &Project, paths: &[PathBuf]) -> Result<(), Error> {

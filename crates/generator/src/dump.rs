@@ -158,22 +158,12 @@ impl Dump {
 
 impl RawMember {
     fn convert(self, corrections: &Corrections) -> Member {
-        let access = if self.tags.contains("NotScriptable") {
-            Access {
-                read: None,
-                write: None,
-            }
-        } else {
-            let (read, write) = match &self.security {
-                Security::Both(name) => (privilege(name), privilege(name)),
-                Security::Separate { read, write } => (privilege(read), privilege(write)),
-            };
-
-            Access {
-                read: read.filter(|_| !self.tags.contains("WriteOnly")),
-                write: write.filter(|_| !self.tags.contains("ReadOnly")),
-            }
+        let (read, write) = match &self.security {
+            Security::Both(name) => (privilege(name), privilege(name)),
+            Security::Separate { read, write } => (privilege(read), privilege(write)),
         };
+
+        let access = Access { read, write }.tagged(|name| self.tags.contains(name));
 
         let kind = match self.kind {
             RawKind::Property { value_type } => {

@@ -1,5 +1,3 @@
-use std::fmt;
-
 use htmd::{Element, HtmlToMarkdown, element_handler::Handlers};
 
 use pulldown_cmark::{
@@ -11,16 +9,7 @@ use reqwest::Url;
 
 pub(crate) const OPTIONS: Options = Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH);
 
-const REFERENCE: &str = "https://create.roblox.com/docs/reference/engine";
-
-#[derive(Debug)]
-pub(crate) struct Unwritable(String);
-
-impl fmt::Display for Unwritable {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
+pub(crate) const REFERENCE: &str = "https://create.roblox.com/docs/reference/engine";
 
 pub(crate) fn html<'text>(events: impl Iterator<Item = Event<'text>>) -> String {
     let mut output = String::new();
@@ -98,12 +87,7 @@ fn refer(code: &str, events: &mut Vec<Event<'_>>) {
     }
 }
 
-pub(crate) fn write(
-    text: &str,
-    base: &str,
-    sample: &str,
-    address: &str,
-) -> Result<String, Unwritable> {
+pub(crate) fn write(text: &str, base: &str, sample: &str, address: &str) -> Result<String, String> {
     let mut parts = vec![convert(text, Url::parse(base).ok().as_ref())?];
 
     if !sample.is_empty() {
@@ -129,7 +113,7 @@ pub(crate) fn write(
     Ok(parts.join("\n\n"))
 }
 
-fn convert(text: &str, base: Option<&Url>) -> Result<String, Unwritable> {
+fn convert(text: &str, base: Option<&Url>) -> Result<String, String> {
     let superscript = |handlers: &dyn Handlers, element: &Element<'_>| {
         let content = handlers.walk_children_content(element.node, element.context);
 
@@ -141,7 +125,7 @@ fn convert(text: &str, base: Option<&Url>) -> Result<String, Unwritable> {
         .add_handler(vec!["sup"], superscript)
         .build()
         .convert(text)
-        .map_err(|error| Unwritable(error.to_string()))?;
+        .map_err(|error| error.to_string())?;
 
     let mut events = Vec::new();
     let mut unresolved = Vec::new();
@@ -197,10 +181,10 @@ fn web_address(address: &str, base: Option<&Url>) -> Option<Url> {
         .filter(|address| matches!(address.scheme(), "http" | "https"))
 }
 
-fn serialize(events: &[Event<'_>]) -> Result<String, Unwritable> {
+fn serialize(events: &[Event<'_>]) -> Result<String, String> {
     let mut output = String::new();
 
-    cmark(events.iter(), &mut output, OPTIONS).map_err(|error| Unwritable(error.to_string()))?;
+    cmark(events.iter(), &mut output, OPTIONS).map_err(|error| error.to_string())?;
 
     let breaks: Vec<_> = Parser::new_ext(&output, OPTIONS)
         .into_offset_iter()

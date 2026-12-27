@@ -1,8 +1,4 @@
-use std::{
-    collections::HashMap,
-    hash::{BuildHasherDefault, Hasher},
-    iter, mem,
-};
+use std::{collections::HashMap, iter, mem};
 
 use vermis::tree::{ListEntry, NodeIndex, NodeKind, NodeList, Tag, TokenIndex, Tree};
 
@@ -11,24 +7,7 @@ use super::{
     Space, Target, Use,
 };
 
-type Table<'tree, Value> = HashMap<&'tree [u8], Value, BuildHasherDefault<Fold>>;
-
-#[derive(Default)]
-struct Fold(u64);
-
-impl Hasher for Fold {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-
-    fn write(&mut self, bytes: &[u8]) {
-        for byte in bytes {
-            self.0 = (self.0.rotate_left(5) ^ u64::from(*byte)).wrapping_mul(0x517c_c1b7_2722_0a95);
-        }
-    }
-
-    fn write_usize(&mut self, _length: usize) {}
-}
+type Table<'tree, Value> = HashMap<&'tree [u8], Value>;
 
 #[derive(Default)]
 struct Visible<'tree> {
@@ -141,19 +120,9 @@ impl<'tree> Collector<'tree> {
 
         let index = BindingIndex::new(self.bindings.len());
 
-        let visible = match binding.kind {
-            BindingKind::Variable
-            | BindingKind::Function
-            | BindingKind::Class
-            | BindingKind::Parameter
-            | BindingKind::Loop
-            | BindingKind::Receiver => &mut self.values,
-
-            BindingKind::Alias
-            | BindingKind::TypeFunction
-            | BindingKind::Extern
-            | BindingKind::Generic
-            | BindingKind::Pack => &mut self.types,
+        let visible = match binding.kind.space() {
+            Space::Value => &mut self.values,
+            Space::Type => &mut self.types,
         };
 
         binding.shadows = visible.names.insert(name, index);
@@ -620,13 +589,7 @@ impl<'tree> Collector<'tree> {
             self.refer(name, Space::Value, Access::Write);
         }
 
-        self.members(members);
-    }
-
-    fn members(&mut self, members: NodeList) {
-        for entry in self.list(members) {
-            self.expression(entry.node);
-        }
+        self.expressions(members);
     }
 
     fn ambient(&mut self, declaration: NodeIndex) {
@@ -645,7 +608,7 @@ impl<'tree> Collector<'tree> {
                     self.refer(superclass, Space::Type, Access::Inspect);
                 }
 
-                self.members(members);
+                self.expressions(members);
             }
 
             _ => {}

@@ -18,7 +18,7 @@ impl Change {
     }
 }
 
-#[derive(Debug, Default, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub(crate) struct Report {
     pub(crate) files: Vec<PathBuf>,
 

@@ -100,13 +100,7 @@ pub fn check(file: &File, options: &Options, symbols: &Symbols) -> Result<Vec<Fi
 
     let mut findings = context.findings;
 
-    findings.sort_by(|left, right| {
-        (left.range.start, left.range.end, left.rule).cmp(&(
-            right.range.start,
-            right.range.end,
-            right.rule,
-        ))
-    });
+    findings.sort_by_key(|finding| (finding.range.start, finding.range.end, finding.rule));
 
     findings.dedup_by(|left, right| left.rule == right.rule && left.range == right.range);
     suppression::apply(file, &mut findings)?;

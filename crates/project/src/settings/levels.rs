@@ -18,6 +18,7 @@ use crate::{
     ignores::Ignores,
     memo::{Memo, Shared},
     paths::join,
+    verdict::Verdict,
 };
 
 /// Where settings come from besides the files that a project contains.
@@ -51,6 +52,7 @@ struct Parsed {
 
 type Anchored<Item> = Vec<(Arc<Path>, Arc<Item>)>;
 
+#[derive(Default)]
 struct Stack {
     layers: Anchored<Layer>,
     selections: Arc<Selections>,
@@ -88,20 +90,13 @@ impl Levels {
             }
         }
 
-        let levels = Self {
-            launch: Arc::new(launch),
-            base: Arc::new(Stack::new(Vec::new(), &overrides)),
-            overrides: Arc::new(overrides),
-            problems: Arc::new(problems),
-            stacks: Memo::default(),
-            levels: Memo::default(),
-            statuses: Memo::default(),
-            ignores: Ignores::default(),
-            parsed: Shared::default(),
-            previous: HashMap::new(),
-        };
-
-        levels.based(disk)
+        Self::open(
+            disk,
+            Arc::new(launch),
+            Arc::new(overrides),
+            Arc::new(problems),
+            HashMap::new(),
+        )
     }
 
     pub(crate) fn reload(&self, disk: &Disk) -> Result<Self, Error> {
@@ -113,11 +108,27 @@ impl Levels {
                 .filter_map(|(path, parsed)| Some((path, parsed.contents?))),
         );
 
-        let levels = Self {
-            launch: Arc::clone(&self.launch),
-            base: Arc::clone(&self.base),
-            overrides: Arc::clone(&self.overrides),
-            problems: Arc::clone(&self.problems),
+        Self::open(
+            disk,
+            Arc::clone(&self.launch),
+            Arc::clone(&self.overrides),
+            Arc::clone(&self.problems),
+            previous,
+        )
+    }
+
+    fn open(
+        disk: &Disk,
+        launch: Arc<Launch>,
+        overrides: Arc<Anchored<Layer>>,
+        problems: Arc<Vec<Problem>>,
+        previous: HashMap<PathBuf, Contents>,
+    ) -> Result<Self, Error> {
+        let mut levels = Self {
+            launch,
+            base: Arc::default(),
+            overrides,
+            problems,
             stacks: Memo::default(),
             levels: Memo::default(),
             statuses: Memo::default(),
@@ -126,13 +137,9 @@ impl Levels {
             previous,
         };
 
-        levels.based(disk)
-    }
-
-    fn based(mut self, disk: &Disk) -> Result<Self, Error> {
         let mut layers = Vec::new();
 
-        for file in &self.launch.files {
+        for file in &levels.launch.files {
             let path = join(disk.root(), file);
 
             let Some(path) = disk.find_file(&path)? else {
@@ -142,18 +149,14 @@ impl Levels {
                 });
             };
 
-            if let Some(Contents::Layer(layer)) = self.read(disk, &path)? {
+            if let Some(Contents::Layer(layer)) = levels.read(disk, &path)? {
                 layers.push((anchor(&path), layer));
             }
         }
 
-        self.base = Arc::new(Stack::new(layers, &self.overrides));
+        levels.base = Arc::new(Stack::new(layers, &levels.overrides));
 
-        Ok(self)
-    }
-
-    pub(crate) fn ignores(&self) -> &Ignores {
-        &self.ignores
+        Ok(levels)
     }
 
     pub(crate) fn overrides(&self) -> &[String] {
@@ -198,6 +201,39 @@ impl Levels {
         path: &Path,
         is_directory: bool,
     ) -> Result<Status, Error> {
+        self.decide(
+            disk,
+            path,
+            is_directory,
+            |directory| self.folder(disk, directory),
+            |_| (),
+        )
+    }
+
+    pub(crate) fn explained<Reason>(
+        &self,
+        disk: &Disk,
+        path: &Path,
+        is_directory: bool,
+        reason: fn(Verdict<'_>) -> Reason,
+    ) -> Result<Status<Reason>, Error> {
+        self.decide(
+            disk,
+            path,
+            is_directory,
+            |directory| self.explained(disk, directory, true, reason),
+            reason,
+        )
+    }
+
+    fn decide<Reason>(
+        &self,
+        disk: &Disk,
+        path: &Path,
+        is_directory: bool,
+        outer: impl FnOnce(&Path) -> Result<Status<Reason>, Error>,
+        reason: impl Fn(Verdict<'_>) -> Reason,
+    ) -> Result<Status<Reason>, Error> {
         if path == disk.root() {
             return Ok(Status::default());
         }
@@ -206,17 +242,18 @@ impl Levels {
         let selections = self.selections(disk, directory)?;
 
         if !path.starts_with(disk.root()) {
-            return Ok(selections.status(Status::default(), path, is_directory, || None));
+            return Ok(selections.status(Status::default(), path, is_directory, || None, reason));
         }
 
-        let outer = self.folder(disk, directory)?;
+        let outer = outer(directory)?;
         let folder = self.ignores.folder(disk, directory)?;
 
-        Ok(selections.status(outer, path, is_directory, || {
+        let ignored = || {
             self.ignores
                 .decide(disk, folder.as_deref(), path, is_directory)
-                .map(|verdict| verdict.is_ignored)
-        }))
+        };
+
+        Ok(selections.status(outer, path, is_directory, ignored, reason))
     }
 
     pub(crate) fn folder(&self, disk: &Disk, directory: &Path) -> Result<Status, Error> {
@@ -234,11 +271,7 @@ impl Levels {
             .map(|level| Arc::clone(&level.settings))
     }
 
-    pub(crate) fn selections(
-        &self,
-        disk: &Disk,
-        directory: &Path,
-    ) -> Result<Arc<Selections>, Error> {
+    fn selections(&self, disk: &Disk, directory: &Path) -> Result<Arc<Selections>, Error> {
         self.stack(disk, directory)
             .map(|stack| Arc::clone(&stack.selections))
     }

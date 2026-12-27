@@ -101,7 +101,6 @@ pub(crate) fn everywhere(
     }
 
     usages.sort_unstable();
-    usages.dedup_by(|left, right| left.path == right.path && left.range() == right.range());
 
     Ok(usages)
 }

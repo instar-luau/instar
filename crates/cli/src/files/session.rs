@@ -1,6 +1,6 @@
 use std::{
     collections::HashSet,
-    env, io, mem,
+    io, mem,
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -14,7 +14,7 @@ use rayon::ThreadPoolBuilder;
 use super::{Report, runner::Runner, watcher::Watcher};
 
 use crate::{
-    arguments::{Operation, is_stdin},
+    arguments::{Operation, folder, is_stdin},
     finding::Finding,
     output::{self, Terminal},
 };
@@ -32,10 +32,7 @@ pub(crate) fn run(operation: &Operation, terminal: &Terminal) -> Result<u8> {
         .build_global()
         .wrap_err("Could not start threads.")?;
 
-    let root = match &options.root {
-        Some(root) => root.clone(),
-        None => env::current_dir().wrap_err("Could not find the current folder.")?,
-    };
+    let root = folder(options.root.as_deref())?;
 
     let launch = Launch {
         files: options.configuration.clone(),
@@ -65,10 +62,9 @@ pub(crate) fn run(operation: &Operation, terminal: &Terminal) -> Result<u8> {
         .transpose()?;
 
     let mut runner = Runner::new(operation, stdin.clone());
-    let mut previous = Report::default();
+    let mut previous: Option<Report> = None;
     let mut edited: HashSet<PathBuf> = HashSet::new();
     let mut started = Instant::now();
-    let mut is_first = true;
 
     loop {
         tracing::debug!("Running the command.");
@@ -81,8 +77,8 @@ pub(crate) fn run(operation: &Operation, terminal: &Terminal) -> Result<u8> {
             )
         });
 
-        let is_news =
-            is_first || report != previous || report.files.iter().any(|file| edited.contains(file));
+        let is_news = previous.as_ref() != Some(&report)
+            || report.files.iter().any(|file| edited.contains(file));
 
         if is_news {
             output::publish(terminal, operation, &project, &report, stdin.as_ref())?;
@@ -111,8 +107,7 @@ pub(crate) fn run(operation: &Operation, terminal: &Terminal) -> Result<u8> {
             project.contents(path)?;
         }
 
-        previous = report;
-        is_first = false;
+        previous = Some(report);
         (project, edited, started) = next(watcher, &project, terminal)?;
     }
 }

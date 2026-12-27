@@ -1,12 +1,10 @@
-use std::path::PathBuf;
-
 use gen_lsp_types::{
     DocumentFormattingParams, DocumentOnTypeFormattingParams, DocumentRangeFormattingParams,
-    TextEdit, Uri,
+    TextEdit,
 };
 
 use instar_project::Purpose;
-use instar_syntax::{Edit, Error as Mistake, File};
+use instar_syntax::{Edit, Error as Mistake};
 
 use super::{Error, Result, Snapshot};
 
@@ -14,18 +12,11 @@ fn refuse(error: &Mistake) -> Error {
     Error::Refused(format!("Could not format this file. {}", error.message))
 }
 
-fn open(snapshot: &Snapshot, uri: &Uri) -> Result<(PathBuf, File)> {
-    let path = snapshot.path(uri)?;
-    let file = snapshot.project.file(&path)?;
-
-    Ok((path, file))
-}
-
 pub(crate) fn file(
     snapshot: &Snapshot,
     parameters: &DocumentFormattingParams,
 ) -> Result<Option<Vec<TextEdit>>> {
-    let (path, file) = open(snapshot, &parameters.text_document.uri)?;
+    let (path, file) = snapshot.open(&parameters.text_document.uri)?;
 
     if !snapshot.project.is_selected(&path, Purpose::Format)? {
         return Ok(None);
@@ -45,7 +36,7 @@ pub(crate) fn range(
     snapshot: &Snapshot,
     parameters: &DocumentRangeFormattingParams,
 ) -> Result<Option<Vec<TextEdit>>> {
-    let (path, file) = open(snapshot, &parameters.text_document.uri)?;
+    let (path, file) = snapshot.open(&parameters.text_document.uri)?;
 
     if !snapshot.project.is_selected(&path, Purpose::Format)? {
         return Ok(None);
@@ -64,11 +55,7 @@ pub(crate) fn close(
     snapshot: &Snapshot,
     parameters: &DocumentOnTypeFormattingParams,
 ) -> Result<Option<Vec<TextEdit>>> {
-    if parameters.ch != "\n" {
-        return Ok(None);
-    }
-
-    let (_, file) = open(snapshot, &parameters.text_document.uri)?;
+    let (_, file) = snapshot.open(&parameters.text_document.uri)?;
     let offset = snapshot.offset(&file, parameters.position);
 
     Ok(instar_format::close(&file, offset).map(|edit| snapshot.edits(&file, [edit])))

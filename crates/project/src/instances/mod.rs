@@ -9,6 +9,6 @@ mod search;
 mod tree;
 mod trees;
 
-pub(crate) use self::{node::Context, trees::Trees};
+pub(crate) use self::{node::Context, rules::is_data, trees::Trees};
 
 pub use self::tree::{Instance, Location, Tree};

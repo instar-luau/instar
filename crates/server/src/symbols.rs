@@ -21,8 +21,7 @@ pub(crate) fn document(
     snapshot: &Snapshot,
     parameters: &DocumentSymbolParams,
 ) -> Result<Option<DocumentSymbolResponse>> {
-    let path = snapshot.path(&parameters.text_document.uri)?;
-    let file = snapshot.project.file(&path)?;
+    let (path, file) = snapshot.open(&parameters.text_document.uri)?;
     let symbols = outline(&file);
 
     let is_nested = snapshot

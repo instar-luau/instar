@@ -1,5 +1,4 @@
 use std::{
-    fmt,
     io::{self, Write as _},
     path::Path,
     sync::Arc,
@@ -9,7 +8,7 @@ use console::Term;
 use eyre::{Result, WrapErr as _};
 
 use miette::{
-    Diagnostic, GraphicalReportHandler, GraphicalTheme, LabeledSpan, MietteDiagnostic, ThemeStyles,
+    GraphicalReportHandler, GraphicalTheme, LabeledSpan, MietteDiagnostic, Report, ThemeStyles,
 };
 
 use rayon::iter::ParallelIterator as _;
@@ -17,23 +16,6 @@ use rayon::slice::ParallelSlice as _;
 
 use super::{Terminal, highlighting::Painter, relative, source::Source};
 use crate::finding::{Finding, Severity};
-
-#[derive(Debug, Diagnostic)]
-#[diagnostic(forward(diagnostic))]
-struct View {
-    diagnostic: MietteDiagnostic,
-
-    #[source_code]
-    source: Option<Arc<Source>>,
-}
-
-impl fmt::Display for View {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.diagnostic.fmt(formatter)
-    }
-}
-
-impl std::error::Error for View {}
 
 pub(crate) fn draw(terminal: &Terminal, root: &Path, findings: &[Finding]) -> Result<()> {
     let drawings: Vec<_> = findings
@@ -90,14 +72,14 @@ fn file(terminal: &Terminal, root: &Path, findings: &[Finding]) -> Result<String
             )]
         });
 
+        let mut report = Report::new(diagnostic);
+
+        if let Some(source) = &source {
+            report = report.with_source_code(Arc::clone(source));
+        }
+
         handler(terminal, finding.severity, source.clone())
-            .render_report(
-                &mut output,
-                &View {
-                    diagnostic,
-                    source: source.clone(),
-                },
-            )
+            .render_report(&mut output, report.as_ref())
             .wrap_err_with(|| format!("Could not draw a finding: {}", finding.message))?;
 
         previous = source;
@@ -134,12 +116,10 @@ fn handler(
 
     let handler = GraphicalReportHandler::new_themed(theme)
         .with_width(usize::from(Term::stderr().size().1).max(20))
-        .with_links(false)
         .with_wrap_lines(false);
 
-    if has_colors {
-        handler.with_syntax_highlighting(Painter(source))
-    } else {
-        handler.without_syntax_highlighting()
+    match source {
+        Some(source) if has_colors => handler.with_syntax_highlighting(Painter(source)),
+        _ => handler.without_syntax_highlighting(),
     }
 }

@@ -23,20 +23,14 @@ impl Builder<'_> {
             self.document.line(false);
         }
 
-        if let NodeKind::Block { statements } = self.tree.node(block).kind() {
-            self.sequence(self.tree.list(statements), Entries::Statements, Place::Open);
-        }
+        self.node(block);
     }
 
     pub(crate) fn statements(&mut self, entries: &[ListEntry]) {
-        self.sequence(entries, Entries::Statements, Place::Open);
+        self.entries(entries, Entries::Statements);
     }
 
     pub(crate) fn entries(&mut self, entries: &[ListEntry], kind: Entries) {
-        self.sequence(entries, kind, Place::Open);
-    }
-
-    fn sequence(&mut self, entries: &[ListEntry], kind: Entries, mut place: Place) {
         let mut runs = if kind == Entries::Statements {
             self.runs(entries)
         } else {
@@ -46,6 +40,7 @@ impl Builder<'_> {
         .peekable();
 
         let mut previous: Option<NodeIndex> = None;
+        let mut place = Place::Open;
         let mut position = 0;
 
         while let Some(entry) = entries.get(position).copied() {
