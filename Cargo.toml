@@ -46,7 +46,7 @@ jsonc-parser = { version = "0.34", features = ["serde"] }
 libc = "0.2"
 libmimalloc-sys = "3"
 line-index = "0.1"
-lsp-server = "0.7"
+lsp-server = "0.10"
 lz4_flex = { version = "0.14", default-features = false, features = ["checked-decode", "safe-decode", "std"] }
 miette = { version = "7", default-features = false, features = ["derive", "fancy-no-syscall"] }
 mimalloc = "3"
