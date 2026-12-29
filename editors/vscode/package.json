@@ -53,16 +53,16 @@
   "devDependencies": {
     "7z-wasm": "1.2.0",
     "@tooling/node": "npm:@types/node@26.6.5",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/node": "24.19.5",
     "@types/vscode": "1.140.0",
     "@vscode/vsce": "4.1.1",
     "ovsx": "1.5.0",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "textmate-luau": "github:instar-luau/textmate-luau",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "contributes": {
     "languages": [
